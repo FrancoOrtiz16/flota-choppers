@@ -16,6 +16,7 @@ import { Route as AuthenticatedConfiguracionRouteImport } from './routes/_authen
 import { Route as AuthenticatedDeudasRouteImport } from './routes/_authenticated/deudas'
 import { Route as AuthenticatedFeedbackRouteImport } from './routes/_authenticated/feedback'
 import { Route as AuthenticatedFlotaRouteImport } from './routes/_authenticated/flota'
+import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
 import { Route as AuthenticatedMapasRouteImport } from './routes/_authenticated/mapas'
 import { Route as AuthenticatedPagosRouteImport } from './routes/_authenticated/pagos'
 import { Route as AuthenticatedTurnosRouteImport } from './routes/_authenticated/turnos'
@@ -56,6 +57,11 @@ const AuthenticatedFlotaRoute = AuthenticatedFlotaRouteImport.update({
   path: '/flota',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedHistorialRoute = AuthenticatedHistorialRouteImport.update({
+  id: '/historial',
+  path: '/historial',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMapasRoute = AuthenticatedMapasRouteImport.update({
   id: '/mapas',
   path: '/mapas',
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/deudas': typeof AuthenticatedDeudasRoute
   '/feedback': typeof AuthenticatedFeedbackRoute
   '/flota': typeof AuthenticatedFlotaRoute
+  '/historial': typeof AuthenticatedHistorialRoute
   '/mapas': typeof AuthenticatedMapasRoute
   '/pagos': typeof AuthenticatedPagosRoute
   '/turnos': typeof AuthenticatedTurnosRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/deudas': typeof AuthenticatedDeudasRoute
   '/feedback': typeof AuthenticatedFeedbackRoute
   '/flota': typeof AuthenticatedFlotaRoute
+  '/historial': typeof AuthenticatedHistorialRoute
   '/mapas': typeof AuthenticatedMapasRoute
   '/pagos': typeof AuthenticatedPagosRoute
   '/turnos': typeof AuthenticatedTurnosRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/_authenticated/deudas': typeof AuthenticatedDeudasRoute
   '/_authenticated/feedback': typeof AuthenticatedFeedbackRoute
   '/_authenticated/flota': typeof AuthenticatedFlotaRoute
+  '/_authenticated/historial': typeof AuthenticatedHistorialRoute
   '/_authenticated/mapas': typeof AuthenticatedMapasRoute
   '/_authenticated/pagos': typeof AuthenticatedPagosRoute
   '/_authenticated/turnos': typeof AuthenticatedTurnosRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/deudas'
     | '/feedback'
     | '/flota'
+    | '/historial'
     | '/mapas'
     | '/pagos'
     | '/turnos'
@@ -135,6 +145,7 @@ export interface FileRouteTypes {
     | '/deudas'
     | '/feedback'
     | '/flota'
+    | '/historial'
     | '/mapas'
     | '/pagos'
     | '/turnos'
@@ -148,6 +159,7 @@ export interface FileRouteTypes {
     | '/_authenticated/deudas'
     | '/_authenticated/feedback'
     | '/_authenticated/flota'
+    | '/_authenticated/historial'
     | '/_authenticated/mapas'
     | '/_authenticated/pagos'
     | '/_authenticated/turnos'
@@ -211,6 +223,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFlotaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/historial': {
+      id: '/_authenticated/historial'
+      path: '/historial'
+      fullPath: '/historial'
+      preLoaderRoute: typeof AuthenticatedHistorialRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mapas': {
       id: '/_authenticated/mapas'
       path: '/mapas'
@@ -247,6 +266,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDeudasRoute: typeof AuthenticatedDeudasRoute
   AuthenticatedFeedbackRoute: typeof AuthenticatedFeedbackRoute
   AuthenticatedFlotaRoute: typeof AuthenticatedFlotaRoute
+  AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
   AuthenticatedMapasRoute: typeof AuthenticatedMapasRoute
   AuthenticatedPagosRoute: typeof AuthenticatedPagosRoute
   AuthenticatedTurnosRoute: typeof AuthenticatedTurnosRoute
@@ -259,6 +279,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDeudasRoute: AuthenticatedDeudasRoute,
   AuthenticatedFeedbackRoute: AuthenticatedFeedbackRoute,
   AuthenticatedFlotaRoute: AuthenticatedFlotaRoute,
+  AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,
   AuthenticatedMapasRoute: AuthenticatedMapasRoute,
   AuthenticatedPagosRoute: AuthenticatedPagosRoute,
   AuthenticatedTurnosRoute: AuthenticatedTurnosRoute,
