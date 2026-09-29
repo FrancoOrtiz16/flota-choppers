@@ -106,9 +106,11 @@ function HistorialPage() {
                         {fila.accion}
                       </Badge>
                     </TableCell>
-                    <TableCell className="capitalize">
-                      {fila.tabla}
-                      <span className="block text-xs text-muted-foreground">{fila.registro_id}</span>
+                    <TableCell>
+                      <span className="capitalize">{fila.tabla}</span>
+                      <span className="block text-xs lowercase text-muted-foreground">
+                        {fila.registro_id}
+                      </span>
                     </TableCell>
                     <TableCell className="max-w-sm truncate text-xs text-muted-foreground">
                       {JSON.stringify(fila.valor_nuevo ?? {})}
