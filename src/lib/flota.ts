@@ -1,0 +1,71 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+export type Turno = Database["public"]["Tables"]["turnos"]["Row"];
+export type Chopper = Database["public"]["Views"]["choppers_resumen"]["Row"];
+export type ChopperInsert = Database["public"]["Tables"]["choppers"]["Insert"];
+
+export const FLOTAS = [
+  { codigo: "CC", nombre: "Carros Caracas", clase: "bg-fleet-cc", texto: "text-fleet-cc", borde: "border-fleet-cc" },
+  { codigo: "MC", nombre: "Motos Caracas", clase: "bg-fleet-mc", texto: "text-fleet-mc", borde: "border-fleet-mc" },
+  { codigo: "CG", nombre: "Carros Guarenas-Guatire", clase: "bg-fleet-cg", texto: "text-fleet-cg", borde: "border-fleet-cg" },
+  { codigo: "MG", nombre: "Motos Guarenas-Guatire", clase: "bg-fleet-mg", texto: "text-fleet-mg", borde: "border-fleet-mg" },
+] as const;
+export type FlotaCodigo = (typeof FLOTAS)[number]["codigo"];
+export const flotaInfo = (c: string | null | undefined) => FLOTAS.find((f) => f.codigo === c) ?? FLOTAS[0];
+
+export const DIAS = [
+  { campo: "lun", corto: "Lun", largo: "Lunes" },
+  { campo: "mar", corto: "Mar", largo: "Martes" },
+  { campo: "mie", corto: "Mié", largo: "Miércoles" },
+  { campo: "jue", corto: "Jue", largo: "Jueves" },
+  { campo: "vie", corto: "Vie", largo: "Viernes" },
+  { campo: "sab", corto: "Sáb", largo: "Sábado" },
+  { campo: "dom", corto: "Dom", largo: "Domingo" },
+] as const;
+export type DiaCampo = (typeof DIAS)[number]["campo"];
+
+const h = (t: string | null) => {
+  if (!t) return "";
+  const [hh, mm] = t.split(":");
+  return mm === "00" ? String(Number(hh)) : `${Number(hh)}:${mm}`;
+};
+
+export function turnoTexto(codigo: string | null | undefined, turnos: Turno[] | undefined): string {
+  if (!codigo) return "Sin asignar";
+  if (codigo === "LIB") return "Libre";
+  if (codigo === "NC") return "Por confirmar";
+  const t = turnos?.find((x) => x.codigo === codigo);
+  if (!t || !t.hora_inicio) return t?.nombre ?? codigo;
+  const brk = t.break_inicio ? ` (break ${h(t.break_inicio)}h)` : "";
+  return `${codigo} · ${h(t.hora_inicio)}–${h(t.hora_fin)}h${brk}`;
+}
+
+export function useTurnos() {
+  return useQuery({
+    queryKey: ["turnos"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("turnos").select("*").order("hora_inicio", { ascending: true, nullsFirst: false }).order("codigo");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function traducirErrorDb(msg: string): string {
+  if (msg.includes("choppers_cedula_key")) return "Ya existe un chopper con esa cédula.";
+  if (msg.includes("choppers_id_sistema_key")) return "Ese ID del sistema de pedidos ya está asignado a otro chopper.";
+  if (msg.includes("turnos_codigo_key")) return "Ya existe un turno con ese código.";
+  if (msg.includes("foreign key") || msg.includes("violates foreign key")) return "Ese turno está asignado a choppers y no se puede borrar.";
+  if (msg.includes("turno_break_ok")) return "El break debe quedar dentro del horario del turno.";
+  if (msg.includes("turno_horas_ok")) return "La hora de fin debe ser mayor que la de inicio.";
+  if (msg.includes("row-level security")) return "No tienes permiso para esta acción.";
+  return "No se pudo guardar. Revisa los datos e intenta de nuevo.";
+}
+
+export const estadoClase: Record<string, string> = {
+  Activo: "bg-state-activo/15 text-state-activo border-state-activo/30",
+  Inactivo: "bg-state-inactivo/15 text-state-inactivo border-state-inactivo/30",
+  Retirado: "bg-state-retirado/15 text-state-retirado border-state-retirado/30",
+};

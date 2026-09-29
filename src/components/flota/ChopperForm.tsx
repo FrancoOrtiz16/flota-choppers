@@ -1,0 +1,148 @@
+import { useEffect } from "react";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Info } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { DIAS, FLOTAS, turnoTexto, traducirErrorDb, useTurnos, type Chopper } from "@/lib/flota";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const SIN = "__sin";
+const esquema = z.object({
+  nombre: z.string().trim().min(3, "Escribe el nombre completo"),
+  cedula: z.string().regex(/^[0-9]{5,10}$/, "La cédula debe ser numérica (5 a 10 dígitos)"),
+  correo: z.string().trim().email("Correo no válido").or(z.literal("")),
+  whatsapp: z.string().regex(/^04[0-9]{9}$/, "11 dígitos y empieza por 04 (ej. 04141234567)"),
+  flota: z.enum(["CC", "MC", "CG", "MG"]),
+  vehiculo: z.enum(["Carro", "Moto", "Ambos"]),
+  tipo: z.enum(["Fijo", "Regular"]),
+  estado: z.enum(["Activo", "Inactivo", "Retirado"]),
+  tiene_camisa: z.boolean(),
+  firmo_contrato: z.boolean(),
+  comentarios: z.string(),
+  id_sistema: z.string().trim(),
+  lun: z.string(), mar: z.string(), mie: z.string(), jue: z.string(), vie: z.string(), sab: z.string(), dom: z.string(),
+});
+type Valores = z.infer<typeof esquema>;
+
+const porDefecto: Valores = {
+  nombre: "", cedula: "", correo: "", whatsapp: "", flota: "CC", vehiculo: "Carro", tipo: "Regular", estado: "Activo",
+  tiene_camisa: false, firmo_contrato: false, comentarios: "", id_sistema: "",
+  lun: SIN, mar: SIN, mie: SIN, jue: SIN, vie: SIN, sab: SIN, dom: SIN,
+};
+
+export function ChopperForm({ abierto, onCerrar, chopper }: { abierto: boolean; onCerrar: () => void; chopper?: Chopper | null }) {
+  const qc = useQueryClient();
+  const { data: turnos } = useTurnos();
+  const { register, handleSubmit, control, reset, watch, formState: { errors } } = useForm<Valores>({ resolver: zodResolver(esquema), defaultValues: porDefecto });
+
+  useEffect(() => {
+    if (!abierto) return;
+    if (chopper) {
+      reset({
+        nombre: chopper.nombre ?? "", cedula: chopper.cedula ?? "", correo: chopper.correo ?? "", whatsapp: chopper.whatsapp ?? "",
+        flota: chopper.flota as Valores["flota"], vehiculo: chopper.vehiculo as Valores["vehiculo"], tipo: chopper.tipo as Valores["tipo"],
+        estado: chopper.estado as Valores["estado"], tiene_camisa: !!chopper.tiene_camisa, firmo_contrato: !!chopper.firmo_contrato,
+        comentarios: chopper.comentarios ?? "", id_sistema: chopper.id_sistema ?? "",
+        lun: chopper.lun ?? SIN, mar: chopper.mar ?? SIN, mie: chopper.mie ?? SIN, jue: chopper.jue ?? SIN, vie: chopper.vie ?? SIN, sab: chopper.sab ?? SIN, dom: chopper.dom ?? SIN,
+      });
+    } else reset(porDefecto);
+  }, [abierto, chopper, reset]);
+
+  const guardar = useMutation({
+    mutationFn: async (v: Valores) => {
+      const dia = (x: string) => (x === SIN ? null : x);
+      const fila = {
+        ...v, correo: v.correo || null, id_sistema: v.id_sistema || null,
+        lun: dia(v.lun), mar: dia(v.mar), mie: dia(v.mie), jue: dia(v.jue), vie: dia(v.vie), sab: dia(v.sab), dom: dia(v.dom),
+      };
+      const { error } = chopper?.id
+        ? await supabase.from("choppers").update(fila).eq("id", chopper.id)
+        : await supabase.from("choppers").insert({ ...fila, codigo: "" });
+      if (error) throw new Error(traducirErrorDb(error.message));
+    },
+    onSuccess: () => { toast.success(chopper ? "Chopper actualizado" : "Chopper registrado"); qc.invalidateQueries({ queryKey: ["choppers"] }); onCerrar(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const tipo = watch("tipo");
+  const semana = watch(["lun", "mar", "mie", "jue", "vie", "sab", "dom"]);
+  const horas = semana.reduce((s, c) => s + Number(turnos?.find((t) => t.codigo === c)?.horas_efectivas ?? 0), 0);
+  const turnosDisp = (turnos ?? []).filter((t) => t.aplica_a === "Ambos" || t.aplica_a === tipo);
+  const err = (k: keyof Valores) => errors[k] && <p className="text-xs text-destructive">{errors[k]?.message as string}</p>;
+  const sel = (name: "flota" | "vehiculo" | "tipo" | "estado", opciones: { v: string; l: string }[]) => (
+    <Controller control={control} name={name} render={({ field }) => (
+      <Select value={field.value} onValueChange={field.onChange} disabled={name === "flota" && !!chopper}>
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>{opciones.map((o) => <SelectItem key={o.v} value={o.v}>{o.l}</SelectItem>)}</SelectContent>
+      </Select>
+    )} />
+  );
+
+  return (
+    <Dialog open={abierto} onOpenChange={(o) => !o && onCerrar()}>
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+        <DialogHeader><DialogTitle>{chopper ? `Editar ${chopper.codigo}` : "Nuevo chopper"}</DialogTitle></DialogHeader>
+        <form onSubmit={handleSubmit((v) => guardar.mutate(v))} className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1 sm:col-span-2"><Label>Nombre completo</Label><Input {...register("nombre")} />{err("nombre")}</div>
+            <div className="space-y-1"><Label>Cédula</Label><Input inputMode="numeric" {...register("cedula")} />{err("cedula")}</div>
+            <div className="space-y-1"><Label>WhatsApp</Label><Input inputMode="numeric" placeholder="04141234567" {...register("whatsapp")} />{err("whatsapp")}</div>
+            <div className="space-y-1"><Label>Correo (opcional)</Label><Input type="email" {...register("correo")} />{err("correo")}</div>
+            <div className="space-y-1"><Label>ID en el sistema de pedidos (opcional)</Label><Input {...register("id_sistema")} /></div>
+            <div className="space-y-1"><Label>Flota{chopper && " (no editable)"}</Label>{sel("flota", FLOTAS.map((f) => ({ v: f.codigo, l: `${f.codigo} · ${f.nombre}` })))}</div>
+            <div className="space-y-1"><Label>Vehículo</Label>{sel("vehiculo", ["Carro", "Moto", "Ambos"].map((x) => ({ v: x, l: x })))}</div>
+            <div className="space-y-1"><Label>Tipo</Label>{sel("tipo", ["Fijo", "Regular"].map((x) => ({ v: x, l: x })))}</div>
+            <div className="space-y-1"><Label>Estado</Label>{sel("estado", ["Activo", "Inactivo", "Retirado"].map((x) => ({ v: x, l: x })))}</div>
+            <Controller control={control} name="tiene_camisa" render={({ field }) => (
+              <div className="flex items-center gap-2"><Switch checked={field.value} onCheckedChange={field.onChange} /><Label>¿Tiene camisa?</Label></div>)} />
+            <Controller control={control} name="firmo_contrato" render={({ field }) => (
+              <div className="flex items-center gap-2"><Switch checked={field.value} onCheckedChange={field.onChange} /><Label>¿Firmó contrato?</Label></div>)} />
+            <div className="space-y-1 sm:col-span-2"><Label>Comentarios</Label><Textarea rows={2} {...register("comentarios")} /></div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-baseline justify-between">
+              <h3 className="font-semibold">Horario semanal</h3>
+              <span className="text-sm text-muted-foreground">Total: <b className="text-foreground">{horas} h</b> por semana</span>
+            </div>
+            {tipo === "Regular" && (
+              <Alert><Info className="h-4 w-4" /><AlertDescription>El horario del chopper Regular es una preferencia de disponibilidad, no un turno obligatorio.</AlertDescription></Alert>
+            )}
+            <div className="grid gap-2 sm:grid-cols-7">
+              {DIAS.map((d, i) => (
+                <div key={d.campo} className="space-y-1">
+                  <Label className="text-xs">{d.largo}</Label>
+                  <Controller control={control} name={d.campo} render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="px-2"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={SIN}>Sin asignar</SelectItem>
+                        {turnosDisp.map((t) => <SelectItem key={t.codigo} value={t.codigo}>{t.codigo} · {t.nombre}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  )} />
+                  <p className={`text-[11px] leading-tight ${semana[i] === SIN ? "text-destructive" : "text-muted-foreground"}`}>{turnoTexto(semana[i] === SIN ? null : semana[i], turnos)}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onCerrar}>Cancelar</Button>
+            <Button type="submit" disabled={guardar.isPending}>{guardar.isPending ? "Guardando…" : "Guardar"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

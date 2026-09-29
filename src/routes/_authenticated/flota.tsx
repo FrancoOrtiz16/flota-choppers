@@ -1,6 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Users, Plus, MessageCircle, ArrowUpDown, AlertTriangle } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Proximamente } from "@/components/Proximamente";
+import { EstadoVacio } from "@/components/EstadoVacio";
+import { ChopperForm } from "@/components/flota/ChopperForm";
+import { EstadoBadge, FlotaBadge, TipoBadge, waLink } from "@/components/flota/Badges";
+import { supabase } from "@/integrations/supabase/client";
+import { DIAS, FLOTAS, useTurnos, type Chopper } from "@/lib/flota";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/flota")({
   validateSearch: (search: Record<string, unknown>) => ({ q: typeof search["q"] === "string" ? (search["q"] as string) : undefined }),
@@ -15,10 +29,119 @@ export const Route = createFileRoute("/_authenticated/flota")({
   component: Flota,
 });
 
+type Orden = "codigo" | "nombre" | "horas_semana" | "dias_semana" | "estado";
+
 function Flota() {
+  const { q } = Route.useSearch();
+  const navigate = useNavigate();
+  const [tab, setTab] = useState("todas");
+  const [busca, setBusca] = useState(q ?? "");
+  const [estado, setEstado] = useState("todos");
+  const [tipo, setTipo] = useState("todos");
+  const [orden, setOrden] = useState<{ c: Orden; asc: boolean }>({ c: "codigo", asc: true });
+  const [nuevo, setNuevo] = useState(false);
+  const { data: turnos } = useTurnos();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["choppers"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("choppers_resumen").select("*").order("codigo");
+      if (error) throw error;
+      return data as Chopper[];
+    },
+  });
+
+  const filas = useMemo(() => {
+    const t = (busca || "").toLowerCase().trim();
+    const r = (data ?? []).filter((c) =>
+      (tab === "todas" || c.flota === tab) && (estado === "todos" || c.estado === estado) && (tipo === "todos" || c.tipo === tipo) &&
+      (!t || [c.nombre, c.cedula, c.codigo, c.id_sistema].some((x) => x?.toLowerCase().includes(t))));
+    return r.sort((a, b) => {
+      const va = a[orden.c] ?? "", vb = b[orden.c] ?? "";
+      const cmp = typeof va === "number" ? (va as number) - (vb as number) : String(va).localeCompare(String(vb), "es");
+      return orden.asc ? cmp : -cmp;
+    });
+  }, [data, tab, busca, estado, tipo, orden]);
+
+  const cab = (c: Orden, l: string, cls = "") => (
+    <TableHead className={cls}><button className="inline-flex items-center gap-1" onClick={() => setOrden((o) => ({ c, asc: o.c === c ? !o.asc : true }))}>{l}<ArrowUpDown className="h-3 w-3" /></button></TableHead>
+  );
+  const color = (cod: string | null) => turnos?.find((t) => t.codigo === cod)?.color;
+
   return (
-    <AppLayout titulo="Flota" breadcrumbs={["Inicio", "Flota"]}>
-      <Proximamente fase="fase 2" detalle="Registro de choppers, estados, horarios semanales y ficha individual." />
+    <AppLayout titulo="Flota" breadcrumbs={["Inicio", "Flota"]}
+      acciones={<Button onClick={() => setNuevo(true)}><Plus className="mr-1 h-4 w-4" />Nuevo chopper</Button>}>
+      <div className="space-y-4">
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="flex-wrap h-auto">
+            <TabsTrigger value="todas">Todas ({data?.length ?? 0})</TabsTrigger>
+            {FLOTAS.map((f) => (
+              <TabsTrigger key={f.codigo} value={f.codigo} className="gap-2">
+                <span className={`h-2.5 w-2.5 rounded-full ${f.clase}`} />{f.nombre} ({data?.filter((c) => c.flota === f.codigo).length ?? 0})
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
+        <Card className="flex flex-wrap gap-3 p-4">
+          <Input placeholder="Buscar por nombre, cédula o ID…" value={busca} onChange={(e) => setBusca(e.target.value)} className="max-w-xs" />
+          <Select value={estado} onValueChange={setEstado}>
+            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="todos">Todos los estados</SelectItem>{["Activo", "Inactivo", "Retirado"].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={tipo} onValueChange={setTipo}>
+            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="todos">Todos los tipos</SelectItem><SelectItem value="Fijo">Fijo</SelectItem><SelectItem value="Regular">Regular</SelectItem></SelectContent>
+          </Select>
+        </Card>
+
+        <Card className="overflow-x-auto">
+          {isLoading ? <div className="space-y-2 p-4">{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10" />)}</div>
+          : !data?.length ? <EstadoVacio icono={Users} titulo="Aún no hay choppers registrados" descripcion="Registra el primero para empezar a armar la flota." accion="Agregar el primero" onAccion={() => setNuevo(true)} />
+          : !filas.length ? <EstadoVacio titulo="Sin resultados" descripcion="Ningún chopper coincide con los filtros." />
+          : (
+            <Table>
+              <TableHeader><TableRow>
+                {cab("codigo", "ID")}{cab("nombre", "Nombre")}<TableHead>Flota</TableHead><TableHead>Tipo</TableHead>{cab("estado", "Estado")}
+                {DIAS.map((d) => <TableHead key={d.campo} className="text-center">{d.corto}</TableHead>)}
+                {cab("horas_semana", "Horas", "text-right")}{cab("dias_semana", "Días", "text-right")}<TableHead /><TableHead />
+              </TableRow></TableHeader>
+              <TableBody>
+                {filas.map((c) => (
+                  <TableRow key={c.id} className="cursor-pointer" onClick={() => navigate({ to: "/flota/$id", params: { id: c.id! } })}>
+                    <TableCell className="font-mono font-semibold">{c.codigo}</TableCell>
+                    <TableCell className="font-medium">{c.nombre}<p className="text-xs text-muted-foreground">V-{c.cedula} · {c.vehiculo}</p></TableCell>
+                    <TableCell><FlotaBadge flota={c.flota} /></TableCell>
+                    <TableCell><TipoBadge tipo={c.tipo} /></TableCell>
+                    <TableCell><EstadoBadge estado={c.estado} /></TableCell>
+                    {DIAS.map((d) => {
+                      const cod = c[d.campo];
+                      return (
+                        <TableCell key={d.campo} className="px-1 text-center">
+                          {cod ? <span className="rounded px-1.5 py-0.5 text-xs font-semibold text-primary-foreground" style={{ background: color(cod) }}>{cod}</span>
+                            : <span className="text-xs text-destructive">—</span>}
+                        </TableCell>
+                      );
+                    })}
+                    <TableCell className="text-right font-semibold tabular-nums">{Number(c.horas_semana)}</TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums">{c.dias_semana}</TableCell>
+                    <TableCell>
+                      {(c.alerta_sin_horario || c.alerta_por_confirmar) && (
+                        <span title={[c.alerta_sin_horario && "Activo sin horario", c.alerta_por_confirmar && "Días por confirmar"].filter(Boolean).join(" · ")}><AlertTriangle className="h-4 w-4 text-state-error" /></span>
+                      )}
+                    </TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <Button asChild size="icon" variant="ghost" aria-label="WhatsApp"><a href={waLink(c.whatsapp)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 text-state-activo" /></a></Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Card>
+        <p className="text-xs text-muted-foreground">Mostrando {filas.length} de {data?.length ?? 0} choppers. <Link to="/turnos" className="underline">Ver catálogo de turnos</Link></p>
+      </div>
+      <ChopperForm abierto={nuevo} onCerrar={() => setNuevo(false)} />
     </AppLayout>
   );
 }

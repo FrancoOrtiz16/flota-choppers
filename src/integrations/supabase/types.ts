@@ -50,6 +50,137 @@ export type Database = {
         }
         Relationships: []
       }
+      choppers: {
+        Row: {
+          cedula: string
+          codigo: string
+          comentarios: string
+          correo: string | null
+          created_at: string
+          created_by: string | null
+          dom: string | null
+          estado: string
+          firmo_contrato: boolean
+          flota: string
+          id: string
+          id_sistema: string | null
+          jue: string | null
+          lun: string | null
+          mar: string | null
+          mie: string | null
+          nombre: string
+          sab: string | null
+          tiene_camisa: boolean
+          tipo: string
+          updated_at: string
+          vehiculo: string
+          vie: string | null
+          whatsapp: string
+        }
+        Insert: {
+          cedula: string
+          codigo: string
+          comentarios?: string
+          correo?: string | null
+          created_at?: string
+          created_by?: string | null
+          dom?: string | null
+          estado?: string
+          firmo_contrato?: boolean
+          flota: string
+          id?: string
+          id_sistema?: string | null
+          jue?: string | null
+          lun?: string | null
+          mar?: string | null
+          mie?: string | null
+          nombre: string
+          sab?: string | null
+          tiene_camisa?: boolean
+          tipo: string
+          updated_at?: string
+          vehiculo: string
+          vie?: string | null
+          whatsapp: string
+        }
+        Update: {
+          cedula?: string
+          codigo?: string
+          comentarios?: string
+          correo?: string | null
+          created_at?: string
+          created_by?: string | null
+          dom?: string | null
+          estado?: string
+          firmo_contrato?: boolean
+          flota?: string
+          id?: string
+          id_sistema?: string | null
+          jue?: string | null
+          lun?: string | null
+          mar?: string | null
+          mie?: string | null
+          nombre?: string
+          sab?: string | null
+          tiene_camisa?: boolean
+          tipo?: string
+          updated_at?: string
+          vehiculo?: string
+          vie?: string | null
+          whatsapp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "choppers_dom_fkey"
+            columns: ["dom"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_jue_fkey"
+            columns: ["jue"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_lun_fkey"
+            columns: ["lun"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_mar_fkey"
+            columns: ["mar"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_mie_fkey"
+            columns: ["mie"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_sab_fkey"
+            columns: ["sab"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_vie_fkey"
+            columns: ["vie"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           activo: boolean
@@ -80,6 +211,57 @@ export type Database = {
         }
         Relationships: []
       }
+      turnos: {
+        Row: {
+          aplica_a: string
+          break_fin: string | null
+          break_inicio: string | null
+          codigo: string
+          color: string
+          created_at: string
+          cuenta_cobertura: boolean
+          descripcion: string
+          hora_fin: string | null
+          hora_inicio: string | null
+          horas_efectivas: number | null
+          id: string
+          nombre: string
+          updated_at: string
+        }
+        Insert: {
+          aplica_a?: string
+          break_fin?: string | null
+          break_inicio?: string | null
+          codigo: string
+          color?: string
+          created_at?: string
+          cuenta_cobertura?: boolean
+          descripcion?: string
+          hora_fin?: string | null
+          hora_inicio?: string | null
+          horas_efectivas?: number | null
+          id?: string
+          nombre: string
+          updated_at?: string
+        }
+        Update: {
+          aplica_a?: string
+          break_fin?: string | null
+          break_inicio?: string | null
+          codigo?: string
+          color?: string
+          created_at?: string
+          cuenta_cobertura?: boolean
+          descripcion?: string
+          hora_fin?: string | null
+          hora_inicio?: string | null
+          horas_efectivas?: number | null
+          id?: string
+          nombre?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -103,7 +285,149 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      choppers_resumen: {
+        Row: {
+          alerta_por_confirmar: boolean | null
+          alerta_sin_horario: boolean | null
+          cedula: string | null
+          codigo: string | null
+          comentarios: string | null
+          correo: string | null
+          created_at: string | null
+          created_by: string | null
+          dias_semana: number | null
+          dom: string | null
+          estado: string | null
+          firmo_contrato: boolean | null
+          flota: string | null
+          horas_semana: number | null
+          id: string | null
+          id_sistema: string | null
+          jue: string | null
+          lun: string | null
+          mar: string | null
+          mie: string | null
+          nombre: string | null
+          sab: string | null
+          tiene_camisa: boolean | null
+          tipo: string | null
+          updated_at: string | null
+          vehiculo: string | null
+          vie: string | null
+          whatsapp: string | null
+        }
+        Insert: {
+          alerta_por_confirmar?: never
+          alerta_sin_horario?: never
+          cedula?: string | null
+          codigo?: string | null
+          comentarios?: string | null
+          correo?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          dias_semana?: never
+          dom?: string | null
+          estado?: string | null
+          firmo_contrato?: boolean | null
+          flota?: string | null
+          horas_semana?: never
+          id?: string | null
+          id_sistema?: string | null
+          jue?: string | null
+          lun?: string | null
+          mar?: string | null
+          mie?: string | null
+          nombre?: string | null
+          sab?: string | null
+          tiene_camisa?: boolean | null
+          tipo?: string | null
+          updated_at?: string | null
+          vehiculo?: string | null
+          vie?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          alerta_por_confirmar?: never
+          alerta_sin_horario?: never
+          cedula?: string | null
+          codigo?: string | null
+          comentarios?: string | null
+          correo?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          dias_semana?: never
+          dom?: string | null
+          estado?: string | null
+          firmo_contrato?: boolean | null
+          flota?: string | null
+          horas_semana?: never
+          id?: string | null
+          id_sistema?: string | null
+          jue?: string | null
+          lun?: string | null
+          mar?: string | null
+          mie?: string | null
+          nombre?: string | null
+          sab?: string | null
+          tiene_camisa?: boolean | null
+          tipo?: string | null
+          updated_at?: string | null
+          vehiculo?: string | null
+          vie?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "choppers_dom_fkey"
+            columns: ["dom"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_jue_fkey"
+            columns: ["jue"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_lun_fkey"
+            columns: ["lun"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_mar_fkey"
+            columns: ["mar"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_mie_fkey"
+            columns: ["mie"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_sab_fkey"
+            columns: ["sab"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_vie_fkey"
+            columns: ["vie"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
     }
     Functions: {
       ensure_profile: { Args: { _nombre?: string }; Returns: undefined }
@@ -114,6 +438,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      turno_uso: { Args: { _codigo: string }; Returns: number }
     }
     Enums: {
       app_role: "admin" | "soporte"
