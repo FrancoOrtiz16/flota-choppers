@@ -119,7 +119,7 @@ function Turnos() {
                   <TableCell><Badge variant="outline">{t.aplica_a}</Badge></TableCell>
                   <TableCell>{t.hora_inicio ? `${formatHora12(t.hora_inicio)} – ${formatHora12(t.hora_fin!)}` : "Sin horario"}</TableCell>
                   <TableCell>{t.break_inicio ? `${formatHora12(t.break_inicio)} – ${formatHora12(t.break_fin!)}` : "—"}</TableCell>
-                  <TableCell className="text-right metric-value">{Number(t.horas_efectivas)} h</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{Number(t.horas_efectivas)} h</TableCell>
                   <TableCell>{t.cuenta_cobertura ? "Sí" : "No"}</TableCell>
                   <TableCell className="text-right">
                     <Button size="icon" variant="ghost" aria-label="Editar" onClick={() => setForm({ id: t.id, codigo: t.codigo, nombre: t.nombre, aplica_a: t.aplica_a, hora_inicio: hm(t.hora_inicio), hora_fin: hm(t.hora_fin), break_inicio: hm(t.break_inicio), break_fin: hm(t.break_fin), color: t.color, descripcion: t.descripcion, cuenta_cobertura: t.cuenta_cobertura })}><Pencil className="h-4 w-4" /></Button>
