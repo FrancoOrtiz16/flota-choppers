@@ -239,6 +239,13 @@ export type Database = {
             referencedRelation: "choppers_resumen"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "debts_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
         ]
       }
       feedbacks: {
@@ -302,6 +309,83 @@ export type Database = {
             referencedRelation: "choppers_resumen"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "feedbacks_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
+      }
+      incidencias: {
+        Row: {
+          chopper_id: string
+          codigo_pedido: string | null
+          created_at: string
+          descripcion: string
+          estado: string
+          gravedad: string
+          id: string
+          ocurrido_at: string
+          registrado_por: string | null
+          resolucion: string
+          resuelta_at: string | null
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          chopper_id: string
+          codigo_pedido?: string | null
+          created_at?: string
+          descripcion: string
+          estado?: string
+          gravedad?: string
+          id?: string
+          ocurrido_at?: string
+          registrado_por?: string | null
+          resolucion?: string
+          resuelta_at?: string | null
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          chopper_id?: string
+          codigo_pedido?: string | null
+          created_at?: string
+          descripcion?: string
+          estado?: string
+          gravedad?: string
+          id?: string
+          ocurrido_at?: string
+          registrado_por?: string | null
+          resolucion?: string
+          resuelta_at?: string | null
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incidencias_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
         ]
       }
       manual_feedbacks: {
@@ -352,6 +436,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "choppers_resumen"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manual_feedbacks_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
           },
         ]
       }
@@ -452,6 +543,13 @@ export type Database = {
             referencedRelation: "choppers_resumen"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
         ]
       }
       payments: {
@@ -514,6 +612,95 @@ export type Database = {
           },
         ]
       }
+      pedido_productos: {
+        Row: {
+          cantidad: number
+          created_at: string
+          order_id: string
+          producto_id: string
+          updated_at: string
+        }
+        Insert: {
+          cantidad: number
+          created_at?: string
+          order_id: string
+          producto_id: string
+          updated_at?: string
+        }
+        Update: {
+          cantidad?: number
+          created_at?: string
+          order_id?: string
+          producto_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedido_productos_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "productos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["producto_id"]
+          },
+        ]
+      }
+      productos: {
+        Row: {
+          activo: boolean
+          codigo: string
+          consumo_por_pedido: number
+          created_at: string
+          id: string
+          nombre: string
+          stock_minimo: number
+          unidad: string
+          updated_at: string
+        }
+        Insert: {
+          activo?: boolean
+          codigo: string
+          consumo_por_pedido?: number
+          created_at?: string
+          id?: string
+          nombre: string
+          stock_minimo?: number
+          unidad?: string
+          updated_at?: string
+        }
+        Update: {
+          activo?: boolean
+          codigo?: string
+          consumo_por_pedido?: number
+          created_at?: string
+          id?: string
+          nombre?: string
+          stock_minimo?: number
+          unidad?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           activo: boolean
@@ -543,6 +730,87 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      stock_movimientos: {
+        Row: {
+          anulado: boolean
+          cantidad: number
+          chopper_id: string
+          created_at: string
+          fecha: string
+          id: string
+          motivo_anulacion: string | null
+          nota: string
+          producto_id: string
+          registrado_por: string | null
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          anulado?: boolean
+          cantidad: number
+          chopper_id: string
+          created_at?: string
+          fecha?: string
+          id?: string
+          motivo_anulacion?: string | null
+          nota?: string
+          producto_id: string
+          registrado_por?: string | null
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          anulado?: boolean
+          cantidad?: number
+          chopper_id?: string
+          created_at?: string
+          fecha?: string
+          id?: string
+          motivo_anulacion?: string | null
+          nota?: string
+          producto_id?: string
+          registrado_por?: string | null
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movimientos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movimientos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movimientos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+          {
+            foreignKeyName: "stock_movimientos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "productos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movimientos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["producto_id"]
+          },
+        ]
       }
       time_standards: {
         Row: {
@@ -645,219 +913,6 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
-      }
-      incidencias: {
-        Row: {
-          chopper_id: string
-          codigo_pedido: string | null
-          created_at: string
-          descripcion: string
-          estado: string
-          gravedad: string
-          id: string
-          ocurrido_at: string
-          registrado_por: string | null
-          resolucion: string
-          resuelta_at: string | null
-          tipo: string
-          updated_at: string
-        }
-        Insert: {
-          chopper_id: string
-          codigo_pedido?: string | null
-          created_at?: string
-          descripcion: string
-          estado?: string
-          gravedad?: string
-          id?: string
-          ocurrido_at?: string
-          registrado_por?: string | null
-          resolucion?: string
-          resuelta_at?: string | null
-          tipo: string
-          updated_at?: string
-        }
-        Update: {
-          chopper_id?: string
-          codigo_pedido?: string | null
-          created_at?: string
-          descripcion?: string
-          estado?: string
-          gravedad?: string
-          id?: string
-          ocurrido_at?: string
-          registrado_por?: string | null
-          resolucion?: string
-          resuelta_at?: string | null
-          tipo?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "incidencias_chopper_id_fkey"
-            columns: ["chopper_id"]
-            isOneToOne: false
-            referencedRelation: "choppers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "incidencias_chopper_id_fkey"
-            columns: ["chopper_id"]
-            isOneToOne: false
-            referencedRelation: "choppers_resumen"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      pedido_productos: {
-        Row: {
-          cantidad: number
-          created_at: string
-          order_id: string
-          producto_id: string
-          updated_at: string
-        }
-        Insert: {
-          cantidad: number
-          created_at?: string
-          order_id: string
-          producto_id: string
-          updated_at?: string
-        }
-        Update: {
-          cantidad?: number
-          created_at?: string
-          order_id?: string
-          producto_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pedido_productos_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "orders"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "pedido_productos_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "orders_tiempos"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "pedido_productos_producto_id_fkey"
-            columns: ["producto_id"]
-            isOneToOne: false
-            referencedRelation: "productos"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      productos: {
-        Row: {
-          activo: boolean
-          codigo: string
-          consumo_por_pedido: number
-          created_at: string
-          id: string
-          nombre: string
-          stock_minimo: number
-          unidad: string
-          updated_at: string
-        }
-        Insert: {
-          activo?: boolean
-          codigo: string
-          consumo_por_pedido?: number
-          created_at?: string
-          id?: string
-          nombre: string
-          stock_minimo?: number
-          unidad?: string
-          updated_at?: string
-        }
-        Update: {
-          activo?: boolean
-          codigo?: string
-          consumo_por_pedido?: number
-          created_at?: string
-          id?: string
-          nombre?: string
-          stock_minimo?: number
-          unidad?: string
-          updated_at?: string
-        }
-        Relationships: [
-        ]
-      }
-      stock_movimientos: {
-        Row: {
-          anulado: boolean
-          cantidad: number
-          chopper_id: string
-          created_at: string
-          fecha: string
-          id: string
-          motivo_anulacion: string | null
-          nota: string
-          producto_id: string
-          registrado_por: string | null
-          tipo: string
-          updated_at: string
-        }
-        Insert: {
-          anulado?: boolean
-          cantidad: number
-          chopper_id: string
-          created_at?: string
-          fecha?: string
-          id?: string
-          motivo_anulacion?: string | null
-          nota?: string
-          producto_id: string
-          registrado_por?: string | null
-          tipo: string
-          updated_at?: string
-        }
-        Update: {
-          anulado?: boolean
-          cantidad?: number
-          chopper_id?: string
-          created_at?: string
-          fecha?: string
-          id?: string
-          motivo_anulacion?: string | null
-          nota?: string
-          producto_id?: string
-          registrado_por?: string | null
-          tipo?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "stock_movimientos_chopper_id_fkey"
-            columns: ["chopper_id"]
-            isOneToOne: false
-            referencedRelation: "choppers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "stock_movimientos_chopper_id_fkey"
-            columns: ["chopper_id"]
-            isOneToOne: false
-            referencedRelation: "choppers_resumen"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "stock_movimientos_producto_id_fkey"
-            columns: ["producto_id"]
-            isOneToOne: false
-            referencedRelation: "productos"
-            referencedColumns: ["id"]
-          },
-        ]
       }
     }
     Views: {
@@ -1046,6 +1101,13 @@ export type Database = {
             referencedRelation: "choppers_resumen"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "debts_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
         ]
       }
       orders_tiempos: {
@@ -1101,6 +1163,13 @@ export type Database = {
             referencedRelation: "choppers_resumen"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
         ]
       }
       stock_choppers: {
@@ -1124,8 +1193,7 @@ export type Database = {
           ultima_actividad: string | null
           unidad: string | null
         }
-        Relationships: [
-        ]
+        Relationships: []
       }
       stock_historial: {
         Row: {
@@ -1144,13 +1212,12 @@ export type Database = {
           registrado_por: string | null
           tipo: string | null
         }
-        Relationships: [
-        ]
+        Relationships: []
       }
     }
     Functions: {
-      es_staff: { Args: never; Returns: boolean }
       ensure_profile: { Args: { _nombre?: string }; Returns: undefined }
+      es_staff: { Args: never; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
