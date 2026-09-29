@@ -16,6 +16,7 @@ import {
   Sun,
   LogOut,
   Search,
+  Citrus,
   ChevronLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -84,10 +85,8 @@ function NavLinks({ onNavigate, colapsada }: { onNavigate?: () => void; colapsad
 function Logo({ compacta }: { compacta?: boolean }) {
   return (
     <div className="flex items-center gap-2 px-3 py-4">
-      <span className="text-xl" aria-hidden>
-        🍊
-      </span>
-      {!compacta && <span className="text-base font-semibold tracking-tight">Choppi Flota</span>}
+      <span className="flex size-8 items-center justify-center rounded-full bg-primary/15 text-primary-hover" aria-hidden><Citrus className="size-5" /></span>
+      {!compacta && <span className="text-base font-semibold ">Choppi Flota</span>}
     </div>
   );
 }
@@ -157,7 +156,7 @@ export function AppLayout({
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex flex-wrap items-center gap-3 border-b bg-card/95 px-4 py-3 backdrop-blur">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center gap-3 border-b bg-card px-4 py-3">
           <Button
             variant="ghost"
             size="icon"
@@ -183,7 +182,7 @@ export function AppLayout({
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Buscar chopper…"
                 aria-label="Buscar chopper por nombre, cédula o ID"
-                className="pl-8"
+                className="rounded-full bg-muted pl-8"
               />
             </div>
           </form>
