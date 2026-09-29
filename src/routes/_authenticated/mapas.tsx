@@ -14,7 +14,7 @@ function Mapas(){
  const activos=(choppers??[]).filter(c=>c.estado==="Activo"&&(tipo==="Todos"||c.tipo===tipo));
  const coverage=(ciudad:string,dia:typeof DIAS[number]["campo"],hora:number)=>{
   const conectados:string[]=[]; const breakList:string[]=[];
-  for(const c of activos.filter(c=>ciudad==="Caracas"?["CC","MC"].includes(c.flota):["CG","MG"].includes(c.flota))){
+  for(const c of activos.filter(c=>ciudad==="Caracas"?["CC","MC"].includes(c.flota??""):["CG","MG"].includes(c.flota??""))){
    const t=turnos?.find(t=>t.codigo===c[dia]); if(!t?.cuenta_cobertura||!t.hora_inicio||!t.hora_fin) continue;
    const minute=hora*60, start=Number(t.hora_inicio.slice(0,2))*60+Number(t.hora_inicio.slice(3,5)),end=Number(t.hora_fin.slice(0,2))*60+Number(t.hora_fin.slice(3,5));
    if(minute>=start&&minute<end){if(t.break_inicio&&t.break_fin&&minute>=Number(t.break_inicio.slice(0,2))*60+Number(t.break_inicio.slice(3,5))&&minute<Number(t.break_fin.slice(0,2))*60+Number(t.break_fin.slice(3,5)))breakList.push(c.nombre);else conectados.push(c.nombre);}
