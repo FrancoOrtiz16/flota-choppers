@@ -127,34 +127,34 @@
 .dark {
   --background: rgb(26 24 24);
   --foreground: rgb(250 250 250);
-  --card: oklch(0.25 0.04 264);
+  --card: rgb(32 30 29);
   --card-foreground: rgb(250 250 250);
-  --popover: oklch(0.25 0.04 264);
+  --popover: rgb(32 30 29);
   --popover-foreground: rgb(250 250 250);
 
   --primary: rgb(250 165 49);
-  --primary-foreground: oklch(0.17 0.03 265);
-  --primary-hover: oklch(0.66 0.19 42);
+  --primary-foreground: rgb(26 24 24);
+  --primary-hover: rgb(252 178 84);
 
-  --secondary: rgb(26 24 24);
+  --secondary: rgb(40 37 36);
   --secondary-foreground: rgb(250 250 250);
-  --muted: rgb(26 24 24);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.31 0.04 260);
-  --accent-foreground: rgb(250 250 250);
+  --muted: rgb(40 37 36);
+  --muted-foreground: rgb(184 178 174);
+  --accent: rgb(52 44 36);
+  --accent-foreground: rgb(252 178 84);
 
   --destructive: oklch(0.65 0.21 25);
   --destructive-foreground: rgb(250 250 250);
 
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
+  --border: rgb(255 255 255 / 10%);
+  --input: rgb(255 255 255 / 14%);
   --ring: rgb(250 165 49);
 
-  --sidebar: oklch(0.24 0.04 264);
-  --sidebar-foreground: oklch(0.9 0.01 250);
-  --sidebar-accent: oklch(0.31 0.04 260);
-  --sidebar-accent-foreground: rgb(250 250 250);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar: rgb(22 20 20);
+  --sidebar-foreground: rgb(214 208 204);
+  --sidebar-accent: rgb(52 44 36);
+  --sidebar-accent-foreground: rgb(252 178 84);
+  --sidebar-border: rgb(255 255 255 / 8%);
 
   --fleet-cc: oklch(0.65 0.18 264);
   --fleet-mc: oklch(0.7 0.17 45);
@@ -163,7 +163,7 @@
 
   --state-activo: oklch(0.72 0.17 149);
   --state-inactivo: oklch(0.75 0.14 70);
-  --state-retirado: oklch(0.65 0.02 264);
+  --state-retirado: rgb(140 134 130);
   --state-error: oklch(0.68 0.2 25);
 
   --heat-0: oklch(0.55 0.2 25);
