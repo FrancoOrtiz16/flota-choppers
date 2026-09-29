@@ -65,7 +65,7 @@ export function traducirErrorDb(msg: string): string {
 }
 
 export const estadoClase: Record<string, string> = {
-  Activo: "bg-status-activo/15 text-status-activo border-status-activo/30",
-  Inactivo: "bg-status-inactivo/15 text-status-inactivo border-status-inactivo/30",
-  Retirado: "bg-status-retirado/15 text-status-retirado border-status-retirado/30",
+  Activo: "bg-state-activo/15 text-state-activo border-state-activo/30",
+  Inactivo: "bg-state-inactivo/15 text-state-inactivo border-state-inactivo/30",
+  Retirado: "bg-state-retirado/15 text-state-retirado border-state-retirado/30",
 };
