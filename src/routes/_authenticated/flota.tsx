@@ -13,7 +13,6 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -128,8 +127,7 @@ function Flota() {
                     <TableCell className="text-right metric-value">{c.dias_semana}</TableCell>
                     <TableCell>
                       {(c.alerta_sin_horario || c.alerta_por_confirmar) && (
-                        <Tooltip><TooltipTrigger><AlertTriangle className="h-4 w-4 text-state-error" /></TooltipTrigger>
-                          <TooltipContent>{[c.alerta_sin_horario && "Activo sin horario", c.alerta_por_confirmar && "Días por confirmar"].filter(Boolean).join(" · ")}</TooltipContent></Tooltip>
+                        <span title={[c.alerta_sin_horario && "Activo sin horario", c.alerta_por_confirmar && "Días por confirmar"].filter(Boolean).join(" · ")}><AlertTriangle className="h-4 w-4 text-state-error" /></span>
                       )}
                     </TableCell>
                     <TableCell onClick={(e) => e.stopPropagation()}>
