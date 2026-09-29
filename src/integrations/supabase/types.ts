@@ -251,6 +251,7 @@ export type Database = {
           estado: string
           generado_por: string | null
           id: string
+          pdf_path: string | null
           periodo_fin: string
           periodo_inicio: string
           texto: string
@@ -265,6 +266,7 @@ export type Database = {
           estado?: string
           generado_por?: string | null
           id?: string
+          pdf_path?: string | null
           periodo_fin: string
           periodo_inicio: string
           texto?: string
@@ -279,6 +281,7 @@ export type Database = {
           estado?: string
           generado_por?: string | null
           id?: string
+          pdf_path?: string | null
           periodo_fin?: string
           periodo_inicio?: string
           texto?: string
