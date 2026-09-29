@@ -21,6 +21,7 @@ import { Route as AuthenticatedMapasRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedPagosRouteImport } from './routes/_authenticated/pagos'
 import { Route as AuthenticatedTurnosRouteImport } from './routes/_authenticated/turnos'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
+import { Route as AuthenticatedFlotaIdRouteImport } from './routes/_authenticated/flota_.$id'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -82,6 +83,11 @@ const AuthenticatedUsuariosRoute = AuthenticatedUsuariosRouteImport.update({
   path: '/usuarios',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedFlotaIdRoute = AuthenticatedFlotaIdRouteImport.update({
+  id: '/flota_/$id',
+  path: '/flota/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/pagos': typeof AuthenticatedPagosRoute
   '/turnos': typeof AuthenticatedTurnosRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
+  '/flota/$id': typeof AuthenticatedFlotaIdRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/turnos': typeof AuthenticatedTurnosRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/': typeof AuthenticatedIndexRoute
+  '/flota/$id': typeof AuthenticatedFlotaIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/_authenticated/turnos': typeof AuthenticatedTurnosRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/flota_/$id': typeof AuthenticatedFlotaIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -138,6 +147,7 @@ export interface FileRouteTypes {
     | '/pagos'
     | '/turnos'
     | '/usuarios'
+    | '/flota/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/turnos'
     | '/usuarios'
     | '/'
+    | '/flota/$id'
   id:
     | '__root__'
     | '/_authenticated'
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
     | '/_authenticated/turnos'
     | '/_authenticated/usuarios'
     | '/_authenticated/'
+    | '/_authenticated/flota_/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -258,6 +270,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUsuariosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/flota_/$id': {
+      id: '/_authenticated/flota_/$id'
+      path: '/flota/$id'
+      fullPath: '/flota/$id'
+      preLoaderRoute: typeof AuthenticatedFlotaIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -272,6 +291,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTurnosRoute: typeof AuthenticatedTurnosRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedFlotaIdRoute: typeof AuthenticatedFlotaIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -285,6 +305,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTurnosRoute: AuthenticatedTurnosRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedFlotaIdRoute: AuthenticatedFlotaIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
