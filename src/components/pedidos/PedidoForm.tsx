@@ -1,0 +1,248 @@
+import { useEffect, useState } from "react";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Clock, Info, PackageMinus } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useChoppers } from "@/lib/operaciones";
+import { useProductos } from "@/lib/stock";
+import { ahoraInputLocal, inputLocalAIso, isoAInputLocal } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+// Marcas de tiempo del pedido en orden; cada etapa se mide entre una marca y la siguiente (vista orders_tiempos).
+export const MARCAS = [
+  { campo: "creado_at", nombre: "Creado" },
+  { campo: "asignado_at", nombre: "Asignado al chopper" },
+  { campo: "picking_at", nombre: "Llegó al comercio / picking" },
+  { campo: "checkout_at", nombre: "En caja" },
+  { campo: "en_camino_at", nombre: "En camino" },
+  { campo: "entregado_at", nombre: "Entregado" },
+] as const;
+type MarcaCampo = (typeof MARCAS)[number]["campo"];
+
+const SIN = "__sin";
+const numero = z.string().trim().refine((v) => v === "" || Number.isFinite(Number(v)), "Debe ser un número");
+const esquema = z.object({
+  codigo_pedido: z.string().trim().min(1, "Escribe el código del pedido"),
+  chopper_id: z.string(),
+  comercio: z.string().trim().min(2, "Escribe el comercio"),
+  tipo_programacion: z.enum(["asap", "programmed"]),
+  creado_at: z.string(), asignado_at: z.string(), picking_at: z.string(), checkout_at: z.string(), en_camino_at: z.string(), entregado_at: z.string(),
+  cantidad_productos_pedidos: numero,
+  cantidad_productos_surtidos: numero,
+  distancia_km: numero,
+  calificacion_cliente: z.string(),
+  comentario_cliente: z.string(),
+  cancelado: z.boolean(),
+  motivo_cancelacion: z.string(),
+}).superRefine((v, ctx) => {
+  let previa: { nombre: string; valor: string } | null = null;
+  for (const m of MARCAS) {
+    const valor = v[m.campo];
+    if (!valor) continue;
+    if (previa && valor < previa.valor) ctx.addIssue({ code: "custom", path: [m.campo], message: `No puede ser antes de "${previa.nombre}"` });
+    previa = { nombre: m.nombre, valor };
+  }
+  if (v.cancelado && !v.motivo_cancelacion.trim()) ctx.addIssue({ code: "custom", path: ["motivo_cancelacion"], message: "Indica el motivo de la cancelación" });
+});
+type Valores = z.infer<typeof esquema>;
+
+const vacio = (chopperId?: string): Valores => ({
+  codigo_pedido: "", chopper_id: chopperId ?? SIN, comercio: "", tipo_programacion: "asap",
+  creado_at: ahoraInputLocal(), asignado_at: "", picking_at: "", checkout_at: "", en_camino_at: "", entregado_at: "",
+  cantidad_productos_pedidos: "", cantidad_productos_surtidos: "", distancia_km: "", calificacion_cliente: SIN, comentario_cliente: "",
+  cancelado: false, motivo_cancelacion: "",
+});
+
+const minutos = (a: string, b: string) => (a && b && b >= a ? Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000) : null);
+const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
+
+export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto: boolean; onCerrar: () => void; pedidoId?: string | null; chopperId?: string }) {
+  const qc = useQueryClient();
+  const { data: choppers } = useChoppers();
+  const { data: productos } = useProductos();
+  const [cantidades, setCantidades] = useState<Record<string, string>>({});
+  const { register, handleSubmit, control, reset, watch, setValue, formState: { errors } } = useForm<Valores>({ resolver: zodResolver(esquema), defaultValues: vacio(chopperId) });
+
+  const { data: existente } = useQuery({
+    queryKey: ["orders", pedidoId, "edicion"],
+    enabled: abierto && !!pedidoId,
+    queryFn: async () => {
+      const [{ data: o, error }, { data: items, error: e2 }] = await Promise.all([
+        supabase.from("orders").select("*").eq("id", pedidoId!).single(),
+        supabase.from("pedido_productos").select("producto_id,cantidad").eq("order_id", pedidoId!),
+      ]);
+      if (error) throw error;
+      if (e2) throw e2;
+      return { o, items };
+    },
+  });
+
+  const activos = (productos ?? []).filter((p) => p.activo);
+
+  useEffect(() => {
+    if (!abierto) return;
+    if (pedidoId) {
+      if (!existente) return;
+      const { o, items } = existente;
+      reset({
+        codigo_pedido: o.codigo_pedido, chopper_id: o.chopper_id ?? SIN, comercio: o.comercio, tipo_programacion: o.tipo_programacion as Valores["tipo_programacion"],
+        ...Object.fromEntries(MARCAS.map((m) => [m.campo, isoAInputLocal(o[m.campo])])) as Record<MarcaCampo, string>,
+        cantidad_productos_pedidos: o.cantidad_productos_pedidos?.toString() ?? "", cantidad_productos_surtidos: o.cantidad_productos_surtidos?.toString() ?? "",
+        distancia_km: o.distancia_km?.toString() ?? "", calificacion_cliente: o.calificacion_cliente?.toString() ?? SIN, comentario_cliente: o.comentario_cliente ?? "",
+        cancelado: o.cancelado, motivo_cancelacion: o.motivo_cancelacion ?? "",
+      });
+      setCantidades(Object.fromEntries(items.map((i) => [i.producto_id, String(i.cantidad)])));
+    } else {
+      reset(vacio(chopperId));
+      setCantidades(Object.fromEntries(activos.map((p) => [p.id, String(p.consumo_por_pedido)])));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abierto, pedidoId, existente, chopperId, productos, reset]);
+
+  const guardar = useMutation({
+    mutationFn: async (v: Valores) => {
+      const fila = {
+        codigo_pedido: v.codigo_pedido, chopper_id: v.chopper_id === SIN ? null : v.chopper_id, comercio: v.comercio, tipo_programacion: v.tipo_programacion,
+        ...Object.fromEntries(MARCAS.map((m) => [m.campo, inputLocalAIso(v[m.campo])])) as Record<MarcaCampo, string | null>,
+        cantidad_productos_pedidos: numOrNull(v.cantidad_productos_pedidos), cantidad_productos_surtidos: numOrNull(v.cantidad_productos_surtidos),
+        distancia_km: numOrNull(v.distancia_km), calificacion_cliente: v.calificacion_cliente === SIN ? null : Number(v.calificacion_cliente),
+        comentario_cliente: v.comentario_cliente.trim() || null, cancelado: v.cancelado, motivo_cancelacion: v.cancelado ? v.motivo_cancelacion.trim() : null,
+      };
+      const { data, error } = pedidoId
+        ? await supabase.from("orders").update(fila).eq("id", pedidoId).select("id").single()
+        : await supabase.from("orders").insert(fila).select("id").single();
+      if (error) throw new Error(error.message.includes("orders_codigo_pedido_key") ? "Ya existe un pedido con ese código." : error.message.includes("row-level security") ? "No tienes permiso para esta acción." : "No se pudo guardar el pedido.");
+      const items = Object.entries(cantidades).filter(([, c]) => c.trim() !== "").map(([producto_id, c]) => ({ order_id: data.id, producto_id, cantidad: Math.max(0, Math.trunc(Number(c) || 0)) }));
+      if (items.length) {
+        const { error: e2 } = await supabase.from("pedido_productos").upsert(items, { onConflict: "order_id,producto_id" });
+        if (e2) throw new Error("El pedido se guardó, pero no se pudieron registrar los productos usados.");
+      }
+    },
+    onSuccess: () => {
+      toast.success(pedidoId ? "Pedido actualizado" : "Pedido registrado");
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["stock"] });
+      onCerrar();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const marcas = watch(["creado_at", "asignado_at", "picking_at", "checkout_at", "en_camino_at", "entregado_at"]);
+  const cancelado = watch("cancelado");
+  const seleccionado = watch("chopper_id");
+  const err = (k: keyof Valores) => errors[k] && <p className="text-xs text-destructive">{errors[k]?.message as string}</p>;
+  // Solo muestra productos inactivos si el pedido ya los tenía registrados.
+  const listaProductos = (productos ?? []).filter((p) => p.activo || cantidades[p.id] !== undefined);
+
+  return (
+    <Dialog open={abierto} onOpenChange={(o) => !o && onCerrar()}>
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+        <DialogHeader><DialogTitle>{pedidoId ? `Editar pedido ${existente?.o.codigo_pedido ?? ""}` : "Cargar pedido"}</DialogTitle></DialogHeader>
+        <form onSubmit={handleSubmit((v) => guardar.mutate(v))} className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1"><Label>Código del pedido</Label><Input {...register("codigo_pedido")} disabled={!!pedidoId} />{err("codigo_pedido")}</div>
+            <div className="space-y-1"><Label>Comercio</Label><Input {...register("comercio")} />{err("comercio")}</div>
+            <div className="space-y-1"><Label>Chopper</Label>
+              <Controller control={control} name="chopper_id" render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={SIN}>Sin asignar</SelectItem>
+                    {choppers?.filter((c) => c.estado === "Activo" || c.id === field.value).map((c) => <SelectItem key={c.id} value={c.id ?? ""}>{c.nombre} · {c.codigo}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )} />
+            </div>
+            <div className="space-y-1"><Label>Tipo</Label>
+              <Controller control={control} name="tipo_programacion" render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="asap">Inmediato (asap)</SelectItem><SelectItem value="programmed">Programado</SelectItem></SelectContent>
+                </Select>
+              )} />
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <h3 className="font-semibold">Tiempos del pedido</h3>
+              <p className="text-sm text-muted-foreground">Hora de Caracas. Usa "Ahora" para marcar cada etapa en el momento en que ocurre.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {MARCAS.map((m, i) => {
+                const etapa = i > 0 ? minutos(marcas[i - 1] ?? "", marcas[i] ?? "") : null;
+                return (
+                  <div key={m.campo} className="space-y-1">
+                    <Label className="flex items-center justify-between">
+                      <span>{m.nombre}</span>
+                      {etapa !== null && <span className="text-xs font-normal text-muted-foreground">+{etapa} min</span>}
+                    </Label>
+                    <div className="flex gap-2">
+                      <Input type="datetime-local" {...register(m.campo)} />
+                      <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => setValue(m.campo, ahoraInputLocal(), { shouldValidate: true })}><Clock className="mr-1 h-4 w-4" />Ahora</Button>
+                    </div>
+                    {err(m.campo)}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <h3 className="flex items-center gap-2 font-semibold"><PackageMinus className="h-4 w-4" />Productos del chopper usados en este pedido</h3>
+              <p className="text-sm text-muted-foreground">Se descuentan automáticamente del stock del chopper asignado. Si el pedido se cancela o cambia de chopper, el stock se corrige solo.</p>
+            </div>
+            {!listaProductos.length ? (
+              <Alert><Info className="h-4 w-4" /><AlertDescription>No hay productos en el catálogo. Administración puede crearlos en Stock.</AlertDescription></Alert>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-3">
+                {listaProductos.map((p) => (
+                  <div key={p.id} className="space-y-1">
+                    <Label className="text-xs">{p.nombre} <span className="text-muted-foreground">({p.unidad})</span></Label>
+                    <Input type="number" min="0" step="1" value={cantidades[p.id] ?? ""} placeholder="0" onChange={(e) => setCantidades((c) => ({ ...c, [p.id]: e.target.value }))} />
+                  </div>
+                ))}
+              </div>
+            )}
+            {seleccionado === SIN && listaProductos.length > 0 && <p className="text-xs text-muted-foreground">Sin chopper asignado no se descuenta stock.</p>}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-4">
+            <div className="space-y-1"><Label className="text-xs">Productos pedidos</Label><Input type="number" min="0" {...register("cantidad_productos_pedidos")} />{err("cantidad_productos_pedidos")}</div>
+            <div className="space-y-1"><Label className="text-xs">Productos surtidos</Label><Input type="number" min="0" {...register("cantidad_productos_surtidos")} />{err("cantidad_productos_surtidos")}</div>
+            <div className="space-y-1"><Label className="text-xs">Distancia (km)</Label><Input type="number" min="0" step="0.1" {...register("distancia_km")} />{err("distancia_km")}</div>
+            <div className="space-y-1"><Label className="text-xs">Calificación</Label>
+              <Controller control={control} name="calificacion_cliente" render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value={SIN}>Sin calificar</SelectItem>{[5, 4, 3, 2, 1].map((n) => <SelectItem key={n} value={String(n)}>{n} ★</SelectItem>)}</SelectContent>
+                </Select>
+              )} />
+            </div>
+            <div className="space-y-1 sm:col-span-4"><Label className="text-xs">Comentario del cliente</Label><Textarea rows={2} {...register("comentario_cliente")} /></div>
+            <Controller control={control} name="cancelado" render={({ field }) => (
+              <div className="flex items-center gap-2 sm:col-span-4"><Switch checked={field.value} onCheckedChange={field.onChange} /><Label>Pedido cancelado</Label></div>
+            )} />
+            {cancelado && <div className="space-y-1 sm:col-span-4"><Label className="text-xs">Motivo de cancelación</Label><Input {...register("motivo_cancelacion")} />{err("motivo_cancelacion")}</div>}
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onCerrar}>Cancelar</Button>
+            <Button type="submit" disabled={guardar.isPending || (!!pedidoId && !existente)}>{guardar.isPending ? "Guardando…" : "Guardar pedido"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

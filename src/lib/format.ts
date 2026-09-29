@@ -63,3 +63,21 @@ export function fechaLarga(): string {
     year: "numeric",
   }).format(new Date());
 }
+
+// Caracas usa UTC-4 fijo (sin horario de verano). Convierte entre ISO y el valor de <input type="datetime-local">.
+const OFFSET_CARACAS = "-04:00";
+
+export function isoAInputLocal(valor: string | null | undefined): string {
+  if (!valor) return "";
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Date(d.getTime() - 4 * 3600_000).toISOString().slice(0, 16);
+}
+
+export function inputLocalAIso(valor: string | null | undefined): string | null {
+  if (!valor) return null;
+  const d = new Date(`${valor}:00${OFFSET_CARACAS}`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+export const ahoraInputLocal = () => isoAInputLocal(new Date().toISOString());

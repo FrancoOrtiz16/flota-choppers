@@ -1,0 +1,179 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Download, Package, Pencil, Plus } from "lucide-react";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { EstadoVacio } from "@/components/EstadoVacio";
+import { EtiquetaBadge, FlotaBadge } from "@/components/flota/Badges";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { FLOTAS } from "@/lib/flota";
+import { downloadCsv } from "@/lib/operaciones";
+import { estadoStockClase, traducirErrorStock, useProductos, useStock, type Producto } from "@/lib/stock";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+export const Route = createFileRoute("/_authenticated/stock")({
+  head: () => ({
+    meta: [
+      { title: "Stock — Choppi Flota" },
+      { name: "description", content: "Productos en mano de cada chopper y consumo automático por pedido." },
+      { property: "og:title", content: "Stock — Choppi Flota" },
+      { property: "og:description", content: "Productos en mano de cada chopper y consumo automático por pedido." },
+    ],
+  }),
+  component: Stock,
+});
+
+type FormProducto = { id?: string; codigo: string; nombre: string; unidad: string; consumo_por_pedido: string; stock_minimo: string; activo: boolean };
+const productoVacio: FormProducto = { codigo: "", nombre: "", unidad: "unidad", consumo_por_pedido: "0", stock_minimo: "0", activo: true };
+
+function Stock() {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { esAdmin } = useAuth();
+  const { data: stock, isLoading } = useStock();
+  const { data: productos } = useProductos();
+  const [flota, setFlota] = useState("todas");
+  const [estado, setEstado] = useState("todos");
+  const [producto, setProducto] = useState("todos");
+  const [busca, setBusca] = useState("");
+  const [form, setForm] = useState<FormProducto | null>(null);
+
+  const filas = useMemo(() => {
+    const t = busca.toLowerCase().trim();
+    return (stock ?? []).filter((s) =>
+      (flota === "todas" || s.flota === flota) && (estado === "todos" || s.estado_stock === estado) && (producto === "todos" || s.producto_id === producto) &&
+      (!t || [s.chopper_nombre, s.chopper_codigo].some((x) => x?.toLowerCase().includes(t))));
+  }, [stock, flota, estado, producto, busca]);
+
+  const guardar = useMutation({
+    mutationFn: async (f: FormProducto) => {
+      const fila = { codigo: f.codigo.trim().toUpperCase(), nombre: f.nombre.trim(), unidad: f.unidad.trim() || "unidad", consumo_por_pedido: Math.max(0, Math.trunc(Number(f.consumo_por_pedido) || 0)), stock_minimo: Math.max(0, Math.trunc(Number(f.stock_minimo) || 0)), activo: f.activo };
+      const { error } = f.id ? await supabase.from("productos").update(fila).eq("id", f.id) : await supabase.from("productos").insert(fila);
+      if (error) throw new Error(traducirErrorStock(error.message));
+    },
+    onSuccess: () => { toast.success("Producto guardado"); setForm(null); qc.invalidateQueries({ queryKey: ["productos"] }); qc.invalidateQueries({ queryKey: ["stock"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const editar = (p: Producto) => setForm({ id: p.id, codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, consumo_por_pedido: String(p.consumo_por_pedido), stock_minimo: String(p.stock_minimo), activo: p.activo });
+  const cuenta = (e: string) => (stock ?? []).filter((s) => s.estado_stock === e).length;
+
+  return (
+    <AppLayout titulo="Stock" breadcrumbs={["Inicio", "Stock"]}
+      acciones={<Button variant="outline" onClick={() => downloadCsv("stock-choppers.csv", filas.map((s) => ({ chopper: s.chopper_nombre, codigo: s.chopper_codigo, flota: s.flota, producto: s.producto_nombre, cargado: s.cargado, devuelto: s.devuelto, ajustes: s.ajustes, usado_en_pedidos: s.consumido, disponible: s.disponible, estado: s.estado_stock })))}><Download className="mr-1 h-4 w-4" />CSV</Button>}>
+      <Tabs defaultValue="choppers" className="space-y-4">
+        <TabsList><TabsTrigger value="choppers">Stock por chopper</TabsTrigger><TabsTrigger value="productos">Productos</TabsTrigger></TabsList>
+
+        <TabsContent value="choppers" className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Card className="p-5"><p className="text-sm text-muted-foreground">Unidades en mano</p><p className="metric-value">{(stock ?? []).reduce((a, s) => a + Math.max(0, Number(s.disponible)), 0)}</p></Card>
+            <Card className="p-5"><p className="text-sm text-muted-foreground">Stock bajo</p><p className="metric-value text-state-inactivo">{cuenta("Bajo")}</p></Card>
+            <Card className="p-5"><p className="text-sm text-muted-foreground">Stock negativo</p><p className="metric-value text-state-error">{cuenta("Negativo")}</p></Card>
+          </div>
+          <Card className="flex flex-wrap gap-3 p-4">
+            <Input placeholder="Buscar chopper…" value={busca} onChange={(e) => setBusca(e.target.value)} className="max-w-xs" />
+            <Select value={flota} onValueChange={setFlota}>
+              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="todas">Todas las flotas</SelectItem>{FLOTAS.map((f) => <SelectItem key={f.codigo} value={f.codigo}>{f.nombre}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={producto} onValueChange={setProducto}>
+              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="todos">Todos los productos</SelectItem>{productos?.map((p) => <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={estado} onValueChange={setEstado}>
+              <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="todos">Todos los estados</SelectItem>{["OK", "Bajo", "Negativo"].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+            </Select>
+          </Card>
+          <Card className="overflow-x-auto">
+            {isLoading ? <div className="space-y-2 p-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}</div>
+            : !stock?.length ? <EstadoVacio icono={Package} titulo="Todavía no hay stock cargado" descripcion="Carga stock desde la ficha de cada chopper, pestaña Stock." />
+            : !filas.length ? <EstadoVacio titulo="Sin resultados" descripcion="Nada coincide con los filtros." />
+            : (
+              <Table>
+                <TableHeader><TableRow>
+                  <TableHead>Chopper</TableHead><TableHead>Flota</TableHead><TableHead>Producto</TableHead>
+                  <TableHead className="text-right">Cargado</TableHead><TableHead className="text-right">Devuelto</TableHead><TableHead className="text-right">Ajustes</TableHead>
+                  <TableHead className="text-right">Usado en pedidos</TableHead><TableHead className="text-right">Disponible</TableHead><TableHead>Estado</TableHead>
+                </TableRow></TableHeader>
+                <TableBody>
+                  {filas.map((s) => (
+                    <TableRow key={`${s.chopper_id}-${s.producto_id}`} className="cursor-pointer" onClick={() => navigate({ to: "/flota/$id", params: { id: s.chopper_id! } })}>
+                      <TableCell className="font-medium">{s.chopper_nombre}<p className="font-mono text-xs text-muted-foreground">{s.chopper_codigo}</p></TableCell>
+                      <TableCell><FlotaBadge flota={s.flota} /></TableCell>
+                      <TableCell>{s.producto_nombre}{!s.producto_activo && <span className="block text-xs text-muted-foreground">Inactivo</span>}</TableCell>
+                      <TableCell className="text-right tabular-nums">{s.cargado}</TableCell>
+                      <TableCell className="text-right tabular-nums">{s.devuelto}</TableCell>
+                      <TableCell className="text-right tabular-nums">{s.ajustes}</TableCell>
+                      <TableCell className="text-right tabular-nums">{s.consumido}</TableCell>
+                      <TableCell className={`text-right text-lg font-bold tabular-nums ${s.estado_stock === "Negativo" ? "text-state-error" : ""}`}>{s.disponible}</TableCell>
+                      <TableCell><EtiquetaBadge valor={s.estado_stock} clases={estadoStockClase} /></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="productos" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-2xl text-sm text-muted-foreground">El <b>consumo por pedido</b> se descuenta automáticamente del chopper en cada pedido nuevo (cargado o importado). Se puede ajustar en cada pedido. Los pedidos anteriores a la creación del producto no descuentan.</p>
+            {esAdmin && <Button onClick={() => setForm(productoVacio)}><Plus className="mr-1 h-4 w-4" />Nuevo producto</Button>}
+          </div>
+          <Card className="overflow-x-auto">
+            {!productos?.length ? <EstadoVacio icono={Package} titulo="Sin productos" descripcion={esAdmin ? "Crea los productos que los choppers llevan encima (bolsas, termos, stickers…)." : "Administración debe crear el catálogo de productos."} {...(esAdmin ? { accion: "Crear el primero", onAccion: () => setForm(productoVacio) } : {})} />
+            : (
+              <Table>
+                <TableHeader><TableRow><TableHead>Código</TableHead><TableHead>Producto</TableHead><TableHead>Unidad</TableHead><TableHead className="text-right">Consumo por pedido</TableHead><TableHead className="text-right">Stock mínimo</TableHead><TableHead>Estado</TableHead><TableHead /></TableRow></TableHeader>
+                <TableBody>
+                  {productos.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell className="font-mono font-semibold">{p.codigo}</TableCell>
+                      <TableCell>{p.nombre}</TableCell>
+                      <TableCell>{p.unidad}</TableCell>
+                      <TableCell className="text-right tabular-nums">{p.consumo_por_pedido}</TableCell>
+                      <TableCell className="text-right tabular-nums">{p.stock_minimo}</TableCell>
+                      <TableCell>{p.activo ? "Activo" : <span className="text-muted-foreground">Inactivo</span>}</TableCell>
+                      <TableCell>{esAdmin && <Button size="icon" variant="ghost" aria-label="Editar" onClick={() => editar(p)}><Pencil className="h-4 w-4" /></Button>}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{form?.id ? "Editar producto" : "Nuevo producto"}</DialogTitle></DialogHeader>
+          {form && (
+            <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); guardar.mutate(form); }}>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1"><Label>Código</Label><Input required maxLength={20} pattern="[A-Za-z0-9\-]+" value={form.codigo} onChange={(e) => setForm({ ...form, codigo: e.target.value.toUpperCase() })} placeholder="BOLSA" /></div>
+                <div className="space-y-1"><Label>Unidad</Label><Input value={form.unidad} onChange={(e) => setForm({ ...form, unidad: e.target.value })} /></div>
+                <div className="col-span-2 space-y-1"><Label>Nombre</Label><Input required minLength={2} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></div>
+                <div className="space-y-1"><Label>Consumo por pedido</Label><Input type="number" min="0" step="1" value={form.consumo_por_pedido} onChange={(e) => setForm({ ...form, consumo_por_pedido: e.target.value })} /></div>
+                <div className="space-y-1"><Label>Stock mínimo (alerta)</Label><Input type="number" min="0" step="1" value={form.stock_minimo} onChange={(e) => setForm({ ...form, stock_minimo: e.target.value })} /></div>
+                <div className="col-span-2 flex items-center gap-2"><Switch checked={form.activo} onCheckedChange={(v) => setForm({ ...form, activo: v })} /><Label>Activo</Label></div>
+              </div>
+              <DialogFooter><Button type="button" variant="outline" onClick={() => setForm(null)}>Cancelar</Button><Button type="submit" disabled={guardar.isPending}>Guardar</Button></DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+    </AppLayout>
+  );
+}

@@ -12,3 +12,6 @@ export function FlotaBadge({ flota }: { flota: string | null }) {
   return <Badge className={`${f.clase} text-primary-foreground border-transparent`}>{f.codigo}</Badge>;
 }
 export const waLink = (tel: string | null) => `https://wa.me/58${(tel ?? "").replace(/^0/, "")}`;
+export function EtiquetaBadge({ valor, clases }: { valor: string | null; clases: Record<string, string> }) {
+  return <Badge variant="outline" className={clases[valor ?? ""] ?? ""}>{valor ?? "—"}</Badge>;
+}

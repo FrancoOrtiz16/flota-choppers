@@ -6,6 +6,7 @@
 - [x] Fase 4: bolsos, deudas, cuotas, pagos, anulación y saldos calculados.
 - [x] Fase 5: importación CSV/Excel, tiempos calculados, estándares, feedback individual, historial, WhatsApp y PDF privado.
 - [x] Fase 6: resumen, alertas, exportaciones CSV, controles de acceso y guía visual aplicada.
+- [x] Fase 7: incidencias por chopper, stock de productos en mano con descuento automático por pedido y carga manual de pedidos con sus tiempos.
 
 ## Puesta en marcha
 
