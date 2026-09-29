@@ -181,6 +181,336 @@ export type Database = {
           },
         ]
       }
+      debts: {
+        Row: {
+          chopper_id: string
+          codigo: string
+          concepto: string
+          created_at: string
+          cuotas_previas: number
+          estado_bolso: string
+          fecha_inicio: string
+          id: string
+          monto_total: number
+          notas: string
+          numero_cuotas: number | null
+          updated_at: string
+        }
+        Insert: {
+          chopper_id: string
+          codigo: string
+          concepto: string
+          created_at?: string
+          cuotas_previas?: number
+          estado_bolso?: string
+          fecha_inicio?: string
+          id?: string
+          monto_total: number
+          notas?: string
+          numero_cuotas?: number | null
+          updated_at?: string
+        }
+        Update: {
+          chopper_id?: string
+          codigo?: string
+          concepto?: string
+          created_at?: string
+          cuotas_previas?: number
+          estado_bolso?: string
+          fecha_inicio?: string
+          id?: string
+          monto_total?: number
+          notas?: string
+          numero_cuotas?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debts_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "debts_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedbacks: {
+        Row: {
+          canal: string | null
+          chopper_id: string
+          created_at: string
+          enviado_at: string | null
+          enviado_por: string | null
+          estado: string
+          generado_por: string | null
+          id: string
+          periodo_fin: string
+          periodo_inicio: string
+          texto: string
+          updated_at: string
+        }
+        Insert: {
+          canal?: string | null
+          chopper_id: string
+          created_at?: string
+          enviado_at?: string | null
+          enviado_por?: string | null
+          estado?: string
+          generado_por?: string | null
+          id?: string
+          periodo_fin: string
+          periodo_inicio: string
+          texto?: string
+          updated_at?: string
+        }
+        Update: {
+          canal?: string | null
+          chopper_id?: string
+          created_at?: string
+          enviado_at?: string | null
+          enviado_por?: string | null
+          estado?: string
+          generado_por?: string | null
+          id?: string
+          periodo_fin?: string
+          periodo_inicio?: string
+          texto?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedbacks_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedbacks_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manual_feedbacks: {
+        Row: {
+          autor: string | null
+          chopper_id: string
+          codigo_pedido: string | null
+          created_at: string
+          descripcion: string
+          fecha: string
+          id: string
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          autor?: string | null
+          chopper_id: string
+          codigo_pedido?: string | null
+          created_at?: string
+          descripcion: string
+          fecha?: string
+          id?: string
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          autor?: string | null
+          chopper_id?: string
+          codigo_pedido?: string | null
+          created_at?: string
+          descripcion?: string
+          fecha?: string
+          id?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manual_feedbacks_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manual_feedbacks_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          asignado_at: string | null
+          calificacion_cliente: number | null
+          cancelado: boolean
+          cantidad_productos_pedidos: number | null
+          cantidad_productos_surtidos: number | null
+          cedula_chopper: string | null
+          checkout_at: string | null
+          chopper_id: string | null
+          codigo_pedido: string
+          comentario_cliente: string | null
+          comercio: string
+          creado_at: string | null
+          created_at: string
+          distancia_km: number | null
+          en_camino_at: string | null
+          entregado_at: string | null
+          id: string
+          id_chopper_sistema: string | null
+          motivo_cancelacion: string | null
+          picking_at: string | null
+          productos_eliminados: number | null
+          reemplazos_aceptados: number | null
+          reemplazos_ofrecidos: number | null
+          tipo_programacion: string
+          updated_at: string
+        }
+        Insert: {
+          asignado_at?: string | null
+          calificacion_cliente?: number | null
+          cancelado?: boolean
+          cantidad_productos_pedidos?: number | null
+          cantidad_productos_surtidos?: number | null
+          cedula_chopper?: string | null
+          checkout_at?: string | null
+          chopper_id?: string | null
+          codigo_pedido: string
+          comentario_cliente?: string | null
+          comercio: string
+          creado_at?: string | null
+          created_at?: string
+          distancia_km?: number | null
+          en_camino_at?: string | null
+          entregado_at?: string | null
+          id?: string
+          id_chopper_sistema?: string | null
+          motivo_cancelacion?: string | null
+          picking_at?: string | null
+          productos_eliminados?: number | null
+          reemplazos_aceptados?: number | null
+          reemplazos_ofrecidos?: number | null
+          tipo_programacion: string
+          updated_at?: string
+        }
+        Update: {
+          asignado_at?: string | null
+          calificacion_cliente?: number | null
+          cancelado?: boolean
+          cantidad_productos_pedidos?: number | null
+          cantidad_productos_surtidos?: number | null
+          cedula_chopper?: string | null
+          checkout_at?: string | null
+          chopper_id?: string | null
+          codigo_pedido?: string
+          comentario_cliente?: string | null
+          comercio?: string
+          creado_at?: string | null
+          created_at?: string
+          distancia_km?: number | null
+          en_camino_at?: string | null
+          entregado_at?: string | null
+          id?: string
+          id_chopper_sistema?: string | null
+          motivo_cancelacion?: string | null
+          picking_at?: string | null
+          productos_eliminados?: number | null
+          reemplazos_aceptados?: number | null
+          reemplazos_ofrecidos?: number | null
+          tipo_programacion?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          anulado: boolean
+          created_at: string
+          debt_id: string
+          fecha: string
+          id: string
+          metodo: string
+          monto: number
+          motivo_anulacion: string | null
+          nota: string
+          referencia: string
+          registrado_por: string | null
+          updated_at: string
+        }
+        Insert: {
+          anulado?: boolean
+          created_at?: string
+          debt_id: string
+          fecha?: string
+          id?: string
+          metodo: string
+          monto: number
+          motivo_anulacion?: string | null
+          nota?: string
+          referencia?: string
+          registrado_por?: string | null
+          updated_at?: string
+        }
+        Update: {
+          anulado?: boolean
+          created_at?: string
+          debt_id?: string
+          fecha?: string
+          id?: string
+          metodo?: string
+          monto?: number
+          motivo_anulacion?: string | null
+          nota?: string
+          referencia?: string
+          registrado_por?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts_resumen"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           activo: boolean
@@ -208,6 +538,36 @@ export type Database = {
           nombre?: string
           ultimo_acceso?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      time_standards: {
+        Row: {
+          created_at: string
+          etapa: string
+          id: string
+          maximo_min: number | null
+          meta_min: number | null
+          updated_at: string
+          vehiculo: string
+        }
+        Insert: {
+          created_at?: string
+          etapa: string
+          id?: string
+          maximo_min?: number | null
+          meta_min?: number | null
+          updated_at?: string
+          vehiculo: string
+        }
+        Update: {
+          created_at?: string
+          etapa?: string
+          id?: string
+          maximo_min?: number | null
+          meta_min?: number | null
+          updated_at?: string
+          vehiculo?: string
         }
         Relationships: []
       }
@@ -428,6 +788,105 @@ export type Database = {
           },
         ]
       }
+      debts_resumen: {
+        Row: {
+          chopper_codigo: string | null
+          chopper_estado: string | null
+          chopper_id: string | null
+          chopper_nombre: string | null
+          codigo: string | null
+          concepto: string | null
+          created_at: string | null
+          cuotas_pagadas: number | null
+          cuotas_pendientes: number | null
+          cuotas_previas: number | null
+          estado_bolso: string | null
+          estado_deuda: string | null
+          fecha_inicio: string | null
+          flota: string | null
+          id: string | null
+          monto_pagado: number | null
+          monto_total: number | null
+          notas: string | null
+          numero_cuotas: number | null
+          pagos_registrados: number | null
+          saldo: number | null
+          ultimo_pago: string | null
+          updated_at: string | null
+          whatsapp: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debts_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "debts_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders_tiempos: {
+        Row: {
+          asignado_at: string | null
+          caja_pago: number | null
+          calificacion_cliente: number | null
+          cancelado: boolean | null
+          cantidad_productos_pedidos: number | null
+          cantidad_productos_surtidos: number | null
+          cedula_chopper: string | null
+          checkout_at: string | null
+          chopper_id: string | null
+          chopper_nombre: string | null
+          codigo_pedido: string | null
+          comentario_cliente: string | null
+          comercio: string | null
+          creado_at: string | null
+          created_at: string | null
+          distancia_km: number | null
+          en_camino_at: string | null
+          entrega_cliente: number | null
+          entregado_at: string | null
+          espera_asignacion: number | null
+          fill_rate: number | null
+          flota: string | null
+          id: string | null
+          id_chopper_sistema: string | null
+          llegada_comercio: number | null
+          motivo_cancelacion: string | null
+          picking_at: string | null
+          productos_eliminados: number | null
+          reemplazos_aceptados: number | null
+          reemplazos_ofrecidos: number | null
+          seleccion_productos: number | null
+          tiempo_total: number | null
+          tipo_programacion: string | null
+          updated_at: string | null
+          vehiculo: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       ensure_profile: { Args: { _nombre?: string }; Returns: undefined }
@@ -438,6 +897,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      stage_minutes: { Args: { a: string; b: string }; Returns: number }
       turno_uso: { Args: { _codigo: string }; Returns: number }
     }
     Enums: {
