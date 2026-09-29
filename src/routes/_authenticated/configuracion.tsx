@@ -1,23 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Proximamente } from "@/components/Proximamente";
-
-export const Route = createFileRoute("/_authenticated/configuracion")({
-  head: () => ({
-    meta: [
-      { title: "Configuración — Choppi Flota" },
-      { name: "description", content: "Estándares de tiempo por etapa y listas de opciones." },
-      { property: "og:title", content: "Configuración — Choppi Flota" },
-      { property: "og:description", content: "Estándares de tiempo por etapa y listas de opciones." },
-    ],
-  }),
-  component: Configuracion,
-});
-
-function Configuracion() {
-  return (
-    <AppLayout titulo="Configuración" breadcrumbs={["Inicio", "Configuración"]}>
-      <Proximamente fase="fase 5" detalle="Estándares de tiempo por etapa y listas de opciones." />
-    </AppLayout>
-  );
-}
+import { supabase } from "@/integrations/supabase/client";
+import { STAGES } from "@/lib/operaciones";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+export const Route=createFileRoute("/_authenticated/configuracion")({head:()=>({meta:[{title:"Estándares de tiempo — Choppi Flota"},{name:"description",content:"Metas y máximos de tiempo por etapa y vehículo."},{property:"og:title",content:"Estándares de tiempo — Choppi Flota"},{property:"og:description",content:"Metas y máximos de tiempo por etapa y vehículo."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"}]}),component:Configuracion});
+function Configuracion(){const qc=useQueryClient();const {data,error}=useQuery({queryKey:["standards"],queryFn:async()=>{const {data,error}=await supabase.from("time_standards").select("*");if(error)throw error;return data;}});const save=useMutation({mutationFn:async(v:{etapa:string;vehiculo:string;meta_min:number|null;maximo_min:number|null})=>{const {error}=await supabase.from("time_standards").upsert(v,{onConflict:"etapa,vehiculo"});if(error)throw error;},onSuccess:()=>{qc.invalidateQueries({queryKey:["standards"]});toast.success("Estándar guardado");},onError:(e:Error)=>toast.error(e.message)});return <AppLayout titulo="Configuración" breadcrumbs={["Inicio","Configuración"]}><div className="space-y-5"><div><h2 className="text-xl font-bold">Estándares de tiempo</h2><p className="text-sm text-muted-foreground">Deja los campos vacíos si la etapa aún no tiene estándar.</p></div>{error&&<p role="alert" className="text-destructive">No se pudieron cargar los estándares.</p>}<div className="grid gap-4 lg:grid-cols-2">{["Carro","Moto"].map(vehiculo=><section className="rounded-xl border bg-card p-5" key={vehiculo}><h3 className="mb-4 text-lg font-bold">{vehiculo}</h3><div className="space-y-3">{STAGES.map(stage=>{const value=data?.find(v=>v.etapa===stage.key&&v.vehiculo===vehiculo);return <form key={`${stage.key}-${value?.id??"new"}`} className="grid grid-cols-[minmax(0,1fr)_70px_70px_auto] items-end gap-2 border-b pb-3 last:border-0" onSubmit={e=>{e.preventDefault();const form=new FormData(e.currentTarget);save.mutate({etapa:stage.key,vehiculo,meta_min:form.get("meta")?Number(form.get("meta")):null,maximo_min:form.get("max")?Number(form.get("max")):null});}}><label className="min-w-0 text-sm font-medium">{stage.name}</label><label className="text-xs text-muted-foreground">Meta<Input aria-label={`Meta ${stage.name} ${vehiculo}`} name="meta" type="number" min="0.01" step="0.01" defaultValue={value?.meta_min??""}/></label><label className="text-xs text-muted-foreground">Máximo<Input aria-label={`Máximo ${stage.name} ${vehiculo}`} name="max" type="number" min="0.01" step="0.01" defaultValue={value?.maximo_min??""}/></label><Button size="sm" variant="outline" type="submit">Guardar</Button></form>})}</div></section>)}</div></div></AppLayout>}

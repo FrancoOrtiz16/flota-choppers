@@ -1,23 +1,30 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { MessageCircle, Plus, Download } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Proximamente } from "@/components/Proximamente";
+import { useChoppers, useDebts, downloadCsv, isoToday } from "@/lib/operaciones";
+import { supabase } from "@/integrations/supabase/client";
+import { formatUSD, formatFecha } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export const Route = createFileRoute("/_authenticated/deudas")({
-  head: () => ({
-    meta: [
-      { title: "Bolsos y Deudas — Choppi Flota" },
-      { name: "description", content: "Control de bolsos, deudas en dólares y saldos de las motos." },
-      { property: "og:title", content: "Bolsos y Deudas — Choppi Flota" },
-      { property: "og:description", content: "Control de bolsos, deudas en dólares y saldos de las motos." },
-    ],
-  }),
-  component: Deudas,
-});
-
-function Deudas() {
-  return (
-    <AppLayout titulo="Bolsos y Deudas" breadcrumbs={["Inicio", "Bolsos y Deudas"]}>
-      <Proximamente fase="fase 4" detalle="Control de bolsos, deudas en dólares y saldos de las motos." />
-    </AppLayout>
-  );
+export const Route=createFileRoute("/_authenticated/deudas")({head:()=>({meta:[{title:"Bolsos y Deudas — Choppi Flota"},{name:"description",content:"Control de bolsos, cuotas y saldos pendientes de motos."},{property:"og:title",content:"Bolsos y Deudas — Choppi Flota"},{property:"og:description",content:"Control de bolsos, cuotas y saldos pendientes de motos."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"}]}),component:Deudas});
+const CONCEPTOS=["Bolso","Camisa","Adelanto","Daño a mercancía","Otro"] as const;
+const BOLSOS=["Tiene bolso nuevo","Tiene bolso viejo","Tiene bolso propio","Dar bolso nuevo","Devolver bolso viejo","Bolso devuelto"] as const;
+function Deudas(){
+ const qc=useQueryClient(); const {data:deudas,isLoading,error}=useDebts(); const {data:choppers}=useChoppers(); const [abierto,setAbierto]=useState(false); const [filtro,setFiltro]=useState("Todos"); const [flota,setFlota]=useState("Todas"); const [conceptoFiltro,setConceptoFiltro]=useState("Todos");
+ const [form,setForm]=useState({chopper_id:"",concepto:"Bolso" as typeof CONCEPTOS[number],estado_bolso:"Dar bolso nuevo" as typeof BOLSOS[number],fecha_inicio:isoToday(),monto_total:"",numero_cuotas:"",cuotas_previas:"0",notas:""});
+ const guardar=useMutation({mutationFn:async()=>{if(!form.chopper_id)throw Error("Selecciona un chopper.");const {error}=await supabase.from("debts").insert({codigo:"PENDIENTE",chopper_id:form.chopper_id,concepto:form.concepto,estado_bolso:form.estado_bolso,fecha_inicio:form.fecha_inicio,monto_total:Number(form.monto_total),numero_cuotas:form.numero_cuotas?Number(form.numero_cuotas):null,cuotas_previas:Number(form.cuotas_previas),notas:form.notas});if(error)throw error;},onSuccess:()=>{qc.invalidateQueries({queryKey:["debts"]});setAbierto(false);toast.success("Deuda registrada");},onError:(e:Error)=>toast.error(e.message)});
+ const filtered=(deudas??[]).filter(d=>(filtro==="Todos"||d.estado_deuda===filtro)&&(flota==="Todas"||d.flota===flota)&&(conceptoFiltro==="Todos"||d.concepto===conceptoFiltro));
+ return <AppLayout titulo="Bolsos y Deudas" breadcrumbs={["Inicio","Bolsos y Deudas"]} acciones={<div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>downloadCsv("deudas.csv",filtered)}><Download/>CSV</Button><Dialog open={abierto} onOpenChange={setAbierto}><DialogTrigger asChild><Button size="sm"><Plus/>Nueva deuda</Button></DialogTrigger><DialogContent className="max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>Registrar deuda</DialogTitle></DialogHeader><form className="grid gap-4" onSubmit={e=>{e.preventDefault();guardar.mutate();}}><div><Label>Chopper (motos)</Label><Select value={form.chopper_id} onValueChange={v=>setForm({...form,chopper_id:v})}><SelectTrigger><SelectValue placeholder="Seleccionar moto"/></SelectTrigger><SelectContent>{choppers?.filter(c=>c.vehiculo!=="Carro").map(c=><SelectItem key={c.id} value={c.id??""}>{c.nombre} · {c.codigo} · {c.estado}</SelectItem>)}</SelectContent></Select></div><div className="grid grid-cols-2 gap-3"><div><Label>Concepto</Label><Select value={form.concepto} onValueChange={v=>setForm({...form,concepto:v as typeof form.concepto})}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{CONCEPTOS.map(x=><SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select></div><div><Label>Estado del bolso</Label><Select value={form.estado_bolso} onValueChange={v=>setForm({...form,estado_bolso:v as typeof form.estado_bolso})}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{BOLSOS.map(x=><SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select></div></div><div className="grid grid-cols-2 gap-3"><div><Label>Fecha de inicio</Label><Input type="date" required value={form.fecha_inicio} onChange={e=>setForm({...form,fecha_inicio:e.target.value})}/></div><div><Label>Monto total (USD)</Label><Input type="number" min="0" step="0.01" required value={form.monto_total} onChange={e=>setForm({...form,monto_total:e.target.value})}/></div><div><Label>Número de cuotas</Label><Input type="number" min="1" value={form.numero_cuotas} onChange={e=>setForm({...form,numero_cuotas:e.target.value})}/></div><div><Label>Cuotas pagadas antes</Label><Input type="number" min="0" value={form.cuotas_previas} onChange={e=>setForm({...form,cuotas_previas:e.target.value})}/></div></div><div><Label>Notas</Label><Textarea value={form.notas} onChange={e=>setForm({...form,notas:e.target.value})}/></div><Button type="submit" disabled={guardar.isPending}>Guardar deuda</Button></form></DialogContent></Dialog></div>}>
+ <div className="space-y-6"><div className="grid gap-4 sm:grid-cols-3"><Card className="p-5"><p className="text-sm text-muted-foreground">Saldo pendiente</p><p className="metric-value">{formatUSD((deudas??[]).reduce((a,d)=>a+Number(d.saldo),0))}</p></Card><Card className="p-5"><p className="text-sm text-muted-foreground">Cuotas pendientes</p><p className="metric-value">{(deudas??[]).reduce((a,d)=>a+Number(d.cuotas_pendientes??0),0)}</p></Card><Card className="p-5"><p className="text-sm text-muted-foreground">Retirados con deuda</p><p className="metric-value text-destructive">{(deudas??[]).filter(d=>d.estado_deuda==="Retirado con deuda").length}</p></Card></div>
+ <div className="flex flex-wrap gap-3"><Select value={filtro} onValueChange={setFiltro}><SelectTrigger className="w-48"><SelectValue/></SelectTrigger><SelectContent>{["Todos","Pendiente","Pagado","Retirado con deuda","Sin plan de pago"].map(x=><SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select><Select value={flota} onValueChange={setFlota}><SelectTrigger className="w-44"><SelectValue/></SelectTrigger><SelectContent>{["Todas","MC","MG"].map(x=><SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select><Select value={conceptoFiltro} onValueChange={setConceptoFiltro}><SelectTrigger className="w-44"><SelectValue/></SelectTrigger><SelectContent>{["Todos",...CONCEPTOS].map(x=><SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select></div>
+ {error&&<p role="alert" className="text-destructive">No se pudieron cargar las deudas.</p>}{isLoading?<p>Cargando…</p>:<div className="overflow-x-auto rounded-xl border bg-card"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-muted"><tr>{["Deuda","Chopper","Concepto / bolso","Cuotas","Pagado","Saldo","Estado",""].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{filtered.map(d=><tr key={d.id} className="border-t"><td className="p-3 font-mono">{d.codigo}<span className="block text-xs text-muted-foreground">{formatFecha(d.fecha_inicio)}</span></td><td className="p-3 font-semibold">{d.chopper_nombre}<span className="block text-xs text-muted-foreground">{d.chopper_codigo} · {d.flota}</span></td><td className="p-3">{d.concepto}<span className="block text-xs text-muted-foreground">{d.estado_bolso}</span></td><td className="p-3">{d.cuotas_pagadas} / {d.numero_cuotas??"—"}</td><td className="p-3">{formatUSD(Number(d.monto_pagado))}</td><td className="p-3 font-bold">{formatUSD(Number(d.saldo))}</td><td className={`p-3 ${d.estado_deuda==="Retirado con deuda"?"text-destructive":""}`}>{d.estado_deuda}</td><td className="p-3"><Button asChild variant="ghost" size="icon" title="Cobrar por WhatsApp"><a target="_blank" rel="noreferrer" href={`https://wa.me/58${d.whatsapp?.slice(1)}?text=${encodeURIComponent(`Hola ${d.chopper_nombre}, te escribimos por la deuda de ${d.concepto}. Tienes ${d.cuotas_pendientes??"—"} cuotas pendientes y un saldo de ${formatUSD(Number(d.saldo))}.`)}`}><MessageCircle/></a></Button></td></tr>)}{!filtered.length&&<tr><td colSpan={8} className="p-8 text-center text-muted-foreground">No hay deudas en esta selección.</td></tr>}</tbody></table></div>}</div></AppLayout>;
 }

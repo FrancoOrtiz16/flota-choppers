@@ -1,47 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth";
-import { fechaLarga, saludo } from "@/lib/format";
-
-export const Route = createFileRoute("/_authenticated/")({
-  head: () => ({
-    meta: [
-      { title: "Resumen — Choppi Flota" },
-      { name: "description", content: "Resumen operativo de la flota de choppers." },
-      { property: "og:title", content: "Resumen — Choppi Flota" },
-      { property: "og:description", content: "Resumen operativo de la flota de choppers." },
-    ],
-  }),
-  component: Resumen,
-});
-
-function Resumen() {
-  const { perfil } = useAuth();
-
-  return (
-    <AppLayout titulo="Resumen" breadcrumbs={["Inicio"]}>
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-semibold">
-            {saludo()}, {perfil?.nombre || "bienvenido"}
-          </h2>
-          <p className="text-sm text-muted-foreground first-letter:uppercase">{fechaLarga()}</p>
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Estado de la aplicación</CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            <p>
-              Fase 1 lista: diseño, navegación, acceso, usuarios, roles e historial de cambios. Las
-              tarjetas de alerta y los indicadores de este resumen se activan en la fase 6, cuando ya
-              existan flota, deudas y pedidos.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    </AppLayout>
-  );
-}
+import { fechaLarga, saludo, formatUSD } from "@/lib/format";
+import { useChoppers, useDebts, useOrders, STAGES, average } from "@/lib/operaciones";
+import { FLOTAS } from "@/lib/flota";
+export const Route=createFileRoute("/_authenticated/")({head:()=>({meta:[{title:"Resumen — Choppi Flota"},{name:"description",content:"Indicadores de flota, cobertura, deudas y tiempos de entrega."},{property:"og:title",content:"Resumen — Choppi Flota"},{property:"og:description",content:"Indicadores de flota, cobertura, deudas y tiempos de entrega."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"}]}),component:Resumen});
+function Resumen(){const {perfil}=useAuth();const {data:flota,error:fError}=useChoppers();const {data:deudas,error:dError}=useDebts();const {data:pedidos}=useOrders();const activos=(flota??[]).filter(c=>c.estado==="Activo");const alerts=[{label:"Activos sin horario",value:activos.filter(c=>c.alerta_sin_horario).length,to:"/flota" as const},{label:"Días por confirmar",value:activos.filter(c=>c.alerta_por_confirmar).length,to:"/flota" as const},{label:"Choppers con deuda",value:new Set((deudas??[]).filter(d=>Number(d.saldo)>0).map(d=>d.chopper_id)).size,to:"/deudas" as const},{label:"Retirados con deuda",value:(deudas??[]).filter(d=>d.estado_deuda==="Retirado con deuda").length,to:"/deudas" as const},{label:"Cuotas pendientes",value:(deudas??[]).reduce((a,d)=>a+Number(d.cuotas_pendientes??0),0),to:"/deudas" as const},{label:"Saldo pendiente",value:formatUSD((deudas??[]).reduce((a,d)=>a+Number(d.saldo),0)),to:"/deudas" as const}];return <AppLayout titulo="Resumen" breadcrumbs={["Inicio"]}><div className="space-y-8"><div><h2 className="text-2xl font-bold">{saludo()}, {perfil?.nombre||"bienvenido"}</h2><p className="text-sm text-muted-foreground first-letter:uppercase">{fechaLarga()}</p></div>{(fError||dError)&&<p role="alert" className="text-destructive">Algunos indicadores no se pudieron cargar.</p>}<div className="grid gap-4 sm:grid-cols-3"><div className="rounded-xl border bg-card p-5"><p className="text-sm text-muted-foreground">Choppers activos</p><p className="metric-value">{activos.length}</p></div><div className="rounded-xl border bg-card p-5"><p className="text-sm text-muted-foreground">Pedidos entregados</p><p className="metric-value">{(pedidos??[]).filter(p=>!p.cancelado&&p.entregado_at).length}</p></div><div className="rounded-xl border bg-card p-5"><p className="text-sm text-muted-foreground">Tiempo de entrega promedio</p><p className="metric-value">{average((pedidos??[]).map(p=>p.tiempo_total))?.toFixed(1)??"—"} <small className="text-sm font-normal">min</small></p></div></div><section><h3 className="mb-3 text-xl font-bold">Flota por ciudad</h3><div className="overflow-x-auto rounded-xl border bg-card"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-muted"><tr>{["Flota","Activos","Inactivos","Retirados","Fijos activos","Regulares activos","Horas semanales","Total"].map(t=><th key={t} className="p-3">{t}</th>)}</tr></thead><tbody>{FLOTAS.map(f=>{const rows=(flota??[]).filter(c=>c.flota===f.codigo);const active=rows.filter(c=>c.estado==="Activo");return <tr key={f.codigo} className="border-t"><th className="p-3">{f.nombre}</th><td className="p-3">{active.length}</td><td className="p-3">{rows.filter(c=>c.estado==="Inactivo").length}</td><td className="p-3">{rows.filter(c=>c.estado==="Retirado").length}</td><td className="p-3">{active.filter(c=>c.tipo==="Fijo").length}</td><td className="p-3">{active.filter(c=>c.tipo==="Regular").length}</td><td className="p-3">{active.reduce((a,c)=>a+Number(c.horas_semana),0)}</td><td className="p-3 font-bold">{rows.length}</td></tr>})}</tbody></table></div></section><section><h3 className="mb-3 text-xl font-bold">Alertas</h3><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{alerts.map(a=><Link key={a.label} to={a.to} search={a.to==="/flota"?{q:undefined}:{}} className="flex items-center justify-between rounded-xl border bg-card p-5 transition-colors hover:bg-muted"><span className="text-sm">{a.label}</span><strong className="text-lg">{a.value}</strong></Link>)}</div></section><section><h3 className="mb-3 text-xl font-bold">Tiempos de pedidos</h3><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{STAGES.map(s=><div key={s.key} className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">{s.name}</p><p className="text-xl font-bold">{average((pedidos??[]).map(p=>p[s.key]))?.toFixed(1)??"—"} <small className="text-xs font-normal">min</small></p></div>)}</div></section></div></AppLayout>}
