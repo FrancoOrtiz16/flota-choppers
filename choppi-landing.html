@@ -1,0 +1,2217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choppi — Tu supermercado llega en minutos</title>
+  <meta name="description" content="Pedí desde tu teléfono y recibí productos frescos en tu puerta. Sin filas, sin vueltas." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+       CSS VARIABLES — Sistema de diseño Choppi Web
+    ============================================================ */
+    :root {
+      /* Primario */
+      --color-primary-60:   rgb(250, 165,  49);  /* #FAA531 — naranja de marca */
+      --color-primary-70:   rgb(250, 150,   7);  /* hover */
+      --color-primary-80:   rgb(202, 120,   3);  /* pressed / texto sobre blanco */
+      --color-primary-tint: rgb(254, 244, 229);  /* fondo suave */
+
+      /* Neutros cálidos */
+      --text-primary:    rgb( 26,  24,  24);
+      --text-secondary:  rgb( 94,  90,  90);
+      --text-tertiary:   rgb(153, 153, 153);
+      --border-hairline: rgb(229, 229, 229);
+      --surface-gray:    rgb(245, 245, 245);
+      --bg-page:         rgb(250, 250, 250);
+      --bg-card:         #ffffff;
+
+      /* Semánticos */
+      --color-success:     rgb( 79, 131,  55);
+      --color-error:       rgb(253,  59,   0);
+      --color-discount-bg: rgb(248, 234, 128);
+
+      /* Radios */
+      --radius-input:   8px;
+      --radius-card-sm: 12px;
+      --radius-card:    16px;
+      --radius-sheet:   24px;
+      --radius-pill:    9999px;
+
+      /* Espaciado (retícula 4px) */
+      --sp-1:  4px;
+      --sp-2:  8px;
+      --sp-3:  16px;
+      --sp-4:  24px;
+      --sp-5:  32px;
+      --sp-6:  40px;
+      --sp-7:  48px;
+      --sp-8:  56px;
+      --sp-10: 80px;
+
+      /* Sombras */
+      --shadow-card:  0 2px 8px rgba(26, 24, 24, 0.06);
+      --shadow-float: 0 4px 14px rgba(26, 24, 24, 0.14);
+
+      /* Movimiento */
+      --ease-main:   cubic-bezier(0.2, 0, 0, 1);
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* ============================================================
+       RESET
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; scroll-behavior: smooth; }
+    body {
+      font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    img  { display: block; max-width: 100%; }
+    a    { text-decoration: none; color: inherit; }
+    ul   { list-style: none; }
+    button { font-family: inherit; cursor: pointer; }
+    svg  { display: block; flex-shrink: 0; }
+
+    /* ============================================================
+       TIPOGRAFÍA
+    ============================================================ */
+    .t-h1         { font-size: 32px;  font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .t-h2         { font-size: 24px;  font-weight: 700; line-height: 1.25; }
+    .t-subtitle   { font-size: 18px;  font-weight: 500; line-height: 1.55; }
+    .t-body       { font-size: 14px;  font-weight: 400; line-height: 1.6;  }
+    .t-body-em    { font-size: 14px;  font-weight: 700; }
+    .t-btn        { font-size: 16px;  font-weight: 800; }
+    .t-caption    { font-size: 12px;  font-weight: 500; }
+    .t-tag        { font-size: 10px;  font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+    .t-mono       { font-family: 'Roboto Mono', monospace; }
+
+    .c-primary    { color: var(--text-primary); }
+    .c-secondary  { color: var(--text-secondary); }
+    .c-tertiary   { color: var(--text-tertiary); }
+    .c-accent     { color: var(--color-primary-60); }
+    .c-accent-dk  { color: var(--color-primary-80); }
+    .c-success    { color: var(--color-success); }
+
+    /* ============================================================
+       LAYOUT
+    ============================================================ */
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 var(--sp-3);
+    }
+    @media (min-width: 768px)  { .container { padding: 0 var(--sp-5); } }
+
+    .section {
+      padding: var(--sp-7) 0;
+    }
+    @media (min-width: 768px)  { .section { padding: var(--sp-10) 0; } }
+
+    /* ============================================================
+       BOTONES
+    ============================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--sp-2);
+      height: 52px;
+      padding: 0 var(--sp-4);
+      border-radius: var(--radius-pill);
+      font-family: 'Manrope', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      border: none;
+      transition:
+        background  180ms var(--ease-main),
+        transform   120ms var(--ease-main),
+        box-shadow  180ms var(--ease-main),
+        border-color 180ms var(--ease-main);
+      min-height: 44px;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-sm { height: 40px; padding: 0 var(--sp-3); font-size: 14px; }
+
+    .btn-primary {
+      background: var(--color-primary-60);
+      color: #fff;
+    }
+    .btn-primary:hover  { background: var(--color-primary-70); }
+    .btn-primary:active { background: var(--color-primary-80); }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1.5px solid var(--border-hairline);
+    }
+    .btn-secondary:hover { background: var(--surface-gray); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--color-primary-80);
+    }
+    .btn-ghost:hover { background: var(--color-primary-tint); }
+
+    /* ============================================================
+       CHIPS
+    ============================================================ */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      height: 36px;
+      padding: 0 var(--sp-3);
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      font-weight: 700;
+      border: 1.5px solid var(--border-hairline);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 180ms var(--ease-main);
+      white-space: nowrap;
+    }
+    .chip.active {
+      background: var(--color-primary-60);
+      color: #fff;
+      border-color: var(--color-primary-60);
+    }
+    .chip:hover:not(.active) {
+      border-color: var(--color-primary-60);
+      color: var(--color-primary-80);
+    }
+
+    /* ============================================================
+       TARJETA BASE
+    ============================================================ */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+    }
+
+    /* ============================================================
+       NAV
+    ============================================================ */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(250, 250, 250, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .nav__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+    .nav__logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav__logo-mark {
+      width: 36px;
+      height: 36px;
+      background: var(--color-primary-60);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav__logo-text {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+    .nav__links {
+      display: none;
+      gap: var(--sp-5);
+      align-items: center;
+    }
+    @media (min-width: 768px) { .nav__links { display: flex; } }
+    .nav__link {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: color 150ms var(--ease-main);
+    }
+    .nav__link:hover { color: var(--text-primary); }
+    .nav__actions {
+      display: flex;
+      gap: var(--sp-2);
+      align-items: center;
+    }
+
+    /* Hamburger (mobile) */
+    .nav__hamburger {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border-hairline);
+      background: var(--bg-card);
+      cursor: pointer;
+    }
+    @media (min-width: 768px) { .nav__hamburger { display: none; } }
+
+    /* ============================================================
+       HERO
+    ============================================================ */
+    .hero {
+      padding: var(--sp-7) 0 var(--sp-8);
+      overflow: visible;
+    }
+    @media (min-width: 768px) { .hero { padding: var(--sp-10) 0; } }
+
+    .hero__inner {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--sp-8);
+      align-items: center;
+    }
+    @media (min-width: 960px) {
+      .hero__inner {
+        grid-template-columns: 1fr 480px;
+        gap: var(--sp-10);
+      }
+    }
+
+    .hero__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--color-primary-tint);
+      border-radius: var(--radius-pill);
+      padding: 6px 14px;
+      margin-bottom: var(--sp-3);
+    }
+    .hero__badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--color-primary-60);
+      flex-shrink: 0;
+    }
+    .hero__badge-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-primary-80);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .hero__title {
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.07;
+      color: var(--text-primary);
+      margin-bottom: var(--sp-3);
+    }
+    .hero__title .accent { color: var(--color-primary-60); }
+
+    .hero__subtitle {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: var(--sp-5);
+      max-width: 480px;
+    }
+
+    .hero__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2);
+      align-items: center;
+      margin-bottom: var(--sp-6);
+    }
+
+    .hero__stats {
+      display: flex;
+      gap: var(--sp-6);
+      padding-top: var(--sp-5);
+      border-top: 1px solid var(--border-hairline);
+    }
+    .hero__stat-val {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+    .hero__stat-lbl {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      margin-top: 4px;
+    }
+
+    /* ---- PHONE MOCKUP ---- */
+    .hero__visual {
+      display: flex;
+      justify-content: center;
+      position: relative;
+    }
+
+    .phone {
+      width: 272px;
+      background: var(--text-primary);
+      border-radius: 48px;
+      padding: 10px;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,.08),
+        0 24px 64px rgba(26,24,24,.28);
+      position: relative;
+      z-index: 2;
+    }
+    .phone__screen {
+      background: var(--bg-page);
+      border-radius: 40px;
+      overflow: hidden;
+      height: 544px;
+      display: flex;
+      flex-direction: column;
+    }
+    /* notch */
+    .phone__notch {
+      height: 32px;
+      background: var(--text-primary);
+      border-radius: 0 0 20px 20px;
+      margin: 0 auto;
+      width: 80px;
+    }
+
+    .phone__header {
+      background: var(--bg-card);
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .phone__topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .phone__location {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .phone__loc-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-primary-60);
+    }
+    .phone__loc-text {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .phone__loc-sub {
+      font-size: 9px;
+      color: var(--text-tertiary);
+    }
+    .phone__avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--color-primary-tint);
+      border: 1.5px solid var(--color-primary-60);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .phone__search {
+      background: var(--surface-gray);
+      border-radius: var(--radius-pill);
+      height: 36px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 7px;
+    }
+    .phone__search-text {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-weight: 500;
+    }
+
+    .phone__body {
+      flex: 1;
+      overflow: hidden;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .phone__cats {
+      display: flex;
+      gap: 6px;
+      overflow: hidden;
+    }
+    .phone__cat {
+      background: var(--color-primary-60);
+      color: #fff;
+      border-radius: var(--radius-pill);
+      padding: 5px 11px;
+      font-size: 9px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .phone__cat--off {
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-hairline);
+    }
+    .phone__section-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .phone__grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .phone__product {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 7px;
+      position: relative;
+    }
+    .phone__product-img {
+      background: var(--surface-gray);
+      border-radius: 7px;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 5px;
+    }
+    .phone__product-name {
+      font-size: 9px;
+      color: var(--text-primary);
+      font-weight: 500;
+      line-height: 1.35;
+      margin-bottom: 3px;
+    }
+    .phone__product-price {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .phone__product-add {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--color-primary-60);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* bottom bar */
+    .phone__footer {
+      background: var(--bg-card);
+      border-top: 1px solid var(--border-hairline);
+      padding: 8px 20px 12px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+    .phone__tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      opacity: 0.4;
+    }
+    .phone__tab.active { opacity: 1; }
+    .phone__tab-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--color-primary-60);
+    }
+
+    /* Floating cards around phone */
+    .hero__float {
+      position: absolute;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-float);
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      padding: 10px 14px;
+      z-index: 3;
+    }
+    .hero__float--delivery {
+      left: -20px;
+      bottom: 80px;
+    }
+    .hero__float--rating {
+      right: -16px;
+      top: 96px;
+    }
+    @media (max-width: 960px) {
+      .hero__float--delivery { left: 4px; bottom: 20px; }
+      .hero__float--rating   { right: 4px; top: 40px; }
+    }
+    .float__icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-card-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .float__icon--green  { background: rgb(79,131,55,0.12); }
+    .float__icon--orange { background: var(--color-primary-tint); }
+    .float__label { font-size: 11px; font-weight: 500; color: var(--text-tertiary); }
+    .float__value { font-size: 14px; font-weight: 800; color: var(--text-primary); line-height: 1.2; }
+
+    /* ============================================================
+       SECTION HEADER
+    ============================================================ */
+    .section-head {
+      text-align: center;
+      margin-bottom: var(--sp-7);
+    }
+    .section-head__tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-primary-80);
+      background: var(--color-primary-tint);
+      border-radius: var(--radius-pill);
+      padding: 5px 13px;
+      margin-bottom: var(--sp-2);
+    }
+    .section-head__title {
+      font-size: clamp(24px, 4vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: var(--sp-2);
+    }
+    .section-head__sub {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      max-width: 460px;
+      margin: 0 auto;
+      line-height: 1.55;
+    }
+
+    /* ============================================================
+       HOW IT WORKS
+    ============================================================ */
+    .how { background: var(--bg-card); }
+
+    .steps {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--sp-3);
+    }
+    @media (min-width: 640px) {
+      .steps { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .step {
+      background: var(--bg-page);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      padding: var(--sp-4);
+      position: relative;
+    }
+    .step__num {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-pill);
+      background: var(--color-primary-60);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--sp-3);
+    }
+    .step__title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: var(--sp-1);
+    }
+    .step__desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+    /* connector line between steps (desktop) */
+    @media (min-width: 640px) {
+      .step:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        top: 38px;
+        right: calc(-1 * var(--sp-3) / 2 - 1px);
+        width: calc(var(--sp-3) + 2px);
+        height: 1.5px;
+        background: var(--border-hairline);
+        z-index: 1;
+      }
+    }
+
+    /* ============================================================
+       TIENDAS
+    ============================================================ */
+    .stores-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--sp-2);
+    }
+    @media (min-width: 640px) { .stores-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (min-width: 960px) { .stores-grid { grid-template-columns: repeat(5, 1fr); gap: var(--sp-3); } }
+
+    .store-tile {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--sp-2);
+      padding: var(--sp-4) var(--sp-3);
+      min-height: 96px;
+      transition:
+        box-shadow 200ms var(--ease-main),
+        border-color 200ms var(--ease-main);
+      cursor: pointer;
+      text-align: center;
+    }
+    .store-tile:hover {
+      border-color: var(--color-primary-60);
+      box-shadow: var(--shadow-float);
+    }
+    .store-tile__logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .store-tile__name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+    .store-tile__cat {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+    }
+
+    /* ============================================================
+       VITRINA DE PRODUCTOS
+    ============================================================ */
+    .showcase { background: var(--bg-card); }
+
+    .filters-row {
+      display: flex;
+      gap: var(--sp-2);
+      overflow-x: auto;
+      padding-bottom: var(--sp-2);
+      margin-bottom: var(--sp-4);
+      scrollbar-width: none;
+    }
+    .filters-row::-webkit-scrollbar { display: none; }
+
+    .products-row {
+      display: flex;
+      gap: var(--sp-2);
+      overflow-x: auto;
+      padding-bottom: var(--sp-2);
+      scrollbar-width: none;
+    }
+    .products-row::-webkit-scrollbar { display: none; }
+
+    /* Tarjeta de producto */
+    .product-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: var(--sp-2);
+      width: 168px;
+      flex-shrink: 0;
+      position: relative;
+      transition: box-shadow 200ms var(--ease-main);
+    }
+    .product-card:hover { box-shadow: var(--shadow-float); }
+
+    .product-card__img {
+      width: 100%;
+      aspect-ratio: 1;
+      background: var(--surface-gray);
+      border-radius: var(--radius-card-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--sp-2);
+      overflow: hidden;
+    }
+    .product-card__add {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-pill);
+      background: var(--color-primary-60);
+      color: #fff;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(250,165,49,.45);
+      transition: transform 220ms var(--ease-bounce), background 150ms var(--ease-main);
+    }
+    .product-card__add:hover { background: var(--color-primary-70); }
+    .product-card__add:active { transform: scale(0.88); }
+
+    .product-card__name {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-primary);
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: var(--sp-1);
+      min-height: 36px;
+    }
+    .product-card__price-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .product-card__price {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .product-card__price--disc {
+      background: var(--color-discount-bg);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .product-card__price--orig {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      text-decoration: line-through;
+    }
+    .product-card__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--color-success);
+      border-radius: var(--radius-pill);
+      padding: 2px 7px;
+      font-size: 9px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: 0.02em;
+    }
+
+    /* ============================================================
+       COBERTURA
+    ============================================================ */
+    .coverage__inner {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--sp-7);
+      align-items: center;
+    }
+    @media (min-width: 768px) {
+      .coverage__inner {
+        grid-template-columns: 1fr 1fr;
+        gap: var(--sp-10);
+      }
+    }
+
+    .zone-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2);
+      margin-top: var(--sp-4);
+    }
+    .zone-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-pill);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      transition: border-color 160ms var(--ease-main);
+    }
+    .zone-chip:hover { border-color: var(--color-success); }
+    .zone-chip__dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--color-success);
+      flex-shrink: 0;
+    }
+    .coverage__note {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      margin-top: var(--sp-3);
+    }
+
+    /* SVG map */
+    .map-wrap {
+      border-radius: var(--radius-sheet);
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-card);
+      background: var(--surface-gray);
+      aspect-ratio: 4 / 3.2;
+      position: relative;
+    }
+    .map-wrap svg { width: 100%; height: 100%; }
+
+    /* ============================================================
+       APP DOWNLOAD
+    ============================================================ */
+    .download-wrap {
+      padding: 0 var(--sp-3) var(--sp-7);
+    }
+    @media (min-width: 768px) { .download-wrap { padding: 0 var(--sp-5) var(--sp-10); } }
+
+    .download {
+      background: var(--text-primary);
+      border-radius: var(--radius-sheet);
+      overflow: hidden;
+    }
+    .download__inner {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--sp-7);
+      padding: var(--sp-7) var(--sp-4);
+      align-items: center;
+    }
+    @media (min-width: 768px) {
+      .download__inner {
+        grid-template-columns: 1fr 1fr;
+        padding: var(--sp-10) var(--sp-8);
+        gap: var(--sp-10);
+      }
+    }
+    .download__title {
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #fff;
+      line-height: 1.08;
+      margin-bottom: var(--sp-3);
+    }
+    .download__title .accent { color: var(--color-primary-60); }
+    .download__sub {
+      font-size: 16px;
+      font-weight: 500;
+      color: rgba(255,255,255,.58);
+      line-height: 1.6;
+      margin-bottom: var(--sp-5);
+    }
+    .app-btns { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+    .app-btn {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      background: rgba(255,255,255,.09);
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: var(--radius-card);
+      padding: 10px 18px;
+      cursor: pointer;
+      transition: background 180ms var(--ease-main), border-color 180ms var(--ease-main);
+      min-height: 52px;
+    }
+    .app-btn:hover {
+      background: rgba(255,255,255,.17);
+      border-color: rgba(255,255,255,.3);
+    }
+    .app-btn__icon { flex-shrink: 0; }
+    .app-btn__label { font-size: 10px; font-weight: 500; color: rgba(255,255,255,.58); }
+    .app-btn__store { font-size: 15px; font-weight: 800; color: #fff; }
+
+    /* Phone screens preview */
+    .screens {
+      display: flex;
+      gap: var(--sp-2);
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .screen {
+      border-radius: 28px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.07);
+      flex-shrink: 0;
+      position: relative;
+    }
+    .screen--md { width: 120px; height: 216px; }
+    .screen--lg { width: 140px; height: 260px; }
+    .screen__inner {
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      height: 100%;
+    }
+    .screen__bar { height: 7px; background: rgba(255,255,255,.22); border-radius: 4px; }
+    .screen__bar--short { width: 55%; }
+    .screen__block {
+      flex: 1;
+      background: rgba(255,255,255,.07);
+      border-radius: 12px;
+    }
+    .screen__block-sm {
+      height: 40%;
+      background: rgba(255,255,255,.07);
+      border-radius: 8px;
+    }
+    .screen__accent {
+      height: 24px;
+      background: var(--color-primary-60);
+      border-radius: var(--radius-pill);
+      opacity: 0.85;
+    }
+    .screen__row {
+      display: flex;
+      gap: 6px;
+    }
+    .screen__pill {
+      height: 16px;
+      border-radius: var(--radius-pill);
+      background: rgba(255,255,255,.15);
+      flex: 1;
+    }
+    .screen__pill.active-pill {
+      background: var(--color-primary-60);
+      opacity: 0.75;
+      flex: 1.2;
+    }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    .footer {
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      padding: var(--sp-7) 0 var(--sp-5);
+    }
+    .footer__inner {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--sp-5);
+    }
+    @media (min-width: 768px) {
+      .footer__inner { grid-template-columns: 2fr 1fr 1fr 1fr; }
+    }
+    .footer__desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin-top: var(--sp-2);
+      max-width: 260px;
+    }
+    .footer__col-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: var(--sp-2);
+    }
+    .footer__links { display: flex; flex-direction: column; gap: 9px; }
+    .footer__link {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: color 150ms var(--ease-main);
+    }
+    .footer__link:hover { color: var(--text-primary); }
+    .footer__bottom {
+      margin-top: var(--sp-5);
+      padding-top: var(--sp-3);
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--sp-2);
+    }
+    .footer__copy { font-size: 12px; color: var(--text-tertiary); }
+    .footer__social { display: flex; gap: var(--sp-2); }
+    .footer__social-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-hairline);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 150ms var(--ease-main), background 150ms var(--ease-main);
+    }
+    .footer__social-btn:hover {
+      border-color: var(--color-primary-60);
+      background: var(--color-primary-tint);
+    }
+
+    /* ============================================================
+       CART FAB
+    ============================================================ */
+    .cart-fab {
+      position: fixed;
+      bottom: var(--sp-4);
+      right: var(--sp-4);
+      z-index: 200;
+      background: var(--text-primary);
+      color: #fff;
+      border-radius: var(--radius-pill);
+      height: 52px;
+      padding: 0 var(--sp-3);
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      box-shadow: var(--shadow-float);
+      border: none;
+      font-family: 'Manrope', sans-serif;
+      font-weight: 800;
+      font-size: 14px;
+      transition: transform 200ms var(--ease-bounce), box-shadow 200ms var(--ease-main);
+    }
+    .cart-fab:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(26,24,24,.22); }
+    .cart-fab:active { transform: scale(0.97); }
+    .cart-fab__badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--color-primary-60);
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ============================================================
+       UTILITIES
+    ============================================================ */
+    .sr-only {
+      position: absolute; width: 1px; height: 1px;
+      padding: 0; margin: -1px; overflow: hidden;
+      clip: rect(0,0,0,0); border: 0;
+    }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .items-center { align-items: center; }
+    .gap-2 { gap: var(--sp-2); }
+    .gap-3 { gap: var(--sp-3); }
+    .w-full { width: 100%; }
+    .text-center { text-align: center; }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAV
+============================================================ -->
+<header class="nav" role="banner">
+  <div class="container">
+    <div class="nav__inner">
+
+      <!-- Logo -->
+      <a href="/" class="nav__logo" aria-label="Choppi — inicio">
+        <div class="nav__logo-mark" aria-hidden="true">
+          <!-- Ícono carrito simplificado -->
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M3 3h1.5l2 9h8l2-6H6" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="9" cy="15.5" r="1" fill="#fff"/>
+            <circle cx="14" cy="15.5" r="1" fill="#fff"/>
+          </svg>
+        </div>
+        <span class="nav__logo-text">Choppi</span>
+      </a>
+
+      <!-- Links (desktop) -->
+      <nav class="nav__links" aria-label="Navegación principal">
+        <a href="#como-funciona" class="nav__link">Cómo funciona</a>
+        <a href="#tiendas" class="nav__link">Tiendas</a>
+        <a href="#cobertura" class="nav__link">Cobertura</a>
+      </nav>
+
+      <!-- CTA -->
+      <div class="nav__actions">
+        <a href="#descargar" class="btn btn-primary btn-sm" style="display:none;" id="nav-cta">Descargá la app</a>
+        <button class="nav__hamburger" aria-label="Menú" aria-expanded="false">
+          <svg width="18" height="14" viewBox="0 0 18 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M1 1h16M1 7h16M1 13h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <a href="#descargar" class="btn btn-primary btn-sm" id="nav-cta-desktop"
+           style="display:none;">
+          Descargá la app
+        </a>
+      </div>
+
+    </div>
+  </div>
+</header>
+
+<!-- ============================================================
+     HERO
+============================================================ -->
+<main>
+<section class="hero" aria-label="Presentación de Choppi">
+  <div class="container">
+    <div class="hero__inner">
+
+      <!-- Contenido -->
+      <div class="hero__content">
+
+        <div class="hero__badge" aria-hidden="true">
+          <span class="hero__badge-dot"></span>
+          <span class="hero__badge-text">Disponible en Caracas y Miranda</span>
+        </div>
+
+        <h1 class="hero__title">
+          Tu mercado<br>
+          llega en <span class="accent">minutos</span>
+        </h1>
+
+        <p class="hero__subtitle">
+          Pedí desde tu teléfono y recibí productos frescos directo en tu puerta.
+          Sin filas, sin vueltas, sin complicaciones.
+        </p>
+
+        <div class="hero__actions">
+          <a href="#descargar" class="btn btn-primary">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M9 1v10M6 8l3 3 3-3M3 13v1a2 2 0 002 2h8a2 2 0 002-2v-1"
+                    stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Descargá la app
+          </a>
+          <a href="#tiendas" class="btn btn-secondary">
+            Ver tiendas
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M3 8h10M9 5l3 3-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </div>
+
+        <div class="hero__stats" role="list">
+          <div role="listitem">
+            <div class="hero__stat-val">+50</div>
+            <div class="hero__stat-lbl">Tiendas aliadas</div>
+          </div>
+          <div role="listitem">
+            <div class="hero__stat-val">30 min</div>
+            <div class="hero__stat-lbl">Entrega promedio</div>
+          </div>
+          <div role="listitem">
+            <div class="hero__stat-val">4.8</div>
+            <div class="hero__stat-lbl">Calificación en app</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Visual: Phone mockup -->
+      <div class="hero__visual" aria-hidden="true">
+
+        <!-- Floating: Delivery -->
+        <div class="hero__float hero__float--delivery">
+          <div class="float__icon float__icon--green">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M2 7h10v8H2zM12 9h3l2 2v4h-5V9z" stroke="rgb(79,131,55)" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="5.5" cy="16.5" r="1.2" stroke="rgb(79,131,55)" stroke-width="1.4"/>
+              <circle cx="14.5" cy="16.5" r="1.2" stroke="rgb(79,131,55)" stroke-width="1.4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="float__label">Tu pedido</div>
+            <div class="float__value">En camino · 12 min</div>
+          </div>
+        </div>
+
+        <!-- Phone -->
+        <div class="phone" role="img" aria-label="Vista previa de la app Choppi">
+          <div class="phone__notch"></div>
+          <div class="phone__screen">
+
+            <!-- Header app -->
+            <div class="phone__header">
+              <div class="phone__topbar">
+                <div class="phone__location">
+                  <div>
+                    <div class="phone__loc-dot" style="display:inline-block;vertical-align:middle;margin-right:4px;"></div>
+                    <span class="phone__loc-text">Las Mercedes</span>
+                  </div>
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style="opacity:.4;margin-left:3px;" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M2 3.5L5 6.5l3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div class="phone__avatar">
+                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="6.5" cy="4.5" r="2.2" stroke="rgb(202,120,3)" stroke-width="1.3"/>
+                    <path d="M1.5 12C1.5 9.5 3.7 8 6.5 8s5 1.5 5 4" stroke="rgb(202,120,3)" stroke-width="1.3" stroke-linecap="round"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="phone__search">
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="5.5" cy="5.5" r="4" stroke="rgb(153,153,153)" stroke-width="1.4"/>
+                  <path d="M9 9l2.5 2.5" stroke="rgb(153,153,153)" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+                <span class="phone__search-text">Buscar productos…</span>
+              </div>
+            </div>
+
+            <!-- Body -->
+            <div class="phone__body">
+              <!-- Cats -->
+              <div class="phone__cats">
+                <div class="phone__cat">Frescos</div>
+                <div class="phone__cat phone__cat--off">Despensa</div>
+                <div class="phone__cat phone__cat--off">Lácteos</div>
+                <div class="phone__cat phone__cat--off">Carnes</div>
+              </div>
+
+              <div class="phone__section-lbl">Lo más pedido</div>
+
+              <!-- Products grid -->
+              <div class="phone__grid">
+
+                <!-- Leche -->
+                <div class="phone__product">
+                  <div class="phone__product-img">
+                    <svg width="38" height="44" viewBox="0 0 38 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <rect x="9" y="12" width="20" height="28" rx="4" fill="#e8eef8"/>
+                      <rect x="9" y="8" width="20" height="8" rx="3" fill="#d0daf0"/>
+                      <rect x="13" y="15" width="12" height="6" rx="2" fill="white"/>
+                      <rect x="14" y="16" width="3" height="4" rx="1" fill="#4a90d9"/>
+                      <line x1="14" y1="27" x2="24" y2="27" stroke="#c5cfe8" stroke-width="1.2" stroke-linecap="round"/>
+                      <line x1="14" y1="30" x2="22" y2="30" stroke="#c5cfe8" stroke-width="1.2" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                  <div class="phone__product-name">Leche entera 1L</div>
+                  <div class="phone__product-price">$1.80</div>
+                  <div class="phone__product-add">
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M5 1v8M1 5h8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Aguacate -->
+                <div class="phone__product">
+                  <div class="phone__product-img">
+                    <svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <ellipse cx="18" cy="26" rx="12" ry="16" fill="#5a8a3c"/>
+                      <ellipse cx="18" cy="26" rx="7" ry="10" fill="#c8b560"/>
+                      <ellipse cx="18" cy="28" rx="4" ry="5.5" fill="#7a5c38"/>
+                      <path d="M18 10 Q20 4 18 2" stroke="#5a8a3c" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                  <div class="phone__product-name">Aguacate venezolano</div>
+                  <div class="phone__product-price">$0.60</div>
+                  <div class="phone__product-add">
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M5 1v8M1 5h8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Tomate -->
+                <div class="phone__product">
+                  <div class="phone__product-img">
+                    <svg width="40" height="38" viewBox="0 0 40 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="20" cy="22" r="14" fill="#e8462a"/>
+                      <circle cx="20" cy="22" r="14" fill="url(#tomatoGrad)" opacity="0.3"/>
+                      <path d="M16 9 Q18 4 20 8 Q22 4 24 9" stroke="#4a7c2e" stroke-width="1.6" stroke-linecap="round"/>
+                      <path d="M20 8v4" stroke="#4a7c2e" stroke-width="1.6" stroke-linecap="round"/>
+                      <defs>
+                        <radialGradient id="tomatoGrad" cx="35%" cy="35%">
+                          <stop offset="0%" stop-color="white"/>
+                          <stop offset="100%" stop-color="transparent"/>
+                        </radialGradient>
+                      </defs>
+                    </svg>
+                  </div>
+                  <div class="phone__product-name">Tomate manzano kg</div>
+                  <div class="phone__product-price">$1.20</div>
+                  <div class="phone__product-add">
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M5 1v8M1 5h8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Pan -->
+                <div class="phone__product">
+                  <div class="phone__product-img">
+                    <svg width="44" height="32" viewBox="0 0 44 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <rect x="4" y="10" width="36" height="18" rx="9" fill="#c8914a"/>
+                      <rect x="4" y="10" width="36" height="18" rx="9" fill="url(#breadGrad)" opacity="0.25"/>
+                      <ellipse cx="22" cy="10" rx="14" ry="5" fill="#d4a060"/>
+                      <path d="M12 18 Q18 15 22 17 Q26 19 32 16" stroke="#b07a3a" stroke-width="1" stroke-linecap="round" opacity="0.6"/>
+                      <defs>
+                        <radialGradient id="breadGrad" cx="30%" cy="30%">
+                          <stop offset="0%" stop-color="white"/>
+                          <stop offset="100%" stop-color="transparent"/>
+                        </radialGradient>
+                      </defs>
+                    </svg>
+                  </div>
+                  <div class="phone__product-name">Pan canilla · unid.</div>
+                  <div class="phone__product-price">$0.40</div>
+                  <div class="phone__product-add">
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M5 1v8M1 5h8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                </div>
+
+              </div><!-- /phone__grid -->
+            </div><!-- /phone__body -->
+
+            <!-- Tab bar -->
+            <div class="phone__footer">
+              <div class="phone__tab active">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M2 7.5L9 2l7 5.5V16a1 1 0 01-1 1H3a1 1 0 01-1-1V7.5z" stroke="rgb(250,165,49)" stroke-width="1.5" stroke-linejoin="round"/>
+                </svg>
+                <div class="phone__tab-dot"></div>
+              </div>
+              <div class="phone__tab">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M12.5 12.5l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="phone__tab">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M3 4h1.5l1.7 8h7.6l1.7-5H5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="7.5" cy="14" r="1" fill="currentColor"/>
+                  <circle cx="12" cy="14" r="1" fill="currentColor"/>
+                </svg>
+              </div>
+              <div class="phone__tab">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="9" cy="6" r="3" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M2 16c0-3 3.1-5 7-5s7 2 7 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+
+          </div><!-- /phone__screen -->
+        </div><!-- /phone -->
+
+        <!-- Floating: Rating -->
+        <div class="hero__float hero__float--rating">
+          <div class="float__icon float__icon--orange">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10 2l2.2 4.5 5 .7-3.6 3.5.85 4.95L10 13.25l-4.45 2.35.85-4.95L2.8 7.2l5-.7L10 2z"
+                    fill="rgb(250,165,49)" stroke="rgb(250,165,49)" stroke-width="0.5" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="float__label">Calificación</div>
+            <div class="float__value">4.8 · +12k reseñas</div>
+          </div>
+        </div>
+
+      </div><!-- /hero__visual -->
+    </div><!-- /hero__inner -->
+  </div><!-- /container -->
+</section>
+
+
+<!-- ============================================================
+     CÓMO FUNCIONA
+============================================================ -->
+<section class="section how" id="como-funciona" aria-labelledby="how-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-head__tag">Simple y rápido</span>
+      <h2 class="section-head__title" id="how-title">Tres pasos y listo</h2>
+      <p class="section-head__sub">
+        Del teléfono a tu puerta sin complicaciones.
+      </p>
+    </div>
+
+    <div class="steps" role="list">
+
+      <!-- Paso 1 -->
+      <article class="step" role="listitem">
+        <div class="step__num" aria-hidden="true">1</div>
+        <h3 class="step__title">Elegí tu tienda</h3>
+        <p class="step__desc">
+          Seleccioná entre más de 50 supermercados y abastos cerca de ti. Filtrá por categoría, precio o tiempo de entrega.
+        </p>
+      </article>
+
+      <!-- Paso 2 -->
+      <article class="step" role="listitem">
+        <div class="step__num" aria-hidden="true">2</div>
+        <h3 class="step__title">Armá tu carrito</h3>
+        <p class="step__desc">
+          Agregá los productos que necesitás, revisa precios reales y pagá de forma segura desde la app.
+        </p>
+      </article>
+
+      <!-- Paso 3 -->
+      <article class="step" role="listitem">
+        <div class="step__num" aria-hidden="true">3</div>
+        <h3 class="step__title">Recibí en casa</h3>
+        <p class="step__desc">
+          Un chopero sale de inmediato. Seguí tu pedido en tiempo real y recibí todo en la puerta de tu edificio o casa.
+        </p>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     TIENDAS ALIADAS
+============================================================ -->
+<section class="section" id="tiendas" aria-labelledby="stores-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-head__tag">Tus favoritas, todas acá</span>
+      <h2 class="section-head__title" id="stores-title">Tiendas aliadas</h2>
+      <p class="section-head__sub">
+        Encontrás los supermercados y abastos que ya conocés.
+      </p>
+    </div>
+
+    <div class="stores-grid" role="list">
+
+      <!-- Excelsior Gama -->
+      <article class="store-tile" role="listitem" aria-label="Excelsior Gama — Supermercado">
+        <div class="store-tile__logo" style="background:rgb(0,82,156,0.1);">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="28" height="28" rx="14" fill="transparent"/>
+            <text x="14" y="19" text-anchor="middle" font-family="Manrope,sans-serif" font-size="14" font-weight="800" fill="rgb(0,82,156)">E</text>
+          </svg>
+        </div>
+        <div>
+          <div class="store-tile__name">Excelsior Gama</div>
+          <div class="store-tile__cat">Supermercado</div>
+        </div>
+      </article>
+
+      <!-- Central Madeirense -->
+      <article class="store-tile" role="listitem" aria-label="Central Madeirense — Supermercado">
+        <div class="store-tile__logo" style="background:rgb(200,0,0,0.1);">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <text x="14" y="19" text-anchor="middle" font-family="Manrope,sans-serif" font-size="13" font-weight="800" fill="rgb(200,0,0)">CM</text>
+          </svg>
+        </div>
+        <div>
+          <div class="store-tile__name">Central Madeirense</div>
+          <div class="store-tile__cat">Supermercado</div>
+        </div>
+      </article>
+
+      <!-- Unicasa -->
+      <article class="store-tile" role="listitem" aria-label="Unicasa — Supermercado">
+        <div class="store-tile__logo" style="background:rgb(255,140,0,0.12);">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <text x="14" y="19" text-anchor="middle" font-family="Manrope,sans-serif" font-size="13" font-weight="800" fill="rgb(220,110,0)">UN</text>
+          </svg>
+        </div>
+        <div>
+          <div class="store-tile__name">Unicasa</div>
+          <div class="store-tile__cat">Supermercado</div>
+        </div>
+      </article>
+
+      <!-- Makro -->
+      <article class="store-tile" role="listitem" aria-label="Makro — Mayorista">
+        <div class="store-tile__logo" style="background:rgb(0,140,60,0.1);">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <text x="14" y="19" text-anchor="middle" font-family="Manrope,sans-serif" font-size="12" font-weight="800" fill="rgb(0,120,50)">MK</text>
+          </svg>
+        </div>
+        <div>
+          <div class="store-tile__name">Makro</div>
+          <div class="store-tile__cat">Mayorista</div>
+        </div>
+      </article>
+
+      <!-- Automercado -->
+      <article class="store-tile" role="listitem" aria-label="Automercados Plaza's — Supermercado">
+        <div class="store-tile__logo" style="background:rgb(90,0,160,0.1);">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <text x="14" y="19" text-anchor="middle" font-family="Manrope,sans-serif" font-size="12" font-weight="800" fill="rgb(90,0,160)">AP</text>
+          </svg>
+        </div>
+        <div>
+          <div class="store-tile__name">Plaza's</div>
+          <div class="store-tile__cat">Supermercado</div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     VITRINA DE PRODUCTOS
+============================================================ -->
+<section class="section showcase" aria-labelledby="showcase-title">
+  <div class="container">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:var(--sp-4);flex-wrap:wrap;gap:var(--sp-2);">
+      <div>
+        <span class="section-head__tag" style="display:inline-block;margin-bottom:var(--sp-1);">Lo que pedís más</span>
+        <h2 class="t-h2" id="showcase-title">Productos frescos, hoy</h2>
+      </div>
+      <a href="#descargar" class="btn btn-ghost btn-sm" style="flex-shrink:0;">
+        Ver todo
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M2 7h10M8 4l3 3-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filters-row" role="list" aria-label="Filtrar por categoría">
+      <div class="chip active" role="listitem">Todos</div>
+      <div class="chip" role="listitem">Frescos</div>
+      <div class="chip" role="listitem">Despensa</div>
+      <div class="chip" role="listitem">Lácteos</div>
+      <div class="chip" role="listitem">Carnes</div>
+      <div class="chip" role="listitem">Bebidas</div>
+      <div class="chip" role="listitem">Limpieza</div>
+    </div>
+
+    <!-- Tarjetas -->
+    <div class="products-row" role="list" aria-label="Productos disponibles">
+
+      <!-- Leche -->
+      <article class="product-card" role="listitem">
+        <div class="product-card__img" aria-hidden="true">
+          <svg width="80" height="96" viewBox="0 0 80 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="24" width="40" height="60" rx="8" fill="#dce8f5"/>
+            <rect x="20" y="16" width="40" height="16" rx="6" fill="#c0d5ec"/>
+            <rect x="14" y="12" width="12" height="6" rx="3" fill="#b0c8e0"/>
+            <rect x="54" y="12" width="12" height="6" rx="3" fill="#b0c8e0"/>
+            <rect x="27" y="30" width="26" height="13" rx="4" fill="white"/>
+            <rect x="29" y="32" width="7" height="9" rx="2" fill="#4a90d9"/>
+            <line x1="28" y1="56" x2="52" y2="56" stroke="#b8cce0" stroke-width="2" stroke-linecap="round"/>
+            <line x1="28" y1="63" x2="48" y2="63" stroke="#b8cce0" stroke-width="2" stroke-linecap="round"/>
+            <line x1="28" y1="70" x2="44" y2="70" stroke="#b8cce0" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <button class="product-card__add" aria-label="Agregar Leche entera 1L al carrito">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 1v12M1 7h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <p class="product-card__name">Leche entera 1L · Parmalat</p>
+        <div class="product-card__price-row">
+          <span class="product-card__price">$1.80</span>
+          <span class="product-card__badge">
+            <svg width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="4" cy="4" r="3" stroke="white" stroke-width="1"/>
+            </svg>
+            Fresco
+          </span>
+        </div>
+      </article>
+
+      <!-- Pollo -->
+      <article class="product-card" role="listitem">
+        <div class="product-card__img" aria-hidden="true">
+          <svg width="88" height="80" viewBox="0 0 88 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="44" cy="48" rx="26" ry="20" fill="#f0d090"/>
+            <ellipse cx="44" cy="38" rx="18" ry="14" fill="#e8c070"/>
+            <path d="M30 56 Q44 64 58 56" stroke="#d4a850" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="32" cy="34" r="4" fill="#e0b860"/>
+            <circle cx="56" cy="34" r="4" fill="#e0b860"/>
+            <path d="M44 22 Q48 16 46 12" stroke="#d4a850" stroke-width="2" stroke-linecap="round"/>
+            <path d="M44 22 Q40 16 42 12" stroke="#d4a850" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <button class="product-card__add" aria-label="Agregar Pollo entero al carrito">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 1v12M1 7h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <p class="product-card__name">Pollo entero · precio por kg</p>
+        <div class="product-card__price-row">
+          <span class="product-card__price--disc">$3.20</span>
+          <span class="product-card__price--orig">$4.00</span>
+        </div>
+      </article>
+
+      <!-- Aguacate -->
+      <article class="product-card" role="listitem">
+        <div class="product-card__img" aria-hidden="true">
+          <svg width="72" height="96" viewBox="0 0 72 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="36" cy="60" rx="22" ry="30" fill="#5a8a3c"/>
+            <ellipse cx="36" cy="62" rx="13" ry="18" fill="#c8b560"/>
+            <ellipse cx="36" cy="65" rx="7" ry="10" fill="#7a5c38"/>
+            <path d="M36 30 Q39 20 36 14 Q33 20 36 30" fill="#4a7a2c"/>
+            <path d="M36 14 Q42 10 44 6" stroke="#4a7a2c" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <button class="product-card__add" aria-label="Agregar Aguacate al carrito">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 1v12M1 7h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <p class="product-card__name">Aguacate venezolano · unidad</p>
+        <div class="product-card__price-row">
+          <span class="product-card__price">$0.60</span>
+        </div>
+      </article>
+
+      <!-- Huevos -->
+      <article class="product-card" role="listitem">
+        <div class="product-card__img" aria-hidden="true">
+          <svg width="96" height="80" viewBox="0 0 96 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="24" width="80" height="44" rx="8" fill="#f5e8c8"/>
+            <rect x="8" y="20" width="80" height="8" rx="4" fill="#e8d8b0"/>
+            <!-- 6 eggs in carton -->
+            <ellipse cx="24" cy="40" rx="10" ry="12" fill="#f5d898"/>
+            <ellipse cx="48" cy="40" rx="10" ry="12" fill="#f0d090"/>
+            <ellipse cx="72" cy="40" rx="10" ry="12" fill="#f5d898"/>
+            <ellipse cx="24" cy="58" rx="10" ry="10" fill="#f0d090"/>
+            <ellipse cx="48" cy="58" rx="10" ry="10" fill="#f5d898"/>
+            <ellipse cx="72" cy="58" rx="10" ry="10" fill="#f0d090"/>
+          </svg>
+        </div>
+        <button class="product-card__add" aria-label="Agregar Carton de huevos al carrito">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 1v12M1 7h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <p class="product-card__name">Huevos blancos · cartón 30u</p>
+        <div class="product-card__price-row">
+          <span class="product-card__price--disc">$4.50</span>
+          <span class="product-card__price--orig">$5.20</span>
+        </div>
+      </article>
+
+      <!-- Arroz -->
+      <article class="product-card" role="listitem">
+        <div class="product-card__img" aria-hidden="true">
+          <svg width="72" height="96" viewBox="0 0 72 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="16" y="18" width="40" height="64" rx="6" fill="#e8e0cc"/>
+            <rect x="16" y="14" width="40" height="10" rx="5" fill="#d8d0bc"/>
+            <rect x="20" y="26" width="32" height="16" rx="4" fill="white"/>
+            <rect x="22" y="28" width="10" height="12" rx="2" fill="#c8a050"/>
+            <line x1="22" y1="56" x2="50" y2="56" stroke="#c8c0ac" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="22" y1="62" x2="46" y2="62" stroke="#c8c0ac" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="22" y1="68" x2="42" y2="68" stroke="#c8c0ac" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <button class="product-card__add" aria-label="Agregar Arroz Diana al carrito">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 1v12M1 7h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <p class="product-card__name">Arroz Diana · 1kg</p>
+        <div class="product-card__price-row">
+          <span class="product-card__price">$1.40</span>
+        </div>
+      </article>
+
+      <!-- Agua -->
+      <article class="product-card" role="listitem">
+        <div class="product-card__img" aria-hidden="true">
+          <svg width="56" height="96" viewBox="0 0 56 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="14" y="20" width="28" height="64" rx="8" fill="#d4eaf8" opacity="0.9"/>
+            <rect x="18" y="16" width="20" height="8" rx="4" fill="#b8d8f0"/>
+            <rect x="22" y="10" width="12" height="8" rx="4" fill="#a8ccec"/>
+            <rect x="14" y="28" width="28" height="48" rx="6" fill="#cce4f4" opacity="0.5"/>
+            <path d="M20 48 Q28 40 36 48" stroke="#7ab8e0" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M20 56 Q28 48 36 56" stroke="#7ab8e0" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+          </svg>
+        </div>
+        <button class="product-card__add" aria-label="Agregar Agua mineral al carrito">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 1v12M1 7h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <p class="product-card__name">Agua mineral · 1.5L</p>
+        <div class="product-card__price-row">
+          <span class="product-card__price">$0.80</span>
+        </div>
+      </article>
+
+    </div><!-- /products-row -->
+  </div><!-- /container -->
+</section>
+
+
+<!-- ============================================================
+     COBERTURA
+============================================================ -->
+<section class="section" id="cobertura" aria-labelledby="coverage-title">
+  <div class="container">
+    <div class="coverage__inner">
+
+      <!-- Texto -->
+      <div>
+        <span class="section-head__tag" style="display:inline-block;margin-bottom:var(--sp-2);">Dónde llegamos</span>
+        <h2 class="section-head__title" id="coverage-title" style="text-align:left;margin-bottom:var(--sp-2);">
+          ¿Llegamos a tu zona?
+        </h2>
+        <p class="t-subtitle c-secondary" style="margin-bottom:0;">
+          Cubrimos las principales zonas de Caracas y el estado Miranda. Seguimos expandiendo.
+        </p>
+
+        <div class="zone-list" role="list" aria-label="Zonas de cobertura">
+          <div class="zone-chip" role="listitem">
+            <span class="zone-chip__dot" aria-hidden="true"></span>
+            Las Mercedes
+          </div>
+          <div class="zone-chip" role="listitem">
+            <span class="zone-chip__dot" aria-hidden="true"></span>
+            Chacao
+          </div>
+          <div class="zone-chip" role="listitem">
+            <span class="zone-chip__dot" aria-hidden="true"></span>
+            Altamira
+          </div>
+          <div class="zone-chip" role="listitem">
+            <span class="zone-chip__dot" aria-hidden="true"></span>
+            El Hatillo
+          </div>
+          <div class="zone-chip" role="listitem">
+            <span class="zone-chip__dot" aria-hidden="true"></span>
+            Baruta
+          </div>
+          <div class="zone-chip" role="listitem">
+            <span class="zone-chip__dot" aria-hidden="true"></span>
+            Prados del Este
+          </div>
+          <div class="zone-chip" role="listitem">
+            <span class="zone-chip__dot" aria-hidden="true"></span>
+            La Castellana
+          </div>
+          <div class="zone-chip" role="listitem">
+            <span class="zone-chip__dot" aria-hidden="true"></span>
+            Chuao
+          </div>
+          <div class="zone-chip" role="listitem">
+            <span class="zone-chip__dot" aria-hidden="true"></span>
+            Los Palos Grandes
+          </div>
+          <div class="zone-chip" role="listitem">
+            <span class="zone-chip__dot" aria-hidden="true"></span>
+            Terrazas del Ávila
+          </div>
+        </div>
+
+        <p class="coverage__note">
+          ¿No ves tu zona? Escribinos y te avisamos cuando lleguemos.
+        </p>
+
+        <div style="margin-top:var(--sp-4);">
+          <a href="#descargar" class="btn btn-primary">Revisar mi dirección</a>
+        </div>
+      </div>
+
+      <!-- Mapa SVG -->
+      <div class="map-wrap" aria-hidden="true">
+        <svg viewBox="0 0 480 380" fill="none" xmlns="http://www.w3.org/2000/svg" role="presentation">
+          <!-- Background -->
+          <rect width="480" height="380" fill="rgb(245,245,245)"/>
+
+          <!-- Grid lines -->
+          <line x1="0" y1="76" x2="480" y2="76" stroke="rgb(229,229,229)" stroke-width="1"/>
+          <line x1="0" y1="152" x2="480" y2="152" stroke="rgb(229,229,229)" stroke-width="1"/>
+          <line x1="0" y1="228" x2="480" y2="228" stroke="rgb(229,229,229)" stroke-width="1"/>
+          <line x1="0" y1="304" x2="480" y2="304" stroke="rgb(229,229,229)" stroke-width="1"/>
+          <line x1="96" y1="0" x2="96" y2="380" stroke="rgb(229,229,229)" stroke-width="1"/>
+          <line x1="192" y1="0" x2="192" y2="380" stroke="rgb(229,229,229)" stroke-width="1"/>
+          <line x1="288" y1="0" x2="288" y2="380" stroke="rgb(229,229,229)" stroke-width="1"/>
+          <line x1="384" y1="0" x2="384" y2="380" stroke="rgb(229,229,229)" stroke-width="1"/>
+
+          <!-- Roads (primary) -->
+          <path d="M80 190 Q180 180 240 190 Q300 200 400 185" stroke="white" stroke-width="6" stroke-linecap="round"/>
+          <path d="M80 190 Q180 180 240 190 Q300 200 400 185" stroke="rgb(216,216,216)" stroke-width="8" stroke-linecap="round"/>
+          <path d="M80 190 Q180 180 240 190 Q300 200 400 185" stroke="white" stroke-width="4" stroke-linecap="round"/>
+
+          <!-- Roads (secondary) -->
+          <path d="M160 80 Q200 150 240 190 Q255 210 260 290" stroke="white" stroke-width="4" stroke-linecap="round"/>
+          <path d="M160 80 Q200 150 240 190 Q255 210 260 290" stroke="rgb(220,220,220)" stroke-width="6" stroke-linecap="round"/>
+          <path d="M160 80 Q200 150 240 190 Q255 210 260 290" stroke="white" stroke-width="3" stroke-linecap="round"/>
+
+          <path d="M340 60 Q320 130 300 190 Q285 240 300 310" stroke="white" stroke-width="4" stroke-linecap="round"/>
+          <path d="M340 60 Q320 130 300 190 Q285 240 300 310" stroke="rgb(220,220,220)" stroke-width="6" stroke-linecap="round"/>
+          <path d="M340 60 Q320 130 300 190 Q285 240 300 310" stroke="white" stroke-width="3" stroke-linecap="round"/>
+
+          <!-- Coverage zones (semi-transparent filled areas) -->
+          <circle cx="240" cy="188" r="80" fill="rgb(79,131,55)" opacity="0.10"/>
+          <circle cx="300" cy="200" r="60" fill="rgb(79,131,55)" opacity="0.10"/>
+          <circle cx="200" cy="220" r="50" fill="rgb(79,131,55)" opacity="0.08"/>
+          <circle cx="320" cy="140" r="45" fill="rgb(79,131,55)" opacity="0.07"/>
+
+          <!-- Zone borders -->
+          <circle cx="240" cy="188" r="80" stroke="rgb(79,131,55)" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.4"/>
+
+          <!-- Location pins -->
+          <!-- Pin 1 - Las Mercedes -->
+          <g transform="translate(248, 170)">
+            <circle cx="0" cy="0" r="18" fill="rgb(250,165,49)" opacity="0.15"/>
+            <circle cx="0" cy="-2" r="7" fill="rgb(250,165,49)"/>
+            <path d="M0 4 L0 12" stroke="rgb(250,165,49)" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="0" cy="-2" r="3" fill="white"/>
+          </g>
+
+          <!-- Pin 2 - Chacao -->
+          <g transform="translate(310, 152)">
+            <circle cx="0" cy="-2" r="6" fill="rgb(79,131,55)"/>
+            <path d="M0 4 L0 10" stroke="rgb(79,131,55)" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="0" cy="-2" r="2.5" fill="white"/>
+          </g>
+
+          <!-- Pin 3 - El Hatillo -->
+          <g transform="translate(290, 240)">
+            <circle cx="0" cy="-2" r="6" fill="rgb(79,131,55)"/>
+            <path d="M0 4 L0 10" stroke="rgb(79,131,55)" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="0" cy="-2" r="2.5" fill="white"/>
+          </g>
+
+          <!-- Pin 4 - Altamira -->
+          <g transform="translate(340, 128)">
+            <circle cx="0" cy="-2" r="6" fill="rgb(79,131,55)"/>
+            <path d="M0 4 L0 10" stroke="rgb(79,131,55)" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="0" cy="-2" r="2.5" fill="white"/>
+          </g>
+
+          <!-- Pin 5 - Baruta -->
+          <g transform="translate(210, 245)">
+            <circle cx="0" cy="-2" r="5" fill="rgb(79,131,55)" opacity="0.7"/>
+            <path d="M0 3 L0 9" stroke="rgb(79,131,55)" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+          </g>
+
+          <!-- Label tooltip - Las Mercedes -->
+          <g transform="translate(270, 148)">
+            <rect x="0" y="0" width="90" height="24" rx="6" fill="white" filter="drop-shadow(0 2px 4px rgba(26,24,24,0.12))"/>
+            <text x="10" y="15" font-family="Manrope, sans-serif" font-size="10" font-weight="700" fill="rgb(26,24,24)">Las Mercedes</text>
+          </g>
+
+          <!-- Ávila mountain silhouette (top) -->
+          <path d="M0 80 Q60 20 120 60 Q180 10 240 45 Q300 5 360 50 Q420 20 480 70 L480 0 L0 0 Z"
+                fill="rgb(229,229,229)" opacity="0.6"/>
+          <path d="M0 80 Q60 20 120 60 Q180 10 240 45 Q300 5 360 50 Q420 20 480 70"
+                stroke="rgb(210,210,210)" stroke-width="1" fill="none"/>
+
+          <!-- Legend -->
+          <rect x="16" y="326" width="130" height="40" rx="8" fill="white" opacity="0.9"/>
+          <circle cx="30" cy="342" r="5" fill="rgb(79,131,55)" opacity="0.3"/>
+          <circle cx="30" cy="342" r="3" fill="rgb(79,131,55)"/>
+          <text x="40" y="346" font-family="Manrope, sans-serif" font-size="10" font-weight="700" fill="rgb(94,90,90)">Zona activa</text>
+          <circle cx="30" cy="358" r="3" fill="rgb(210,210,210)"/>
+          <text x="40" y="362" font-family="Manrope, sans-serif" font-size="10" font-weight="500" fill="rgb(153,153,153)">Próximamente</text>
+        </svg>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     DESCARGÁ LA APP
+============================================================ -->
+<div class="download-wrap">
+  <section class="download" id="descargar" aria-labelledby="download-title">
+    <div class="download__inner">
+
+      <!-- Copy -->
+      <div>
+        <h2 class="download__title" id="download-title">
+          Bajate Choppi<br>
+          y pedí <span class="accent">ahora mismo</span>
+        </h2>
+        <p class="download__sub">
+          Disponible para iPhone y Android. Hacé tu primer pedido y recibí un descuento de bienvenida.
+        </p>
+        <div class="app-btns">
+
+          <!-- App Store -->
+          <a href="#" class="app-btn" aria-label="Descargar en el App Store">
+            <div class="app-btn__icon">
+              <svg width="22" height="26" viewBox="0 0 22 26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M17.5 13.7c0-3.4 2.8-5 2.9-5.1-1.6-2.3-4-2.6-4.9-2.6-2.1-.2-4 1.2-5.1 1.2-1 0-2.6-1.2-4.3-1.2-2.2 0-4.3 1.3-5.4 3.3-2.3 4-0.6 10 1.6 13.3 1.1 1.6 2.4 3.3 4.1 3.3 1.6-.1 2.2-1 4.2-1 2 0 2.5 1 4.2 1 1.8 0 2.9-1.6 4-3.2.7-1 1.3-2.2 1.7-3.3-3.9-1.5-3-5.7-0.9-5.7z" fill="white"/>
+                <path d="M14.4 4.3c.9-1.1 1.5-2.6 1.3-4.1-1.3.1-2.8.8-3.7 1.9-.8 1-1.5 2.5-1.3 4 1.4.1 2.8-.7 3.7-1.8z" fill="white"/>
+              </svg>
+            </div>
+            <div>
+              <div class="app-btn__label">Disponible en el</div>
+              <div class="app-btn__store">App Store</div>
+            </div>
+          </a>
+
+          <!-- Google Play -->
+          <a href="#" class="app-btn" aria-label="Disponible en Google Play">
+            <div class="app-btn__icon">
+              <svg width="22" height="24" viewBox="0 0 22 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M1 1.5 L13.5 12 L1 22.5 C0.4 22.1 0 21.4 0 20.5V3.5C0 2.6 0.4 1.9 1 1.5Z" fill="white" opacity="0.9"/>
+                <path d="M17.5 8 L4 1 L13.5 12 L17.5 8Z" fill="white"/>
+                <path d="M17.5 16 L13.5 12 L4 23 L17.5 16Z" fill="white" opacity="0.7"/>
+                <path d="M22 12c0 .8-.4 1.5-1 1.9L17.5 16 13.5 12 17.5 8 21 10.1c.6.4 1 1.1 1 1.9Z" fill="white" opacity="0.85"/>
+              </svg>
+            </div>
+            <div>
+              <div class="app-btn__label">Conseguila en</div>
+              <div class="app-btn__store">Google Play</div>
+            </div>
+          </a>
+
+        </div>
+      </div>
+
+      <!-- App screens -->
+      <div class="screens" aria-hidden="true">
+        <div class="screen screen--md">
+          <div class="screen__inner">
+            <div class="screen__bar"></div>
+            <div class="screen__bar screen__bar--short"></div>
+            <div class="screen__block"></div>
+            <div class="screen__row">
+              <div class="screen__pill active-pill"></div>
+              <div class="screen__pill"></div>
+              <div class="screen__pill"></div>
+            </div>
+          </div>
+        </div>
+        <div class="screen screen--lg">
+          <div class="screen__inner">
+            <div class="screen__bar"></div>
+            <div class="screen__bar screen__bar--short" style="width:70%;"></div>
+            <div class="screen__accent"></div>
+            <div class="screen__block"></div>
+            <div class="screen__block-sm"></div>
+          </div>
+        </div>
+        <div class="screen screen--md">
+          <div class="screen__inner">
+            <div class="screen__bar"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;">
+              <div style="background:rgba(255,255,255,.1);border-radius:8px;"></div>
+              <div style="background:rgba(255,255,255,.1);border-radius:8px;"></div>
+              <div style="background:rgba(255,255,255,.1);border-radius:8px;"></div>
+              <div style="background:rgba(255,255,255,.1);border-radius:8px;"></div>
+            </div>
+            <div class="screen__accent" style="height:20px;opacity:.6;"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+<footer class="footer" role="contentinfo">
+  <div class="container">
+    <div class="footer__inner">
+
+      <!-- Brand -->
+      <div>
+        <a href="/" class="nav__logo" aria-label="Choppi — inicio" style="display:inline-flex;margin-bottom:var(--sp-2);">
+          <div class="nav__logo-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M3 3h1.5l2 9h8l2-6H6" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="9" cy="15.5" r="1" fill="#fff"/>
+              <circle cx="14" cy="15.5" r="1" fill="#fff"/>
+            </svg>
+          </div>
+          <span class="nav__logo-text">Choppi</span>
+        </a>
+        <p class="footer__desc">
+          Tu supermercado a domicilio en Venezuela. Rápido, fresco y sin complicaciones.
+        </p>
+      </div>
+
+      <!-- Producto -->
+      <div>
+        <div class="footer__col-title">Producto</div>
+        <nav class="footer__links" aria-label="Producto">
+          <a href="#como-funciona" class="footer__link">Cómo funciona</a>
+          <a href="#tiendas" class="footer__link">Tiendas</a>
+          <a href="#cobertura" class="footer__link">Cobertura</a>
+          <a href="#descargar" class="footer__link">Descargar app</a>
+        </nav>
+      </div>
+
+      <!-- Empresa -->
+      <div>
+        <div class="footer__col-title">Empresa</div>
+        <nav class="footer__links" aria-label="Empresa">
+          <a href="#" class="footer__link">Nosotros</a>
+          <a href="#" class="footer__link">Trabaja con nosotros</a>
+          <a href="#" class="footer__link">Sé Chopero</a>
+          <a href="#" class="footer__link">Aliá tu tienda</a>
+        </nav>
+      </div>
+
+      <!-- Ayuda -->
+      <div>
+        <div class="footer__col-title">Ayuda</div>
+        <nav class="footer__links" aria-label="Ayuda">
+          <a href="#" class="footer__link">Soporte</a>
+          <a href="#" class="footer__link">Preguntas frecuentes</a>
+          <a href="#" class="footer__link">Privacidad</a>
+          <a href="#" class="footer__link">Términos</a>
+        </nav>
+      </div>
+
+    </div>
+
+    <div class="footer__bottom">
+      <p class="footer__copy">
+        &copy; 2025 Choppi. Hecho con cariño en Venezuela.
+      </p>
+      <div class="footer__social" aria-label="Redes sociales">
+        <button class="footer__social-btn" aria-label="Instagram de Choppi">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="1" y="1" width="14" height="14" rx="4" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="12" cy="4" r="0.75" fill="currentColor"/>
+          </svg>
+        </button>
+        <button class="footer__social-btn" aria-label="Twitter/X de Choppi">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M2 2.5 L8.5 9 M8.5 9 L14 2.5 M8.5 9 L2 13.5 M8.5 9 L14 13.5"
+                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="footer__social-btn" aria-label="WhatsApp de Choppi">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M8 1.5a6.5 6.5 0 016.5 6.5c0 3.59-2.91 6.5-6.5 6.5a6.47 6.47 0 01-3.3-.9L1.5 14.5l.9-3.2A6.47 6.47 0 011.5 8 6.5 6.5 0 018 1.5z"
+                  stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M5.5 7c0-.55.9-1.5 1.3-1.5.15 0 .6 1 .6 1.1 0 .15-.6.6-.6.8 0 .5 1.3 2 1.8 2 .2 0 .65-.6.8-.6.1 0 1.1.45 1.1.6 0 .4-.95 1.3-1.5 1.3C8 10.7 5.5 7.55 5.5 7z"
+                  stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+  </div>
+</footer>
+
+</main>
+
+<!-- ============================================================
+     SCRIPTS
+============================================================ -->
+<script>
+  // Mostrar CTA de nav al hacer scroll
+  (function () {
+    const ctaDesktop = document.getElementById('nav-cta-desktop');
+    const ctaMobile  = document.getElementById('nav-cta');
+    const hero = document.querySelector('.hero');
+
+    function onScroll() {
+      const heroBottom = hero.getBoundingClientRect().bottom;
+      const past = heroBottom < 0;
+      if (ctaDesktop) ctaDesktop.style.display = past ? 'inline-flex' : 'none';
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    // Chips de filtro (showcase) — comportamiento toggle
+    document.querySelectorAll('.filters-row .chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        document.querySelectorAll('.filters-row .chip').forEach(function (c) {
+          c.classList.remove('active');
+        });
+        chip.classList.add('active');
+      });
+    });
+
+    // Botón "+" en tarjetas de producto — rebote
+    document.querySelectorAll('.product-card__add').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        btn.style.transform = 'scale(0.85)';
+        setTimeout(function () {
+          btn.style.transition = 'transform 300ms cubic-bezier(0.34,1.56,0.64,1)';
+          btn.style.transform  = 'scale(1)';
+          setTimeout(function () {
+            btn.style.transition = '';
+          }, 320);
+        }, 80);
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>
