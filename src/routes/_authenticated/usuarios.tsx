@@ -101,7 +101,7 @@ function UsuariosPage() {
       form.reset();
       void queryClient.invalidateQueries({ queryKey: ["usuarios"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(traducirError(e.message)),
   });
 
   const mutRol = useMutation({
