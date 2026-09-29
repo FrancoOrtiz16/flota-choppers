@@ -897,6 +897,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_active_staff: { Args: never; Returns: boolean }
       stage_minutes: { Args: { a: string; b: string }; Returns: number }
       turno_uso: { Args: { _codigo: string }; Returns: number }
     }
