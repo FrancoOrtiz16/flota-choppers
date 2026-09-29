@@ -7,6 +7,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { enRecuperacion, errorEnlace, limpiarRecuperacion } from "@/lib/recuperacion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,7 +34,7 @@ type Formulario = z.infer<typeof esquema>;
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { session } = useAuth();
+  const { session, cargando } = useAuth();
   const [enviando, setEnviando] = useState(false);
   const [recuperando, setRecuperando] = useState(false);
 
@@ -43,8 +44,14 @@ function AuthPage() {
   });
 
   useEffect(() => {
-    if (session) navigate({ to: "/", replace: true });
-  }, [session, navigate]);
+    if (session) navigate({ to: enRecuperacion() ? "/restablecer" : "/", replace: true });
+    // Sin sesión en el login, el enlace de recuperación no sirvió: no dejar la marca pendiente.
+    else if (!cargando) limpiarRecuperacion();
+  }, [session, cargando, navigate]);
+
+  useEffect(() => {
+    if (errorEnlace) toast.error(errorEnlace, { id: "error-enlace" });
+  }, []);
 
   async function onSubmit(valores: Formulario) {
     setEnviando(true);
@@ -59,7 +66,6 @@ function AuthPage() {
       return;
     }
     toast.success("Bienvenido");
-    navigate({ to: "/", replace: true });
   }
 
   async function recuperar() {
@@ -70,7 +76,7 @@ function AuthPage() {
     }
     setRecuperando(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + "/auth",
+      redirectTo: window.location.origin + "/restablecer",
     });
     setRecuperando(false);
     if (error) toast.error("No pudimos enviar el correo: " + error.message);

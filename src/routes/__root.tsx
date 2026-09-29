@@ -1,3 +1,5 @@
+// Debe cargarse primero: captura el token de recuperación antes de que Supabase lo quite de la URL.
+import "@/lib/recuperacion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,

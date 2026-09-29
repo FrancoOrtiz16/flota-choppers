@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { limpiarRecuperacion, marcarRecuperacion } from "@/lib/recuperacion";
 
 export type AppRole = "admin" | "soporte";
 
@@ -37,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [rol, setRol] = useState<AppRole | null>(null);
   const [cargando, setCargando] = useState(true);
+  const navigate = useNavigate();
 
   const cargarDatos = async (userId: string) => {
     const [{ data: perfilData }, { data: rolesData }] = await Promise.all([
@@ -51,6 +54,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((event, nuevaSesion) => {
       setSession(nuevaSesion);
+      // El enlace del correo inicia sesión; hay que llevar al usuario a crear la contraseña nueva.
+      if (event === "PASSWORD_RECOVERY") {
+        marcarRecuperacion();
+        setTimeout(() => navigate({ to: "/restablecer", replace: true }), 0);
+      }
+      if (event === "SIGNED_OUT") limpiarRecuperacion();
       if (!nuevaSesion) {
         setPerfil(null);
         setRol(null);
@@ -75,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => sub.subscription.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const refrescar = async () => {
