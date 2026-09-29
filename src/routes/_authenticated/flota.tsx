@@ -123,8 +123,8 @@ function Flota() {
                         </TableCell>
                       );
                     })}
-                    <TableCell className="text-right metric-value">{Number(c.horas_semana)}</TableCell>
-                    <TableCell className="text-right metric-value">{c.dias_semana}</TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums">{Number(c.horas_semana)}</TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums">{c.dias_semana}</TableCell>
                     <TableCell>
                       {(c.alerta_sin_horario || c.alerta_por_confirmar) && (
                         <span title={[c.alerta_sin_horario && "Activo sin horario", c.alerta_por_confirmar && "Días por confirmar"].filter(Boolean).join(" · ")}><AlertTriangle className="h-4 w-4 text-state-error" /></span>
