@@ -12,11 +12,8 @@ import {
   Settings,
   History,
   Menu,
-  Moon,
-  Sun,
   LogOut,
   Search,
-  Citrus,
   ChevronLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,7 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
-import { useTheme } from "@/lib/theme";
+import { ThemeToggle } from "@/lib/theme";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -85,8 +82,8 @@ function NavLinks({ onNavigate, colapsada }: { onNavigate?: () => void; colapsad
 function Logo({ compacta }: { compacta?: boolean }) {
   return (
     <div className="flex items-center gap-2 px-3 py-4">
-      <span className="flex size-8 items-center justify-center rounded-full bg-primary/15 text-primary-hover" aria-hidden><Citrus className="size-5" /></span>
-      {!compacta && <span className="text-base font-semibold ">Choppi Flota</span>}
+      <img src="/logo.png" alt="Choppi" className="size-8 shrink-0 rounded-lg" />
+      {!compacta && <span className="text-base font-semibold">Choppi Flota</span>}
     </div>
   );
 }
@@ -105,7 +102,6 @@ export function AppLayout({
   const [abierto, setAbierto] = useState(false);
   const [colapsada, setColapsada] = useState(false);
   const { perfil, rol } = useAuth();
-  const { tema, alternar } = useTheme();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [busqueda, setBusqueda] = useState("");
@@ -189,6 +185,8 @@ export function AppLayout({
 
           {acciones}
 
+          <ThemeToggle />
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="gap-2">
@@ -204,10 +202,6 @@ export function AppLayout({
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={alternar}>
-                {tema === "dark" ? <Sun className="mr-2 size-4" /> : <Moon className="mr-2 size-4" />}
-                {tema === "dark" ? "Modo claro" : "Modo oscuro"}
-              </DropdownMenuItem>
               <DropdownMenuItem onClick={cerrarSesion}>
                 <LogOut className="mr-2 size-4" />
                 Cerrar sesión

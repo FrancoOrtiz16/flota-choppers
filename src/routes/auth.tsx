@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/lib/theme";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -77,12 +78,11 @@ function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <ThemeToggle className="absolute right-3 top-3" />
       <Card className="w-full max-w-sm shadow-[var(--shadow-elevated)]">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-xl bg-primary/10 text-2xl">
-            🍊
-          </div>
+          <img src="/logo.png" alt="Choppi" className="mx-auto mb-2 size-14 rounded-xl" />
           <CardTitle className="text-2xl">Choppi Flota</CardTitle>
           <CardDescription>Panel interno de gestión de flota</CardDescription>
         </CardHeader>
