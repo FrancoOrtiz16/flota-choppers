@@ -1,13 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Users, Plus, MessageCircle, ArrowUpDown, AlertTriangle } from "lucide-react";
+import { Users, Plus, MessageCircle, ArrowUpDown, AlertTriangle, Download } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { ChopperForm } from "@/components/flota/ChopperForm";
 import { EstadoBadge, FlotaBadge, TipoBadge, waLink } from "@/components/flota/Badges";
 import { supabase } from "@/integrations/supabase/client";
 import { DIAS, FLOTAS, useTurnos, type Chopper } from "@/lib/flota";
+import { downloadCsv } from "@/lib/operaciones";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -70,7 +71,7 @@ function Flota() {
 
   return (
     <AppLayout titulo="Flota" breadcrumbs={["Inicio", "Flota"]}
-      acciones={<Button onClick={() => setNuevo(true)}><Plus className="mr-1 h-4 w-4" />Nuevo chopper</Button>}>
+      acciones={<div className="flex gap-2"><Button variant="outline" onClick={() => downloadCsv("flota.csv", filas.map(c => ({codigo:c.codigo,nombre:c.nombre,cedula:c.cedula,flota:c.flota,tipo:c.tipo,estado:c.estado,vehiculo:c.vehiculo,horas_semana:c.horas_semana,dias_semana:c.dias_semana,...Object.fromEntries(DIAS.map(d => [d.corto,c[d.campo as keyof Chopper]]))})))}><Download className="mr-1 h-4 w-4" />CSV</Button><Button onClick={() => setNuevo(true)}><Plus className="mr-1 h-4 w-4" />Nuevo chopper</Button></div>}>
       <div className="space-y-4">
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex-wrap h-auto">

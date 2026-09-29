@@ -1,5 +1,20 @@
-- [ ] Fase 3: mapas automáticos de cobertura y turnos.
-- [ ] Fase 4: deudas, bolsos y pagos con permisos.
-- [ ] Fase 5: importación de pedidos, tiempos, estándares y feedback.
-- [ ] Fase 6: resumen, exportaciones y documentación.
-- [ ] Aplicar la guía visual de Choppi a toda la aplicación.
+# Choppi Flota — estado de entrega
+
+- [x] Fase 1: autenticación, roles, usuarios, auditoría y estructura.
+- [x] Fase 2: catálogo de turnos y fichas de choppers por flota.
+- [x] Fase 3: mapas semanales, cobertura por hora, turnos y exportación CSV.
+- [x] Fase 4: bolsos, deudas, cuotas, pagos, anulación y saldos calculados.
+- [x] Fase 5: importación CSV/Excel, tiempos calculados, estándares, feedback individual, historial, WhatsApp y PDF privado.
+- [x] Fase 6: resumen, alertas, exportaciones CSV, controles de acceso y guía visual aplicada.
+
+## Puesta en marcha
+
+1. Acceder con la cuenta de administración y cambiar la contraseña temporal.
+2. Revisar la configuración de metas y máximos por etapa; cargar los estándares propios del equipo.
+3. Crear los usuarios desde Usuarios; solo Administración puede otorgar roles.
+4. Registrar choppers y sus turnos; después asociar bolsos, deudas y pagos.
+5. Descargar la plantilla de pedidos desde Feedback, completar sus columnas e importarla. Asociar los pedidos por ID del sistema o cédula. Revisar filas sin chopper.
+6. Generar feedback por período, revisar el borrador, exportar PDF y enviar por WhatsApp. Marcar la lectura cuando el chopper lo confirme.
+7. Publicar desde Lovable cuando los datos de configuración y permisos estén revisados.
+
+La base de datos arranca sin datos operativos reales. Los cálculos de saldos, cuotas y tiempos residen en la base de datos; las exportaciones CSV reflejan los datos visibles. La URL de WhatsApp abre el servicio externo, pero no confirma automáticamente la entrega del mensaje.
