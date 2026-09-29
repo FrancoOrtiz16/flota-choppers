@@ -26,7 +26,7 @@ function Resumen() {
           <h2 className="text-2xl font-semibold">
             {saludo()}, {perfil?.nombre || "bienvenido"}
           </h2>
-          <p className="text-sm capitalize text-muted-foreground">{fechaLarga()}</p>
+          <p className="text-sm text-muted-foreground first-letter:uppercase">{fechaLarga()}</p>
         </div>
 
         <Card>
