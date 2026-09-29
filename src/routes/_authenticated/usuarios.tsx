@@ -50,6 +50,26 @@ const esquema = z.object({
 });
 type FormUsuario = z.infer<typeof esquema>;
 
+function traducirError(mensaje: string): string {
+  const m = mensaje.toLowerCase();
+  if (m.includes("weak") || m.includes("pwned")) {
+    return "Esa contraseña es muy fácil de adivinar. Usa el botón Generar o escribe una más larga.";
+  }
+  if (m.includes("already been registered") || m.includes("already registered")) {
+    return "Ya existe un usuario con ese correo.";
+  }
+  if (m.includes("invalid email")) return "El correo no es válido.";
+  return mensaje;
+}
+
+function generarClave(): string {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  return Array.from(
+    { length: 12 },
+    () => abc[Math.floor(Math.random() * abc.length)],
+  ).join("");
+}
+
 type Fila = {
   id: string;
   nombre: string;
