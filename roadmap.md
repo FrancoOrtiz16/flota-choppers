@@ -1,0 +1,5 @@
+- [ ] Fase 3: mapas automáticos de cobertura y turnos.
+- [ ] Fase 4: deudas, bolsos y pagos con permisos.
+- [ ] Fase 5: importación de pedidos, tiempos, estándares y feedback.
+- [ ] Fase 6: resumen, exportaciones y documentación.
+- [ ] Aplicar la guía visual de Choppi a toda la aplicación.

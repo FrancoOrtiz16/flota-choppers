@@ -1,0 +1,16 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+export type Debt = Database["public"]["Views"]["debts_resumen"]["Row"];
+export type Order = Database["public"]["Views"]["orders_tiempos"]["Row"];
+export const useChoppers = () => useQuery({ queryKey: ["choppers", "all"], queryFn: async () => { const {data,error}=await supabase.from("choppers_resumen").select("*").order("nombre"); if(error) throw error; return data; } });
+export const useDebts = () => useQuery({ queryKey: ["debts"], queryFn: async () => { const {data,error}=await supabase.from("debts_resumen").select("*").order("created_at",{ascending:false}); if(error) throw error; return data; } });
+export const usePayments = () => useQuery({ queryKey: ["payments"], queryFn: async () => { const {data,error}=await supabase.from("payments").select("*").order("fecha",{ascending:false}); if(error) throw error; return data; } });
+export const useOrders = () => useQuery({ queryKey: ["orders"], queryFn: async () => { const {data,error}=await supabase.from("orders_tiempos").select("*").order("creado_at",{ascending:false}).limit(1000); if(error) throw error; return data; } });
+export const STAGES = [
+ {key:"espera_asignacion",name:"Espera de asignación"},{key:"llegada_comercio",name:"Llegada al comercio"},{key:"seleccion_productos",name:"Selección de productos"},{key:"caja_pago",name:"Caja / pago"},{key:"entrega_cliente",name:"Entrega al cliente"}
+] as const;
+export const average = (values:(number|null|undefined)[]) => { const valid=values.filter((v):v is number=>v!=null&&Number.isFinite(v)); return valid.length ? valid.reduce((a,b)=>a+b,0)/valid.length : null; };
+export function downloadCsv(filename:string, rows:Record<string,unknown>[]) { if(!rows.length) return; const keys=Object.keys(rows[0]); const esc=(v:unknown)=>`"${String(v??"").replaceAll('"','""')}"`; const text='\uFEFF'+[keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\r\n'); const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+export const isoToday=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Caracas"});

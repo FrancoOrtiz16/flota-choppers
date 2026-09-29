@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Mantener las operaciones de deuda, pagos y pedidos bajo RLS y cálculos en vistas SQL; evita que la interfaz altere saldos calculados.
+- Usar el lenguaje visual de Choppi mediante tokens globales y componentes compartidos; asegura consistencia entre módulos.
