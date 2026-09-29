@@ -268,7 +268,16 @@ function UsuariosPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="password-nuevo">Contraseña temporal</Label>
-              <Input id="password-nuevo" type="text" {...form.register("password")} />
+              <div className="flex gap-2">
+                <Input id="password-nuevo" type="text" {...form.register("password")} />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => form.setValue("password", generarClave(), { shouldValidate: true })}
+                >
+                  Generar
+                </Button>
+              </div>
               {form.formState.errors.password && (
                 <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
               )}
