@@ -24,8 +24,10 @@ export type FilaCandidato = {
 };
 export type LecturaHoja = { filas: FilaCandidato[]; columnas: Record<string, string>; sinNombre: number };
 
-export const MAX_FILAS = 5000;
-export const MAX_BYTES = 10 * 1024 * 1024;
+// Topes de seguridad muy por encima de una hoja real: antes eran 5000 filas y se perdían las más recientes (van al final).
+export const MAX_FILAS = 50_000;
+export const MAX_BYTES = 40 * 1024 * 1024;
+export const TEXTO_MAX_BYTES = "40 MB";
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -190,7 +192,8 @@ function leerCeldas(hoja: XLSX.WorkSheet): Celda[][] {
   if (!hoja["!ref"]) return [];
   const rango = XLSX.utils.decode_range(hoja["!ref"]);
   const filas: Celda[][] = [];
-  for (let r = rango.s.r; r <= Math.min(rango.e.r, rango.s.r + MAX_FILAS); r++) {
+  if (rango.e.r - rango.s.r > MAX_FILAS) throw new Error(`La hoja tiene más de ${MAX_FILAS} filas; divídela o archiva las antiguas.`);
+  for (let r = rango.s.r; r <= rango.e.r; r++) {
     const fila: Celda[] = [];
     for (let c = rango.s.c; c <= rango.e.c; c++) {
       const cel = hoja[XLSX.utils.encode_cell({ r, c })] as XLSX.CellObject | undefined;
@@ -213,7 +216,7 @@ function leerCeldas(hoja: XLSX.WorkSheet): Celda[][] {
 }
 
 export function interpretarHoja(bytes: Uint8Array): LecturaHoja {
-  if (bytes.byteLength > MAX_BYTES) throw new Error("La hoja supera los 10 MB.");
+  if (bytes.byteLength > MAX_BYTES) throw new Error(`La hoja supera los ${TEXTO_MAX_BYTES}.`);
   const libro = libroDesdeBytes(bytes);
   const hoja = libro.Sheets[libro.SheetNames[0] ?? ""];
   if (!hoja) throw new Error("La hoja está vacía.");

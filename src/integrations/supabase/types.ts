@@ -66,6 +66,7 @@ export type Database = {
           fecha_entrevista: string | null
           fecha_registro: string
           fila_excel: number | null
+          hash_excel: string | null
           id: string
           nombre: string
           notas: string
@@ -91,6 +92,7 @@ export type Database = {
           fecha_entrevista?: string | null
           fecha_registro?: string
           fila_excel?: number | null
+          hash_excel?: string | null
           id?: string
           nombre: string
           notas?: string
@@ -116,6 +118,7 @@ export type Database = {
           fecha_entrevista?: string | null
           fecha_registro?: string
           fila_excel?: number | null
+          hash_excel?: string | null
           id?: string
           nombre?: string
           notas?: string
@@ -906,6 +909,7 @@ export type Database = {
           activa: boolean
           filas_leidas: number
           id: number
+          ultima_fecha_hoja: string | null
           ultima_sincronizacion: string | null
           ultimo_mensaje: string
           ultimo_ok: boolean | null
@@ -916,6 +920,7 @@ export type Database = {
           activa?: boolean
           filas_leidas?: number
           id?: number
+          ultima_fecha_hoja?: string | null
           ultima_sincronizacion?: string | null
           ultimo_mensaje?: string
           ultimo_ok?: boolean | null
@@ -926,6 +931,7 @@ export type Database = {
           activa?: boolean
           filas_leidas?: number
           id?: number
+          ultima_fecha_hoja?: string | null
           ultima_sincronizacion?: string | null
           ultimo_mensaje?: string
           ultimo_ok?: boolean | null
@@ -1578,7 +1584,10 @@ export type Database = {
         Args: { _mensaje: string }
         Returns: undefined
       }
-      sincronizar_candidatos: { Args: { _filas: Json }; Returns: Json }
+      sincronizar_candidatos: {
+        Args: { _claves?: string[]; _filas: Json; _ultima_fecha?: string }
+        Returns: Json
+      }
       stage_minutes: { Args: { a: string; b: string }; Returns: number }
       turno_uso: { Args: { _codigo: string }; Returns: number }
     }

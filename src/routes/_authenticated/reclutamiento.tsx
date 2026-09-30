@@ -13,6 +13,7 @@ import { formatFecha, formatFechaHora, inputLocalAIso, isoAInputLocal } from "@/
 import { downloadCsv } from "@/lib/operaciones";
 import { CAMPO_TEXTO, enlaceDescarga, interpretarHoja } from "@/lib/reclutamiento-excel";
 import { sincronizarCandidatos } from "@/lib/reclutamiento.functions";
+import { enviarFilas } from "@/lib/reclutamiento-sync";
 import {
   ETAPAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, etapaAyuda, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, etapaClase, etapaTitulo, traducirErrorReclutamiento, useCandidatos, useCandidatosPorZona, useFuenteReclutamiento,
   type Candidato, type Etapa,
@@ -144,9 +145,7 @@ function Reclutamiento() {
     mutationFn: async (archivo: File) => {
       const lectura = interpretarHoja(new Uint8Array(await archivo.arrayBuffer()));
       if (!lectura.filas.length) throw new Error("El archivo no tiene filas con nombre de candidato.");
-      const { data, error } = await supabase.rpc("sincronizar_candidatos", { _filas: lectura.filas as never });
-      if (error) throw new Error(traducirErrorReclutamiento(error.message));
-      const r = data as { nuevos: number; actualizados: number };
+      const r = await enviarFilas(supabase, lectura.filas).catch((e: Error) => { throw new Error(traducirErrorReclutamiento(e.message)); });
       return { ...r, columnas: Object.entries(lectura.columnas).map(([campo, col]) => `${CAMPO_TEXTO[campo] ?? campo}: «${col}»`).join(" · ") };
     },
     onSuccess: (r) => { toast.success(`Archivo cargado: ${r.nuevos} nuevos, ${r.actualizados} actualizados`, { description: r.columnas }); refrescar(); },
@@ -484,6 +483,7 @@ function EstadoFuente({ fuente }: { fuente: ReturnType<typeof useFuenteReclutami
       <div className="min-w-0 flex-1">
         <p className="font-medium">{!fuente.activa ? "Sincronización automática en pausa" : error ? "No se pudo leer la hoja" : "Conectada a la hoja de Excel"}</p>
         <p className="text-muted-foreground">{fuente.ultima_sincronizacion ? `Última revisión ${formatFechaHora(fuente.ultima_sincronizacion)} · ` : ""}{fuente.ultimo_mensaje || "Todavía no se ha sincronizado."}</p>
+        {fuente.ultima_fecha_hoja && <p className="text-muted-foreground">Registro más reciente en la hoja: <b className="text-foreground">{formatFechaHora(fuente.ultima_fecha_hoja)}</b></p>}
       </div>
     </Card>
   );

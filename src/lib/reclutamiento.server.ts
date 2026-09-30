@@ -2,7 +2,8 @@
 // Solo servidor: la usan el botón «Sincronizar» (cliente con la sesión del usuario, bajo RLS) y el cron (service_role).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { MAX_BYTES, enlaceDescarga, interpretarHoja } from "@/lib/reclutamiento-excel";
+import { MAX_BYTES, TEXTO_MAX_BYTES, enlaceDescarga, interpretarHoja } from "@/lib/reclutamiento-excel";
+import { enviarFilas } from "@/lib/reclutamiento-sync";
 
 export type ResultadoSincronizacion =
   | { estado: "ok"; filas: number; nuevos: number; actualizados: number; retirados: number; sinNombre: number }
@@ -19,9 +20,9 @@ async function descargar(url: string): Promise<Uint8Array> {
   }
   if (!res.ok) throw new Error(`La hoja respondió con error ${res.status}.`);
   const largo = Number(res.headers.get("content-length") ?? 0);
-  if (largo > MAX_BYTES) throw new Error("La hoja supera los 10 MB.");
+  if (largo > MAX_BYTES) throw new Error(`La hoja supera los ${TEXTO_MAX_BYTES}.`);
   const bytes = new Uint8Array(await res.arrayBuffer());
-  if (bytes.byteLength > MAX_BYTES) throw new Error("La hoja supera los 10 MB.");
+  if (bytes.byteLength > MAX_BYTES) throw new Error(`La hoja supera los ${TEXTO_MAX_BYTES}.`);
   return bytes;
 }
 
@@ -41,10 +42,8 @@ export async function sincronizarDesdeFuente(
   try {
     const lectura = interpretarHoja(await descargar(fuente.url));
     if (!lectura.filas.length) throw new Error("La hoja no tiene filas con nombre de candidato.");
-    const { data, error: rpcError } = await db.rpc("sincronizar_candidatos", { _filas: lectura.filas as never });
-    if (rpcError) throw new Error(rpcError.message);
-    const r = data as { filas: number; nuevos: number; actualizados: number; retirados: number };
-    return { estado: "ok", ...r, sinNombre: lectura.sinNombre };
+    const r = await enviarFilas(db, lectura.filas);
+    return { estado: "ok", filas: r.filas, nuevos: r.nuevos, actualizados: r.actualizados, retirados: r.retirados, sinNombre: lectura.sinNombre };
   } catch (e) {
     const mensaje = e instanceof Error ? (e.name === "TimeoutError" ? "La hoja tardó demasiado en responder." : e.message) : "Error desconocido";
     await db.rpc("registrar_error_sincronizacion", { _mensaje: mensaje });
