@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, ArrowDownUp, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge, waLink } from "@/components/flota/Badges";
@@ -14,9 +14,10 @@ import { downloadCsv } from "@/lib/operaciones";
 import { CAMPO_TEXTO, enlaceDescarga, interpretarHoja } from "@/lib/reclutamiento-excel";
 import { sincronizarCandidatos } from "@/lib/reclutamiento.functions";
 import {
-  ETAPAS, REFRESCO_MS, ZONAS, documentosFaltantes, etapaAyuda, flotaSugerida, zonaCandidato, etapaClase, etapaTitulo, traducirErrorReclutamiento, useCandidatos, useCandidatosPorZona, useFuenteReclutamiento,
+  ETAPAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, etapaAyuda, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, etapaClase, etapaTitulo, traducirErrorReclutamiento, useCandidatos, useCandidatosPorZona, useFuenteReclutamiento,
   type Candidato, type Etapa,
 } from "@/lib/reclutamiento";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -28,6 +29,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export const Route = createFileRoute("/_authenticated/reclutamiento")({
   head: () => ({
@@ -47,6 +49,23 @@ const ZONA_HOJA = "hoja";
 type FormGestion = { id: string; etapa: Etapa; zona_asignada: string; zona_hoja: string; fecha_entrevista: string; fecha_capacitacion: string; notas: string };
 const zonaDe = (c: Candidato) => zonaCandidato(c) || SIN_ZONA;
 
+// Atajos del filtro de fechas; «personalizado» usa los campos Desde / Hasta.
+const PERIODOS = [
+  { valor: "todo", texto: "Todas las fechas" },
+  { valor: "7", texto: "Últimos 7 días" },
+  { valor: "30", texto: "Últimos 30 días" },
+  { valor: "mes", texto: "Este mes" },
+  { valor: "90", texto: "Últimos 3 meses" },
+  { valor: "personalizado", texto: "Rango personalizado" },
+] as const;
+function rangoPeriodo(periodo: string): { desde: string; hasta: string } {
+  const hoy = diaCaracas(new Date().toISOString());
+  if (periodo === "mes") return { desde: `${hoy.slice(0, 7)}-01`, hasta: hoy };
+  const dias = Number(periodo);
+  if (!dias) return { desde: "", hasta: "" };
+  return { desde: diaCaracas(new Date(Date.now() - (dias - 1) * 86_400_000).toISOString()), hasta: hoy };
+}
+
 function Reclutamiento() {
   const qc = useQueryClient();
   const { esAdmin } = useAuth();
@@ -58,6 +77,10 @@ function Reclutamiento() {
   const [filtroEtapa, setFiltroEtapa] = useState<string>(TODAS);
   const [filtroZona, setFiltroZona] = useState(TODAS);
   const [verFuera, setVerFuera] = useState(false);
+  const [periodo, setPeriodo] = useState("todo");
+  const [rango, setRango] = useState({ desde: "", hasta: "" });
+  const [masRecientes, setMasRecientes] = useState(true);
+  const [mesesAbiertos, setMesesAbiertos] = useState<string[] | null>(null);
   const [ver, setVer] = useState<Candidato | null>(null);
   const [gestion, setGestion] = useState<FormGestion | null>(null);
   const [url, setUrl] = useState<string | null>(null);
@@ -131,15 +154,34 @@ function Reclutamiento() {
   });
 
   const listaZonas = useMemo(() => [...new Set((candidatos ?? []).map(zonaDe))].sort((a, b) => a.localeCompare(b, "es")), [candidatos]);
-  const filtrados = useMemo(() => {
+  // Todos los filtros menos la etapa: las tarjetas cuentan cada etapa dentro del período y la búsqueda elegidos.
+  const enPeriodo = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    return (candidatos ?? []).filter((c) =>
-      (verFuera || c.en_excel)
-      && (filtroEtapa === TODAS || c.etapa === filtroEtapa)
-      && (filtroZona === TODAS || zonaDe(c) === filtroZona)
-      && (!q || [c.nombre, c.cedula, c.telefono, c.correo, zonaDe(c), c.direccion].some((v) => v.toLowerCase().includes(q))));
-  }, [candidatos, busqueda, filtroEtapa, filtroZona, verFuera]);
-  const cuenta = (etapa: Etapa) => (candidatos ?? []).filter((c) => c.etapa === etapa && (verFuera || c.en_excel)).length;
+    const { desde, hasta } = periodo === "personalizado" ? rango : rangoPeriodo(periodo);
+    return (candidatos ?? []).filter((c) => {
+      const dia = diaCaracas(c.fecha_registro);
+      return (verFuera || c.en_excel)
+        && (!desde || dia >= desde) && (!hasta || dia <= hasta)
+        && (filtroZona === TODAS || zonaDe(c) === filtroZona)
+        && (!q || [c.nombre, c.cedula, c.telefono, c.correo, zonaDe(c), c.direccion].some((v) => v.toLowerCase().includes(q)));
+    });
+  }, [candidatos, busqueda, filtroZona, verFuera, periodo, rango]);
+  const filtrados = useMemo(() => {
+    const lista = enPeriodo.filter((c) => filtroEtapa === TODAS || c.etapa === filtroEtapa);
+    const signo = masRecientes ? -1 : 1;
+    return lista.sort((a, b) => signo * (new Date(a.fecha_registro).getTime() - new Date(b.fecha_registro).getTime()));
+  }, [enPeriodo, filtroEtapa, masRecientes]);
+  const porMes = useMemo(() => {
+    const grupos = new Map<string, Candidato[]>();
+    for (const c of filtrados) {
+      const mes = mesCaracas(c.fecha_registro);
+      grupos.set(mes, [...(grupos.get(mes) ?? []), c]);
+    }
+    return [...grupos];
+  }, [filtrados]);
+  // Al entrar, solo el mes más reciente queda abierto; después se respeta lo que abra o cierre el usuario.
+  const abiertos = mesesAbiertos ?? porMes.slice(0, 1).map(([mes]) => mes);
+  const cuenta = (etapa: Etapa) => enPeriodo.filter((c) => c.etapa === etapa).length;
   const fuera = (candidatos ?? []).filter((c) => !c.en_excel).length;
 
   const abrirGestion = (c: Candidato) => setGestion({
@@ -186,6 +228,21 @@ function Reclutamiento() {
               <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value={TODAS}>Todas las etapas</SelectItem>{ETAPAS.map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
             </Select>
+            <Select value={periodo} onValueChange={(v) => { setPeriodo(v); setMesesAbiertos(null); if (v === "personalizado" && !rango.desde) setRango(rangoPeriodo("30")); }}>
+              <SelectTrigger className="w-48" aria-label="Período de registro"><SelectValue /></SelectTrigger>
+              <SelectContent>{PERIODOS.map((p) => <SelectItem key={p.valor} value={p.valor}>{p.texto}</SelectItem>)}</SelectContent>
+            </Select>
+            {periodo === "personalizado" && (
+              <div className="flex items-center gap-2 text-sm">
+                <Label htmlFor="rango-desde" className="text-muted-foreground">Desde</Label>
+                <Input id="rango-desde" type="date" className="w-40" value={rango.desde} max={rango.hasta || undefined} onChange={(e) => { setRango({ ...rango, desde: e.target.value }); setMesesAbiertos(null); }} />
+                <Label htmlFor="rango-hasta" className="text-muted-foreground">Hasta</Label>
+                <Input id="rango-hasta" type="date" className="w-40" value={rango.hasta} min={rango.desde || undefined} onChange={(e) => { setRango({ ...rango, hasta: e.target.value }); setMesesAbiertos(null); }} />
+              </div>
+            )}
+            <Button variant="ghost" size="sm" onClick={() => { setMasRecientes(!masRecientes); setMesesAbiertos(null); }} title="Cambiar el orden por fecha de registro">
+              <ArrowDownUp className="mr-1 h-4 w-4" />{masRecientes ? "Más recientes primero" : "Más antiguas primero"}
+            </Button>
             {fuera > 0 && (
               <label className="flex items-center gap-2 text-sm"><Switch checked={verFuera} onCheckedChange={setVerFuera} />Mostrar {fuera} que ya no están en el Excel</label>
             )}
@@ -197,23 +254,35 @@ function Reclutamiento() {
                 <EstadoVacio icono={UserPlus} titulo="Sin candidatos todavía"
                   descripcion={fuente?.url ? "Cuando alguien se registre en la hoja aparecerá aquí automáticamente." : "Conecta la hoja de Excel o Google Sheets donde se registran los nuevos choppers."} />
               ) : (
-                <Table>
-                  <TableHeader><TableRow><TableHead>Candidato</TableHead><TableHead>Zona</TableHead><TableHead>Contacto</TableHead><TableHead>Documentos</TableHead><TableHead>Registro</TableHead><TableHead>Etapa</TableHead><TableHead>Próxima cita</TableHead></TableRow></TableHeader>
-                  <TableBody>
-                    {!filtrados.length && <TableRow><TableCell colSpan={7} className="p-6 text-center text-sm text-muted-foreground">Ningún candidato coincide con los filtros.</TableCell></TableRow>}
-                    {filtrados.map((c) => (
-                      <TableRow key={c.id} className={`cursor-pointer ${c.en_excel ? "" : "opacity-60"}`} onClick={() => setVer(c)}>
-                        <TableCell><p className="font-medium">{c.nombre}</p><p className="text-xs text-muted-foreground">{c.cedula ? `C.I. ${c.cedula}` : "Sin cédula"}{c.vehiculo ? ` · ${c.vehiculo}` : ""}</p></TableCell>
-                        <TableCell><span className={`inline-flex items-center gap-1 text-sm ${zonaCandidato(c) ? "" : "text-state-inactivo"}`}><MapPin className="h-3.5 w-3.5 text-muted-foreground" />{zonaDe(c)}</span>{c.direccion && <p className="max-w-56 truncate text-xs text-muted-foreground" title={c.direccion}>{c.direccion}</p>}</TableCell>
-                        <TableCell className="text-sm">{c.telefono || "—"}{c.correo && <p className="text-xs text-muted-foreground">{c.correo}</p>}</TableCell>
-                        <TableCell><DocumentosEstado docs={c.documentos} /></TableCell>
-                        <TableCell className="whitespace-nowrap text-sm">{formatFecha(c.fecha_registro)}</TableCell>
-                        <TableCell><EtiquetaBadge valor={c.etapa} clases={etapaClase} />{!c.en_excel && <p className="mt-1 text-xs text-muted-foreground">Fuera del Excel</p>}</TableCell>
-                        <TableCell className="whitespace-nowrap text-sm">{proximaCita(c)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <>
+                  <p className="border-b px-4 py-3 text-sm text-muted-foreground">
+                    {filtrados.length === 1 ? "1 postulación" : `${filtrados.length} postulaciones`}{porMes.length > 1 ? ` en ${porMes.length} meses` : ""}
+                    {porMes.length > 1 && <>
+                      {" · "}<button type="button" className="text-primary hover:underline" onClick={() => setMesesAbiertos(porMes.map(([m]) => m))}>Abrir todos</button>
+                      {" · "}<button type="button" className="text-primary hover:underline" onClick={() => setMesesAbiertos([])}>Cerrar todos</button>
+                    </>}
+                  </p>
+                  {!filtrados.length ? <p className="p-6 text-center text-sm text-muted-foreground">Ningún candidato coincide con los filtros.</p> : (
+                    <Accordion type="multiple" value={abiertos} onValueChange={setMesesAbiertos}>
+                      {porMes.map(([mes, lista]) => (
+                        <AccordionItem key={mes} value={mes} className="last:border-b-0">
+                          <AccordionTrigger className="px-4 hover:no-underline">
+                            <span className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-1 pr-3">
+                              <span className="font-semibold">{nombreMes(mes)}</span>
+                              <span className="text-muted-foreground">{lista.length === 1 ? "1 postulación" : `${lista.length} postulaciones`}</span>
+                              <span className="flex flex-wrap gap-1">
+                                {ETAPAS.map((e) => { const n = lista.filter((c) => c.etapa === e).length; return n ? <Badge key={e} variant="outline" className={etapaClase[e]}>{e} {n}</Badge> : null; })}
+                              </span>
+                            </span>
+                          </AccordionTrigger>
+                          <AccordionContent className="pb-0">
+                            <TablaCandidatos lista={lista} onVer={setVer} />
+                          </AccordionContent>
+                        </AccordionItem>
+                      ))}
+                    </Accordion>
+                  )}
+                </>
               )}
           </Card>
         </TabsContent>
@@ -364,6 +433,27 @@ function Reclutamiento() {
         </DialogContent>
       </Dialog>
     </AppLayout>
+  );
+}
+
+function TablaCandidatos({ lista, onVer }: { lista: Candidato[]; onVer: (c: Candidato) => void }) {
+  return (
+    <Table>
+      <TableHeader><TableRow><TableHead>Candidato</TableHead><TableHead>Zona</TableHead><TableHead>Contacto</TableHead><TableHead>Documentos</TableHead><TableHead>Registro</TableHead><TableHead>Etapa</TableHead><TableHead>Próxima cita</TableHead></TableRow></TableHeader>
+      <TableBody>
+        {lista.map((c) => (
+          <TableRow key={c.id} className={`cursor-pointer ${c.en_excel ? "" : "opacity-60"}`} onClick={() => onVer(c)}>
+            <TableCell><p className="font-medium">{c.nombre}</p><p className="text-xs text-muted-foreground">{c.cedula ? `C.I. ${c.cedula}` : "Sin cédula"}{c.vehiculo ? ` · ${c.vehiculo}` : ""}</p></TableCell>
+            <TableCell><span className={`inline-flex items-center gap-1 text-sm ${zonaCandidato(c) ? "" : "text-state-inactivo"}`}><MapPin className="h-3.5 w-3.5 text-muted-foreground" />{zonaDe(c)}</span>{c.direccion && <p className="max-w-56 truncate text-xs text-muted-foreground" title={c.direccion}>{c.direccion}</p>}</TableCell>
+            <TableCell className="text-sm">{c.telefono || "—"}{c.correo && <p className="text-xs text-muted-foreground">{c.correo}</p>}</TableCell>
+            <TableCell><DocumentosEstado docs={c.documentos} /></TableCell>
+            <TableCell className="whitespace-nowrap text-sm">{formatFechaHora(c.fecha_registro)}</TableCell>
+            <TableCell><EtiquetaBadge valor={c.etapa} clases={etapaClase} />{!c.en_excel && <p className="mt-1 text-xs text-muted-foreground">Fuera del Excel</p>}</TableCell>
+            <TableCell className="whitespace-nowrap text-sm">{proximaCita(c)}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 

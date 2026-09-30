@@ -45,17 +45,34 @@ export function flotaSugerida(c: Candidato) {
   return letra && sufijo ? (FLOTAS.find((f) => f.codigo === `${letra}${sufijo}`) ?? null) : null;
 }
 
+// Día y mes de registro en hora de Caracas, para filtrar por fecha y agrupar por mes.
+export const diaCaracas = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Caracas" });
+export const mesCaracas = (iso: string) => diaCaracas(iso).slice(0, 7);
+export function nombreMes(clave: string) {
+  const [a, m] = clave.split("-").map(Number);
+  const texto = new Intl.DateTimeFormat("es-VE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(a ?? 2000, (m ?? 1) - 1, 15)));
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 // La hoja se revisa sola cada minuto mientras la pantalla está abierta.
 export const REFRESCO_MS = 60_000;
+
+const PAGINA = 1000;
 
 export function useCandidatos() {
   return useQuery({
     queryKey: ["reclutamiento", "candidatos"],
     refetchInterval: REFRESCO_MS,
     queryFn: async () => {
-      const { data, error } = await supabase.from("candidatos").select("*").order("fecha_registro", { ascending: false }).limit(5000);
-      if (error) throw error;
-      return data as Candidato[];
+      // Supabase entrega como máximo 1000 filas por consulta: se piden por páginas hasta traerlas todas.
+      const todas: Candidato[] = [];
+      for (let desde = 0; ; desde += PAGINA) {
+        const { data, error } = await supabase.from("candidatos").select("*")
+          .order("fecha_registro", { ascending: false }).order("id").range(desde, desde + PAGINA - 1);
+        if (error) throw error;
+        todas.push(...(data as Candidato[]));
+        if (data.length < PAGINA) return todas;
+      }
     },
   });
 }

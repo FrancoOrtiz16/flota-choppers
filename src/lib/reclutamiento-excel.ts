@@ -121,12 +121,29 @@ function normalizarTelefono(v: string): string {
 }
 
 // Fechas escritas como texto: 30/09/2026 14:05[:10] (día primero, como en Venezuela) o ISO. Hora de Caracas.
-function fechaDeTexto(v: string): string | null {
+const FECHA_TEXTO_RE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?\s*m\.?)?)?$/i;
+type OrdenFecha = "dia-mes" | "mes-dia";
+
+// Una hoja de Google en formato de EE. UU. exporta 9/30/2026 (mes primero). Se decide mirando toda la columna:
+// si algún valor tiene el segundo número mayor que 12, la columna es mes/día; si no, día/mes (Venezuela).
+function ordenFechas(textos: string[]): OrdenFecha {
+  let mesDia = false;
+  for (const t of textos) {
+    const m = FECHA_TEXTO_RE.exec(t.trim());
+    if (!m) continue;
+    if (Number(m[1]) > 12) return "dia-mes";
+    if (Number(m[2]) > 12) mesDia = true;
+  }
+  return mesDia ? "mes-dia" : "dia-mes";
+}
+
+function fechaDeTexto(v: string, orden: OrdenFecha = "dia-mes"): string | null {
   const t = v.trim();
   if (!t) return null;
-  const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?\s*m\.?)?)?$/i.exec(t);
+  const m = FECHA_TEXTO_RE.exec(t);
   if (m) {
-    const [, d = "", mes = "", anio = "", h = "0", mi = "0", s = "0"] = m;
+    const [, p1 = "", p2 = "", anio = "", h = "0", mi = "0", s = "0"] = m;
+    const [d, mes] = orden === "mes-dia" ? [p2, p1] : [p1, p2];
     const a = anio.length === 2 ? "20" + anio : anio;
     const ampm = m[7]?.toLowerCase().replace(/[^ap]/g, "");
     let hora = Number(h);
@@ -226,6 +243,8 @@ export function interpretarHoja(bytes: Uint8Array): LecturaHoja {
   const celdaDe = (celdas: Celda[], campo: string) => (asignadas.get(campo) ?? []).map((c) => celdas[c]).find((x) => x?.texto.trim());
   const valor = (celdas: Celda[], campo: string) => celdaDe(celdas, campo)?.texto.trim() ?? "";
 
+  const orden = ordenFechas(cuerpo.flatMap(({ celdas: cs }) => (asignadas.get("fecha_registro") ?? []).map((c) => cs[c]?.texto ?? "")));
+
   let sinNombre = 0;
   const filas: FilaCandidato[] = [];
   for (const { fila, celdas: cs } of cuerpo) {
@@ -240,7 +259,7 @@ export function interpretarHoja(bytes: Uint8Array): LecturaHoja {
     const correo = valor(cs, "correo").toLowerCase();
     const telefono = normalizarTelefono(valor(cs, "telefono"));
     const celFecha = celdaDe(cs, "fecha_registro");
-    const fecha = celFecha ? (celFecha.fecha ?? fechaDeTexto(celFecha.texto)) : null;
+    const fecha = celFecha ? (celFecha.fecha ?? fechaDeTexto(celFecha.texto, orden)) : null;
     const direccion = valor(cs, "direccion").replace(/\s+/g, " ");
 
     const documentos: Documento[] = [];
