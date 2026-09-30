@@ -1,0 +1,1 @@
+alter view public.uniformes_stock set (security_invoker = on);
