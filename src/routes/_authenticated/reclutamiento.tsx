@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { AlertTriangle, Archive, ArrowDownUp, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
-import { EtiquetaBadge, waLink } from "@/components/flota/Badges";
+import { EtiquetaBadge } from "@/components/flota/Badges";
+import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatFecha, formatFechaHora, inputLocalAIso, isoAInputLocal } from "@/lib/format";
@@ -72,6 +73,7 @@ function Reclutamiento() {
   const { data: fuente } = useFuenteReclutamiento();
   const { data: zonas } = useCandidatosPorZona();
   const sincronizarFn = useServerFn(sincronizarCandidatos);
+  const enviarWhatsApp = useEnviarWhatsApp();
   const [busqueda, setBusqueda] = useState("");
   const [filtroEtapa, setFiltroEtapa] = useState<string>(TODAS);
   const [filtroZona, setFiltroZona] = useState(TODAS);
@@ -394,7 +396,7 @@ function Reclutamiento() {
             <RespuestasHoja id={ver.id} fila={ver.fila_excel} />
             <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>
             <DialogFooter className="gap-2">
-              {ver.telefono && <Button variant="outline" asChild><a href={waLink(ver.telefono)} target="_blank" rel="noopener noreferrer"><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</a></Button>}
+              {ver.telefono && <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: ver.telefono, destinatario: ver.nombre, plantilla: "contacto_candidato", variables: { nombre: ver.nombre, zona: zonaDe(ver), etapa: ver.etapa } })}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>}
               <Button onClick={() => abrirGestion(ver)}>Gestionar etapa</Button>
             </DialogFooter>
           </>}

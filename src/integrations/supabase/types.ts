@@ -1224,6 +1224,48 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_ajustes: {
+        Row: {
+          empresa: string
+          firma: string
+          id: number
+          updated_at: string
+        }
+        Insert: {
+          empresa?: string
+          firma?: string
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          empresa?: string
+          firma?: string
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      whatsapp_plantillas: {
+        Row: {
+          clave: string
+          id: string
+          texto: string
+          updated_at: string
+        }
+        Insert: {
+          clave: string
+          id?: string
+          texto: string
+          updated_at?: string
+        }
+        Update: {
+          clave?: string
+          id?: string
+          texto?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       candidatos_por_zona: {

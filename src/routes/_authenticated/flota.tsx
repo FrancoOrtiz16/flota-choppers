@@ -5,7 +5,8 @@ import { Users, Plus, MessageCircle, ArrowUpDown, AlertTriangle, Download } from
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { ChopperForm } from "@/components/flota/ChopperForm";
-import { EstadoBadge, FlotaBadge, TipoBadge, waLink } from "@/components/flota/Badges";
+import { EstadoBadge, FlotaBadge, TipoBadge } from "@/components/flota/Badges";
+import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { supabase } from "@/integrations/supabase/client";
 import { DIAS, FLOTAS, useTurnos, type Chopper } from "@/lib/flota";
 import { downloadCsv } from "@/lib/operaciones";
@@ -34,6 +35,7 @@ type Orden = "codigo" | "nombre" | "horas_semana" | "dias_semana" | "estado";
 
 function Flota() {
   const { q } = Route.useSearch();
+  const enviarWhatsApp = useEnviarWhatsApp();
   const navigate = useNavigate();
   const [tab, setTab] = useState("todas");
   const [busca, setBusca] = useState(q ?? "");
@@ -132,7 +134,7 @@ function Flota() {
                       )}
                     </TableCell>
                     <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Button asChild size="icon" variant="ghost" aria-label="WhatsApp"><a href={waLink(c.whatsapp)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 text-state-activo" /></a></Button>
+                      <Button size="icon" variant="ghost" aria-label="WhatsApp" onClick={() => enviarWhatsApp({ telefono: c.whatsapp, destinatario: c.nombre ?? "Chopper", plantilla: "contacto_chopper", variables: { nombre: c.nombre, codigo: c.codigo } })}><MessageCircle className="h-4 w-4 text-state-activo" /></Button>
                     </TableCell>
                   </TableRow>
                 ))}

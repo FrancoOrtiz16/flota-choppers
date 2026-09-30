@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Ban, Download, Mail, MessageCircle, Pencil, Phone, Plus, Shirt, SlidersHorizontal, Trash2, Truck } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
-import { EtiquetaBadge, waLink } from "@/components/flota/Badges";
+import { EtiquetaBadge } from "@/components/flota/Badges";
+import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatFecha, formatFechaHora, formatUSD } from "@/lib/format";
@@ -386,6 +387,7 @@ function Uniformes() {
 function DetalleProveedor({ proveedor: p, onClose, onEditar }: { proveedor: Proveedor | null; onClose: () => void; onEditar: (p: Proveedor) => void }) {
   const qc = useQueryClient();
   const { data: contactos } = useContactosProveedor(p?.id ?? null);
+  const enviarWhatsApp = useEnviarWhatsApp();
   const [form, setForm] = useState({ medio: "WhatsApp", resumen: "" });
 
   const refrescar = () => qc.invalidateQueries({ queryKey: ["uniformes", "contactos", p?.id] });
@@ -424,7 +426,7 @@ function DetalleProveedor({ proveedor: p, onClose, onEditar }: { proveedor: Prov
               {p.direccion && <p><span className="text-muted-foreground">Dirección:</span> {p.direccion}</p>}
               {p.notas && <p className="whitespace-pre-wrap text-muted-foreground">{p.notas}</p>}
               <div className="flex flex-wrap gap-2 pt-2">
-                {p.telefono && <Button asChild size="sm" variant="outline"><a href={waLink(p.telefono)} target="_blank" rel="noreferrer"><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</a></Button>}
+                {p.telefono && <Button size="sm" variant="outline" onClick={() => enviarWhatsApp({ telefono: p.telefono, destinatario: p.contacto_nombre || p.nombre, plantilla: "contacto_proveedor", variables: { contacto: p.contacto_nombre || p.nombre, proveedor: p.nombre } })}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>}
                 {p.telefono && <Button asChild size="sm" variant="outline"><a href={`tel:${p.telefono}`}><Phone className="mr-1 h-4 w-4" />Llamar</a></Button>}
                 {p.email && <Button asChild size="sm" variant="outline"><a href={`mailto:${p.email}`}><Mail className="mr-1 h-4 w-4" />{p.email}</a></Button>}
                 <Button size="sm" variant="ghost" onClick={() => onEditar(p)}><Pencil className="mr-1 h-4 w-4" />Editar</Button>

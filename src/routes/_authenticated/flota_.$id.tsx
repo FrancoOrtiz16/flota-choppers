@@ -9,7 +9,8 @@ import { ChopperForm } from "@/components/flota/ChopperForm";
 import { PedidosChopper } from "@/components/flota/PedidosChopper";
 import { IncidenciasChopper } from "@/components/flota/IncidenciasChopper";
 import { StockChopper } from "@/components/flota/StockChopper";
-import { EstadoBadge, FlotaBadge, TipoBadge, waLink } from "@/components/flota/Badges";
+import { EstadoBadge, FlotaBadge, TipoBadge } from "@/components/flota/Badges";
+import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatFecha, formatFechaHora } from "@/lib/format";
@@ -37,6 +38,7 @@ export const Route = createFileRoute("/_authenticated/flota_/$id")({
 
 function Ficha() {
   const { id } = Route.useParams();
+  const enviarWhatsApp = useEnviarWhatsApp();
   const { esAdmin } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -80,7 +82,7 @@ function Ficha() {
   return (
     <AppLayout titulo={c.nombre ?? "Chopper"} breadcrumbs={["Inicio", "Flota", c.codigo ?? ""]}
       acciones={<div className="flex gap-2">
-        <Button asChild variant="outline"><a href={waLink(c.whatsapp)} target="_blank" rel="noreferrer"><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</a></Button>
+        <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: c.whatsapp, destinatario: c.nombre ?? "Chopper", plantilla: "contacto_chopper", variables: { nombre: c.nombre, codigo: c.codigo } })}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>
         <Button onClick={() => setEditar(true)}><Pencil className="mr-1 h-4 w-4" />Editar</Button>
         {esAdmin && <Button variant="outline" onClick={() => setBorrar(true)} aria-label="Borrar"><Trash2 className="h-4 w-4 text-destructive" /></Button>}
       </div>}>

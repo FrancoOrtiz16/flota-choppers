@@ -15,6 +15,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/lib/auth";
+import { WhatsAppProvider } from "@/components/whatsapp/EnviarWhatsApp";
 import { ThemeProvider } from "@/lib/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { ActualizacionVersion } from "@/components/layout/ActualizacionVersion";
@@ -131,7 +132,9 @@ function RootComponent() {
       <ThemeProvider>
         <AuthProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
+          <WhatsAppProvider>
+            <Outlet />
+          </WhatsAppProvider>
           <Toaster richColors position="top-right" />
           <ActualizacionVersion />
         </AuthProvider>
