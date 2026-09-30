@@ -1622,6 +1622,8 @@ export type Database = {
         Returns: boolean
       }
       is_active_staff: { Args: never; Returns: boolean }
+      importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
+      normalizar_telefono_ve: { Args: { _t: string }; Returns: string }
       registrar_error_sincronizacion: {
         Args: { _mensaje: string }
         Returns: undefined
@@ -1632,6 +1634,7 @@ export type Database = {
       }
       stage_minutes: { Args: { a: string; b: string }; Returns: number }
       turno_uso: { Args: { _codigo: string }; Returns: number }
+      vincular_pedidos_sin_chopper: { Args: never; Returns: number }
     }
     Enums: {
       app_role: "admin" | "soporte"

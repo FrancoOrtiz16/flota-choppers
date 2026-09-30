@@ -22,6 +22,7 @@ import { Route as AuthenticatedMapasRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedPagosRouteImport } from './routes/_authenticated/pagos'
 import { Route as AuthenticatedReclutamientoRouteImport } from './routes/_authenticated/reclutamiento'
 import { Route as AuthenticatedStockRouteImport } from './routes/_authenticated/stock'
+import { Route as AuthenticatedTiemposRouteImport } from './routes/_authenticated/tiempos'
 import { Route as AuthenticatedTurnosRouteImport } from './routes/_authenticated/turnos'
 import { Route as AuthenticatedUniformesRouteImport } from './routes/_authenticated/uniformes'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
@@ -94,6 +95,11 @@ const AuthenticatedStockRoute = AuthenticatedStockRouteImport.update({
   path: '/stock',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTiemposRoute = AuthenticatedTiemposRouteImport.update({
+  id: '/tiempos',
+  path: '/tiempos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedTurnosRoute = AuthenticatedTurnosRouteImport.update({
   id: '/turnos',
   path: '/turnos',
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/pagos': typeof AuthenticatedPagosRoute
   '/reclutamiento': typeof AuthenticatedReclutamientoRoute
   '/stock': typeof AuthenticatedStockRoute
+  '/tiempos': typeof AuthenticatedTiemposRoute
   '/turnos': typeof AuthenticatedTurnosRoute
   '/uniformes': typeof AuthenticatedUniformesRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/pagos': typeof AuthenticatedPagosRoute
   '/reclutamiento': typeof AuthenticatedReclutamientoRoute
   '/stock': typeof AuthenticatedStockRoute
+  '/tiempos': typeof AuthenticatedTiemposRoute
   '/turnos': typeof AuthenticatedTurnosRoute
   '/uniformes': typeof AuthenticatedUniformesRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/_authenticated/pagos': typeof AuthenticatedPagosRoute
   '/_authenticated/reclutamiento': typeof AuthenticatedReclutamientoRoute
   '/_authenticated/stock': typeof AuthenticatedStockRoute
+  '/_authenticated/tiempos': typeof AuthenticatedTiemposRoute
   '/_authenticated/turnos': typeof AuthenticatedTurnosRoute
   '/_authenticated/uniformes': typeof AuthenticatedUniformesRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/pagos'
     | '/reclutamiento'
     | '/stock'
+    | '/tiempos'
     | '/turnos'
     | '/uniformes'
     | '/usuarios'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/pagos'
     | '/reclutamiento'
     | '/stock'
+    | '/tiempos'
     | '/turnos'
     | '/uniformes'
     | '/usuarios'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pagos'
     | '/_authenticated/reclutamiento'
     | '/_authenticated/stock'
+    | '/_authenticated/tiempos'
     | '/_authenticated/turnos'
     | '/_authenticated/uniformes'
     | '/_authenticated/usuarios'
@@ -341,6 +353,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStockRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/tiempos': {
+      id: '/_authenticated/tiempos'
+      path: '/tiempos'
+      fullPath: '/tiempos'
+      preLoaderRoute: typeof AuthenticatedTiemposRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/turnos': {
       id: '/_authenticated/turnos'
       path: '/turnos'
@@ -389,6 +408,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPagosRoute: typeof AuthenticatedPagosRoute
   AuthenticatedReclutamientoRoute: typeof AuthenticatedReclutamientoRoute
   AuthenticatedStockRoute: typeof AuthenticatedStockRoute
+  AuthenticatedTiemposRoute: typeof AuthenticatedTiemposRoute
   AuthenticatedTurnosRoute: typeof AuthenticatedTurnosRoute
   AuthenticatedUniformesRoute: typeof AuthenticatedUniformesRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
@@ -406,6 +426,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPagosRoute: AuthenticatedPagosRoute,
   AuthenticatedReclutamientoRoute: AuthenticatedReclutamientoRoute,
   AuthenticatedStockRoute: AuthenticatedStockRoute,
+  AuthenticatedTiemposRoute: AuthenticatedTiemposRoute,
   AuthenticatedTurnosRoute: AuthenticatedTurnosRoute,
   AuthenticatedUniformesRoute: AuthenticatedUniformesRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
