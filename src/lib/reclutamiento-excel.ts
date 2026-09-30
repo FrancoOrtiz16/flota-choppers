@@ -2,11 +2,10 @@
 // Se usa igual en el servidor (sincronización automática) y en el navegador (carga manual de un archivo).
 // No depende de nombres de columna exactos: reconoce los encabezados más comunes de Google Forms / Microsoft Forms.
 import * as XLSX from "xlsx";
+import { ETAPAS, tipoDocumento, type Documento, type Etapa } from "@/lib/reclutamiento-campos";
 
-export const ETAPAS = ["Propuesta", "Entrevista", "Capacitación", "Aprobado", "Descartado"] as const;
-export type Etapa = (typeof ETAPAS)[number];
+export * from "@/lib/reclutamiento-campos";
 
-export type Documento = { nombre: string; url: string; tipo?: string };
 export type FilaCandidato = {
   clave: string;
   fila_excel: number;
@@ -48,39 +47,6 @@ const CAMPOS: { campo: keyof FilaCandidato | "apellido" | "tipo_cedula"; exactos
   { campo: "vehiculo", contiene: ["tipo de vehiculo", "vehiculo", "transporte"], excluye: ["placa", "segundo", "ano"] },
 ];
 
-export const CAMPO_TEXTO: Record<string, string> = {
-  fecha_registro: "Fecha de registro", tipo_cedula: "Tipo de cédula", cedula: "Cédula", correo: "Correo", telefono: "Teléfono", apellido: "Apellido",
-  nombre: "Nombre", zona: "Zona", direccion: "Dirección", etapa_excel: "Etapa", vehiculo: "Vehículo",
-};
-
-// Documentos del formulario de nuevos choppers. El tipo se reconoce por el encabezado de la columna del archivo.
-export const TIPOS_DOCUMENTO = [
-  { tipo: "cedula", nombre: "Cédula", claves: ["cedula"], requerido: true },
-  { tipo: "licencia", nombre: "Licencia de conducir", claves: ["licencia"], requerido: true },
-  { tipo: "rif", nombre: "RIF", claves: ["rif"], requerido: true },
-  { tipo: "registro", nombre: "Certificado de registro / carnet de circulación", claves: ["certificado de registro", "carnet de circulacion"], requerido: true },
-  { tipo: "rcv", nombre: "RCV", claves: ["responsabilidad civil", "rcv"], requerido: true },
-  { tipo: "foto", nombre: "Foto tipo carnet", claves: ["foto"], requerido: true },
-  { tipo: "antecedentes", nombre: "Antecedentes penales", claves: ["antecedentes"], requerido: false },
-] as const;
-
-function tipoDocumento(encabezado: string): { tipo?: string; nombre: string } {
-  const n = normalizar(encabezado);
-  const t = TIPOS_DOCUMENTO.find((d) => d.claves.some((k) => new RegExp(`\\b${k}\\b`).test(n)));
-  if (!t) return { nombre: encabezado };
-  // Los papeles del segundo vehículo son opcionales y no cuentan para los requeridos.
-  if (n.includes("segundo vehiculo")) return { tipo: `${t.tipo}_2`, nombre: `${t.nombre} (2.º vehículo)` };
-  return { tipo: t.tipo, nombre: t.nombre };
-}
-
-// Documentos obligatorios que el candidato todavía no ha subido.
-export function documentosFaltantes(docs: Documento[]): string[] {
-  const tiene = new Set(docs.map((d) => d.tipo));
-  return TIPOS_DOCUMENTO.filter((d) => d.requerido && !tiene.has(d.tipo)).map((d) => d.nombre);
-}
-
-// Zonas de operación (las mismas de las flotas). Si la hoja no trae una columna de zona, se deduce de la dirección.
-export const ZONAS = ["Caracas", "Guarenas-Guatire"] as const;
 const LUGARES_GUARENAS_GUATIRE = ["guarenas", "guatire", "araira", "trapichito", "menca de leoni", "oropeza castillo", "castillejo", "valle arriba guatire"];
 const LUGARES_CARACAS = [
   "caracas", "distrito capital", "libertador", "chacao", "baruta", "el hatillo", "sucre", "petare", "catia", "el valle", "caricuao", "antimano",
@@ -298,24 +264,3 @@ export function interpretarHoja(bytes: Uint8Array): LecturaHoja {
   return { filas, columnas, sinNombre };
 }
 
-// Convierte el enlace que se copia desde Google Sheets, OneDrive o SharePoint en uno de descarga directa.
-export function enlaceDescarga(entrada: string): string {
-  let u: URL;
-  try { u = new URL(entrada.trim()); } catch { throw new Error("El enlace no es válido."); }
-  if (u.protocol !== "https:") throw new Error("El enlace debe empezar por https://");
-  const host = u.hostname.toLowerCase();
-
-  if (host === "docs.google.com") {
-    const m = /^\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/.exec(u.pathname);
-    if (!m) throw new Error("Usa el enlace de una hoja de Google Sheets.");
-    // Enlaces «Publicar en la web» (/d/e/…/pub) y de exportación ya descargan la hoja.
-    if (m[1] === "e" || /\/(pub|export)$/.test(u.pathname)) return u.toString();
-    const gid = u.searchParams.get("gid") ?? /gid=(\d+)/.exec(u.hash)?.[1];
-    return `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv${gid ? `&gid=${gid}` : ""}`;
-  }
-  if (host === "1drv.ms" || host === "onedrive.live.com" || host.endsWith(".sharepoint.com")) {
-    u.searchParams.set("download", "1");
-    return u.toString();
-  }
-  throw new Error("Usa un enlace de Google Sheets, OneDrive o SharePoint.");
-}

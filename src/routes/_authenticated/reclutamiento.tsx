@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowDownUp, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, Archive, ArrowDownUp, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge, waLink } from "@/components/flota/Badges";
@@ -11,11 +11,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatFecha, formatFechaHora, inputLocalAIso, isoAInputLocal } from "@/lib/format";
 import { downloadCsv } from "@/lib/operaciones";
-import { CAMPO_TEXTO, enlaceDescarga, interpretarHoja } from "@/lib/reclutamiento-excel";
+import { CAMPO_TEXTO, enlaceDescarga } from "@/lib/reclutamiento-campos";
 import { sincronizarCandidatos } from "@/lib/reclutamiento.functions";
-import { enviarFilas } from "@/lib/reclutamiento-sync";
 import {
-  ETAPAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, etapaAyuda, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, etapaClase, etapaTitulo, traducirErrorReclutamiento, useCandidatos, useCandidatosPorZona, useFuenteReclutamiento,
+  ARCHIVO_DIAS, ETAPAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, etapaAyuda, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, etapaClase, etapaTitulo, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useFuenteReclutamiento, useRespuestasCandidato,
   type Candidato, type Etapa,
 } from "@/lib/reclutamiento";
 import { Badge } from "@/components/ui/badge";
@@ -52,11 +51,10 @@ const zonaDe = (c: Candidato) => zonaCandidato(c) || SIN_ZONA;
 
 // Atajos del filtro de fechas; «personalizado» usa los campos Desde / Hasta.
 const PERIODOS = [
-  { valor: "todo", texto: "Todas las fechas" },
+  { valor: "todo", texto: `Últimos ${ARCHIVO_DIAS} días` },
   { valor: "7", texto: "Últimos 7 días" },
   { valor: "30", texto: "Últimos 30 días" },
   { valor: "mes", texto: "Este mes" },
-  { valor: "90", texto: "Últimos 3 meses" },
   { valor: "personalizado", texto: "Rango personalizado" },
 ] as const;
 function rangoPeriodo(periodo: string): { desde: string; hasta: string } {
@@ -87,11 +85,16 @@ function Reclutamiento() {
   const [url, setUrl] = useState<string | null>(null);
 
   const refrescar = () => qc.invalidateQueries({ queryKey: ["reclutamiento"] });
+  const [pestana, setPestana] = useState("candidatos");
 
   const sincronizar = useMutation({
     mutationFn: (soloSiVencida: boolean) => sincronizarFn({ data: { soloSiVencida } }),
+    // Corre sola cada minuto: no debe recargar toda la app; aquí abajo se decide qué refrescar.
+    meta: { invalidaTodo: false },
     onSuccess: (r, soloSiVencida) => {
-      refrescar();
+      // La lista solo se vuelve a descargar si la hoja trajo algo nuevo; si no, basta con el estado de la conexión.
+      if (r.estado === "ok" && r.nuevos + r.actualizados + r.retirados > 0) refrescar();
+      else qc.invalidateQueries({ queryKey: ["reclutamiento", "fuente"] });
       if (soloSiVencida) {
         if (r.estado === "ok" && r.nuevos) toast.success(r.nuevos === 1 ? "Llegó 1 candidato nuevo desde el Excel" : `Llegaron ${r.nuevos} candidatos nuevos desde el Excel`);
         return;
@@ -143,6 +146,8 @@ function Reclutamiento() {
 
   const cargarArchivo = useMutation({
     mutationFn: async (archivo: File) => {
+      // La librería de Excel (pesada) solo se descarga en este momento.
+      const [{ interpretarHoja }, { enviarFilas }] = await Promise.all([import("@/lib/reclutamiento-excel"), import("@/lib/reclutamiento-sync")]);
       const lectura = interpretarHoja(new Uint8Array(await archivo.arrayBuffer()));
       if (!lectura.filas.length) throw new Error("El archivo no tiene filas con nombre de candidato.");
       const r = await enviarFilas(supabase, lectura.filas).catch((e: Error) => { throw new Error(traducirErrorReclutamiento(e.message)); });
@@ -203,8 +208,8 @@ function Reclutamiento() {
       </>}>
       <EstadoFuente fuente={fuente} />
 
-      <Tabs defaultValue="candidatos" className="mt-4 space-y-4">
-        <TabsList><TabsTrigger value="candidatos">Candidatos</TabsTrigger><TabsTrigger value="zonas">Por zona</TabsTrigger><TabsTrigger value="conexion">Conexión con Excel</TabsTrigger></TabsList>
+      <Tabs value={pestana} onValueChange={setPestana} className="mt-4 space-y-4">
+        <TabsList><TabsTrigger value="candidatos">Candidatos</TabsTrigger><TabsTrigger value="archivo">Archivo</TabsTrigger><TabsTrigger value="zonas">Por zona</TabsTrigger><TabsTrigger value="conexion">Conexión con Excel</TabsTrigger></TabsList>
 
         <TabsContent value="candidatos" className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -284,6 +289,10 @@ function Reclutamiento() {
                 </>
               )}
           </Card>
+        </TabsContent>
+
+        <TabsContent value="archivo">
+          <ArchivoCandidatos habilitado={pestana === "archivo"} onVer={setVer} />
         </TabsContent>
 
         <TabsContent value="zonas">
@@ -382,14 +391,7 @@ function Reclutamiento() {
               )}
             </section>
 
-            {Object.keys(ver.datos_extra).length > 0 && (
-              <details className="rounded-lg border p-3 text-sm">
-                <summary className="cursor-pointer font-semibold">Respuestas completas de la hoja{ver.fila_excel ? ` (fila ${ver.fila_excel})` : ""}</summary>
-                <dl className="mt-2 grid gap-2">
-                  {Object.entries(ver.datos_extra).map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="whitespace-pre-wrap">{v}</dd></div>)}
-                </dl>
-              </details>
-            )}
+            <RespuestasHoja id={ver.id} fila={ver.fila_excel} />
             <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>
             <DialogFooter className="gap-2">
               {ver.telefono && <Button variant="outline" asChild><a href={waLink(ver.telefono)} target="_blank" rel="noopener noreferrer"><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</a></Button>}
@@ -432,6 +434,55 @@ function Reclutamiento() {
         </DialogContent>
       </Dialog>
     </AppLayout>
+  );
+}
+
+// Respuestas completas de la hoja: se piden solo al abrir la ficha.
+function RespuestasHoja({ id, fila }: { id: string; fila: number | null }) {
+  const { data, isLoading } = useRespuestasCandidato(id);
+  if (isLoading) return <Skeleton className="h-10" />;
+  if (!data || !Object.keys(data).length) return null;
+  return (
+    <details className="rounded-lg border p-3 text-sm">
+      <summary className="cursor-pointer font-semibold">Respuestas completas de la hoja{fila ? ` (fila ${fila})` : ""}</summary>
+      <dl className="mt-2 grid gap-2">
+        {Object.entries(data).map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="whitespace-pre-wrap">{v}</dd></div>)}
+      </dl>
+    </details>
+  );
+}
+
+// Postulaciones viejas: fuera de la vista principal, con búsqueda y por páginas.
+function ArchivoCandidatos({ habilitado, onVer }: { habilitado: boolean; onVer: (c: Candidato) => void }) {
+  const [busqueda, setBusqueda] = useState("");
+  const [pagina, setPagina] = useState(0);
+  const [termino, setTermino] = useState("");
+  // Espera a que se deje de escribir antes de buscar, para no consultar la base en cada tecla.
+  useEffect(() => { const t = setTimeout(() => { setTermino(busqueda); setPagina(0); }, 350); return () => clearTimeout(t); }, [busqueda]);
+  const { data, isLoading, isFetching } = useCandidatosArchivo({ busqueda: termino, pagina, habilitado });
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Postulaciones de hace más de {ARCHIVO_DIAS} días que no están en entrevista ni en capacitación. No se borran: siguen aquí y en la hoja, y vuelven a Candidatos si las pasas a una etapa en proceso.
+        </p>
+        <Input className="w-full sm:w-72" placeholder="Buscar en el archivo…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar en el archivo" />
+      </div>
+      <Card className="overflow-x-auto">
+        {isLoading ? <div className="space-y-2 p-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}</div>
+          : !data?.filas.length ? <EstadoVacio icono={Archive} titulo={termino ? "Sin resultados" : "El archivo está vacío"} descripcion={termino ? "Ninguna postulación archivada coincide con la búsqueda." : `Aquí llegan las postulaciones de hace más de ${ARCHIVO_DIAS} días.`} />
+          : <div className={isFetching ? "opacity-60 transition-opacity" : ""}><TablaCandidatos lista={data.filas} onVer={onVer} /></div>}
+      </Card>
+      {data && data.total > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p className="text-muted-foreground">{data.total === 1 ? "1 postulación archivada" : `${data.total} postulaciones archivadas`} · página {pagina + 1} de {data.paginas}</p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={pagina === 0} onClick={() => setPagina(pagina - 1)}>Anterior</Button>
+            <Button variant="outline" size="sm" disabled={pagina + 1 >= data.paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</Button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
