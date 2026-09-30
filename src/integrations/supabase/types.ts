@@ -780,10 +780,10 @@ export type Database = {
           nombre: string
           notas: string
           pedido_minimo: number | null
-          productos: string[]
-          precio_camisa: number | null
           precio_bolso: number | null
+          precio_camisa: number | null
           precio_chaqueta: number | null
+          productos: string[]
           telefono: string
           updated_at: string
         }
@@ -797,10 +797,10 @@ export type Database = {
           nombre: string
           notas?: string
           pedido_minimo?: number | null
-          productos?: string[]
-          precio_camisa?: number | null
           precio_bolso?: number | null
+          precio_camisa?: number | null
           precio_chaqueta?: number | null
+          productos?: string[]
           telefono?: string
           updated_at?: string
         }
@@ -814,10 +814,10 @@ export type Database = {
           nombre?: string
           notas?: string
           pedido_minimo?: number | null
-          productos?: string[]
-          precio_camisa?: number | null
           precio_bolso?: number | null
+          precio_camisa?: number | null
           precio_chaqueta?: number | null
+          productos?: string[]
           telefono?: string
           updated_at?: string
         }
@@ -985,27 +985,6 @@ export type Database = {
         }
         Relationships: []
       }
-      uniforme_minimos: {
-        Row: {
-          minimo: number
-          prenda: string
-          talla: string
-          updated_at: string
-        }
-        Insert: {
-          minimo?: number
-          prenda: string
-          talla: string
-          updated_at?: string
-        }
-        Update: {
-          minimo?: number
-          prenda?: string
-          talla?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       uniforme_movimientos: {
         Row: {
           anulado: boolean
@@ -1065,6 +1044,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "choppers"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uniforme_movimientos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uniforme_movimientos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
           },
           {
             foreignKeyName: "uniforme_movimientos_proveedor_id_fkey"
@@ -1327,8 +1320,8 @@ export type Database = {
           entrega_desvio: number | null
           entrega_esperada: number | null
           entregado_at: string | null
-          estado_entrega: string | null
           espera_asignacion: number | null
+          estado_entrega: string | null
           fill_rate: number | null
           flota: string | null
           id: string | null
@@ -1417,9 +1410,7 @@ export type Database = {
           ajustes: number | null
           disponible: number | null
           entregado: number | null
-          estado_stock: string | null
           ingresado: number | null
-          minimo: number | null
           orden: number | null
           prenda: string | null
           talla: string | null
