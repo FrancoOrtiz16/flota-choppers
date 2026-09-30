@@ -22,6 +22,7 @@ import { Route as AuthenticatedMapasRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedPagosRouteImport } from './routes/_authenticated/pagos'
 import { Route as AuthenticatedStockRouteImport } from './routes/_authenticated/stock'
 import { Route as AuthenticatedTurnosRouteImport } from './routes/_authenticated/turnos'
+import { Route as AuthenticatedUniformesRouteImport } from './routes/_authenticated/uniformes'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
 import { Route as AuthenticatedFlotaIdRouteImport } from './routes/_authenticated/flota_.$id'
 
@@ -90,6 +91,11 @@ const AuthenticatedTurnosRoute = AuthenticatedTurnosRouteImport.update({
   path: '/turnos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedUniformesRoute = AuthenticatedUniformesRouteImport.update({
+  id: '/uniformes',
+  path: '/uniformes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedUsuariosRoute = AuthenticatedUsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/pagos': typeof AuthenticatedPagosRoute
   '/stock': typeof AuthenticatedStockRoute
   '/turnos': typeof AuthenticatedTurnosRoute
+  '/uniformes': typeof AuthenticatedUniformesRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
 }
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/pagos': typeof AuthenticatedPagosRoute
   '/stock': typeof AuthenticatedStockRoute
   '/turnos': typeof AuthenticatedTurnosRoute
+  '/uniformes': typeof AuthenticatedUniformesRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/': typeof AuthenticatedIndexRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/_authenticated/pagos': typeof AuthenticatedPagosRoute
   '/_authenticated/stock': typeof AuthenticatedStockRoute
   '/_authenticated/turnos': typeof AuthenticatedTurnosRoute
+  '/_authenticated/uniformes': typeof AuthenticatedUniformesRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/flota_/$id': typeof AuthenticatedFlotaIdRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
     | '/pagos'
     | '/stock'
     | '/turnos'
+    | '/uniformes'
     | '/usuarios'
     | '/flota/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -181,6 +191,7 @@ export interface FileRouteTypes {
     | '/pagos'
     | '/stock'
     | '/turnos'
+    | '/uniformes'
     | '/usuarios'
     | '/'
     | '/flota/$id'
@@ -198,6 +209,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pagos'
     | '/_authenticated/stock'
     | '/_authenticated/turnos'
+    | '/_authenticated/uniformes'
     | '/_authenticated/usuarios'
     | '/_authenticated/'
     | '/_authenticated/flota_/$id'
@@ -302,6 +314,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTurnosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/uniformes': {
+      id: '/_authenticated/uniformes'
+      path: '/uniformes'
+      fullPath: '/uniformes'
+      preLoaderRoute: typeof AuthenticatedUniformesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/usuarios': {
       id: '/_authenticated/usuarios'
       path: '/usuarios'
@@ -329,6 +348,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPagosRoute: typeof AuthenticatedPagosRoute
   AuthenticatedStockRoute: typeof AuthenticatedStockRoute
   AuthenticatedTurnosRoute: typeof AuthenticatedTurnosRoute
+  AuthenticatedUniformesRoute: typeof AuthenticatedUniformesRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedFlotaIdRoute: typeof AuthenticatedFlotaIdRoute
@@ -344,6 +364,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPagosRoute: AuthenticatedPagosRoute,
   AuthenticatedStockRoute: AuthenticatedStockRoute,
   AuthenticatedTurnosRoute: AuthenticatedTurnosRoute,
+  AuthenticatedUniformesRoute: AuthenticatedUniformesRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedFlotaIdRoute: AuthenticatedFlotaIdRoute,

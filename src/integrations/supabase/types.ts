@@ -731,6 +731,92 @@ export type Database = {
         }
         Relationships: []
       }
+      proveedor_contactos: {
+        Row: {
+          created_at: string
+          fecha: string
+          id: string
+          medio: string
+          proveedor_id: string
+          registrado_por: string | null
+          resumen: string
+        }
+        Insert: {
+          created_at?: string
+          fecha?: string
+          id?: string
+          medio: string
+          proveedor_id: string
+          registrado_por?: string | null
+          resumen: string
+        }
+        Update: {
+          created_at?: string
+          fecha?: string
+          id?: string
+          medio?: string
+          proveedor_id?: string
+          registrado_por?: string | null
+          resumen?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proveedor_contactos_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores_uniformes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proveedores_uniformes: {
+        Row: {
+          activo: boolean
+          contacto_nombre: string
+          created_at: string
+          direccion: string
+          email: string
+          id: string
+          nombre: string
+          notas: string
+          pedido_minimo: number | null
+          precio_camisa: number | null
+          precio_chaqueta: number | null
+          telefono: string
+          updated_at: string
+        }
+        Insert: {
+          activo?: boolean
+          contacto_nombre?: string
+          created_at?: string
+          direccion?: string
+          email?: string
+          id?: string
+          nombre: string
+          notas?: string
+          pedido_minimo?: number | null
+          precio_camisa?: number | null
+          precio_chaqueta?: number | null
+          telefono?: string
+          updated_at?: string
+        }
+        Update: {
+          activo?: boolean
+          contacto_nombre?: string
+          created_at?: string
+          direccion?: string
+          email?: string
+          id?: string
+          nombre?: string
+          notas?: string
+          pedido_minimo?: number | null
+          precio_camisa?: number | null
+          precio_chaqueta?: number | null
+          telefono?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       stock_movimientos: {
         Row: {
           anulado: boolean
@@ -892,6 +978,96 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      uniforme_minimos: {
+        Row: {
+          minimo: number
+          prenda: string
+          talla: string
+          updated_at: string
+        }
+        Insert: {
+          minimo?: number
+          prenda: string
+          talla: string
+          updated_at?: string
+        }
+        Update: {
+          minimo?: number
+          prenda?: string
+          talla?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      uniforme_movimientos: {
+        Row: {
+          anulado: boolean
+          cantidad: number
+          chopper_id: string | null
+          costo_unitario: number | null
+          created_at: string
+          fecha: string
+          id: string
+          motivo_anulacion: string | null
+          nota: string
+          prenda: string
+          proveedor_id: string | null
+          registrado_por: string | null
+          talla: string
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          anulado?: boolean
+          cantidad: number
+          chopper_id?: string | null
+          costo_unitario?: number | null
+          created_at?: string
+          fecha?: string
+          id?: string
+          motivo_anulacion?: string | null
+          nota?: string
+          prenda: string
+          proveedor_id?: string | null
+          registrado_por?: string | null
+          talla: string
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          anulado?: boolean
+          cantidad?: number
+          chopper_id?: string | null
+          costo_unitario?: number | null
+          created_at?: string
+          fecha?: string
+          id?: string
+          motivo_anulacion?: string | null
+          nota?: string
+          prenda?: string
+          proveedor_id?: string | null
+          registrado_por?: string | null
+          talla?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uniforme_movimientos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uniforme_movimientos_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores_uniformes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -1211,6 +1387,21 @@ export type Database = {
           producto_nombre: string | null
           registrado_por: string | null
           tipo: string | null
+        }
+        Relationships: []
+      }
+      uniformes_stock: {
+        Row: {
+          ajustes: number | null
+          disponible: number | null
+          entregado: number | null
+          estado_stock: string | null
+          ingresado: number | null
+          minimo: number | null
+          orden: number | null
+          prenda: string | null
+          talla: string | null
+          ultimo_movimiento: string | null
         }
         Relationships: []
       }
