@@ -13,13 +13,8 @@ export const Route = createFileRoute("/api/cron/sincronizar-candidatos")({
         if (rechazo) {
           // Respaldo: el cron de pg_cron envía el token guardado en el vault.
           const token = /^Bearer ([^\s,]+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
-          const { data } = await supabaseAdmin
-            .from("decrypted_secrets" as never)
-            .select("decrypted_secret")
-            .eq("name", "cron_sincronizar_candidatos")
-            .maybeSingle();
-          const esperado = (data as { decrypted_secret?: string } | null)?.decrypted_secret;
-          if (!token || !esperado || token !== esperado) return rechazo;
+          const { data: valido } = await supabaseAdmin.rpc("cron_token_valido" as never, { _token: token ?? "" } as never);
+          if (!valido) return rechazo;
         }
         const { sincronizarDesdeFuente } = await import("@/lib/reclutamiento.server");
         const resultado = await sincronizarDesdeFuente(supabaseAdmin);
