@@ -19,6 +19,14 @@ export const TIPOS_MOVIMIENTO_UNIFORME = [
 ] as const;
 export type TipoMovimientoUniforme = (typeof TIPOS_MOVIMIENTO_UNIFORME)[number]["valor"];
 
+// Lo que puede fabricar un proveedor. Los bolsos solo se registran aquí; su stock y deudas viven en Bolsos y Deudas.
+export const PRODUCTOS_PROVEEDOR = [
+  { valor: "Camisa", plural: "Camisas", campo: "precio_camisa" },
+  { valor: "Chaqueta", plural: "Chaquetas", campo: "precio_chaqueta" },
+  { valor: "Bolso", plural: "Bolsos", campo: "precio_bolso" },
+] as const;
+export type ProductoProveedor = (typeof PRODUCTOS_PROVEEDOR)[number]["valor"];
+
 export const MEDIOS_CONTACTO = ["WhatsApp", "Llamada", "Correo", "Visita", "Otro"] as const;
 
 export const estadoUniformeClase: Record<string, string> = {
@@ -93,6 +101,7 @@ export function traducirErrorUniformes(msg: string): string {
   if (msg.includes("unif_mov_ajuste_nota")) return "Explica el motivo del ajuste en la nota.";
   if (msg.includes("unif_mov_anulacion")) return "Indica el motivo de la anulación.";
   if (msg.includes("Solo se puede anular")) return "Este movimiento ya fue anulado o no se puede modificar.";
+  if (msg.includes("proveedores_unif_productos")) return "Marca al menos un producto que fabrique.";
   if (msg.includes("proveedores_uniformes_nombre_check")) return "Escribe el nombre del proveedor.";
   if (msg.includes("proveedor_contactos_resumen_check")) return "Describe brevemente el contacto.";
   if (msg.includes("uniforme_minimos_minimo_check")) return "El mínimo no puede ser negativo.";

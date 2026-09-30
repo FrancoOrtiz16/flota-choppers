@@ -11,11 +11,13 @@ import { useAuth } from "@/lib/auth";
 import { formatFecha, formatFechaHora, formatUSD } from "@/lib/format";
 import { downloadCsv } from "@/lib/operaciones";
 import {
-  MEDIOS_CONTACTO, PRENDAS, TALLAS, TIPOS_MOVIMIENTO_UNIFORME, estadoUniformeClase, tallaTexto, traducirErrorUniformes,
+  MEDIOS_CONTACTO, PRENDAS, PRODUCTOS_PROVEEDOR, TALLAS, TIPOS_MOVIMIENTO_UNIFORME, estadoUniformeClase, tallaTexto, traducirErrorUniformes,
   useChoppersActivos, useContactosProveedor, useProveedores, useUniformesMovimientos, useUniformesStock,
-  type MovimientoUniforme, type Prenda, type Proveedor, type Talla, type TipoMovimientoUniforme,
+  type MovimientoUniforme, type Prenda, type ProductoProveedor, type Proveedor, type Talla, type TipoMovimientoUniforme,
 } from "@/lib/uniformes";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,8 +48,8 @@ const movimientoVacio = (prenda: Prenda = "Camisa", tipo: TipoMovimientoUniforme
   prenda, tipo, cantidades: { ...cantidadesVacias(), ...(talla ? { [talla]: "1" } : {}) }, proveedor_id: SIN, costo_unitario: "", chopper_id: SIN, nota: "",
 });
 
-type FormProveedor = { id?: string; nombre: string; contacto_nombre: string; telefono: string; email: string; direccion: string; precio_camisa: string; precio_chaqueta: string; pedido_minimo: string; notas: string; activo: boolean };
-const proveedorVacio: FormProveedor = { nombre: "", contacto_nombre: "", telefono: "", email: "", direccion: "", precio_camisa: "", precio_chaqueta: "", pedido_minimo: "", notas: "", activo: true };
+type FormProveedor = { id?: string; nombre: string; contacto_nombre: string; telefono: string; email: string; direccion: string; productos: ProductoProveedor[]; precio_camisa: string; precio_chaqueta: string; precio_bolso: string; pedido_minimo: string; notas: string; activo: boolean };
+const proveedorVacio: FormProveedor = { nombre: "", contacto_nombre: "", telefono: "", email: "", direccion: "", productos: ["Camisa", "Chaqueta"], precio_camisa: "", precio_chaqueta: "", precio_bolso: "", pedido_minimo: "", notas: "", activo: true };
 const numeroONulo = (v: string) => (v.trim() === "" ? null : Number(v));
 const precioDe = (p: Proveedor | undefined, prenda: Prenda) => (prenda === "Camisa" ? p?.precio_camisa : p?.precio_chaqueta);
 
@@ -63,6 +65,7 @@ function Uniformes() {
   const [formProv, setFormProv] = useState<FormProveedor | null>(null);
   const [verProv, setVerProv] = useState<Proveedor | null>(null);
   const [filtroPrenda, setFiltroPrenda] = useState("todas");
+  const [filtroProducto, setFiltroProducto] = useState("todos");
   const [minimos, setMinimos] = useState<{ prenda: Prenda; valores: Record<Talla, string> } | null>(null);
 
   const refrescar = () => qc.invalidateQueries({ queryKey: ["uniformes"] });
@@ -96,9 +99,11 @@ function Uniformes() {
 
   const guardarProveedor = useMutation({
     mutationFn: async (f: FormProveedor) => {
+      if (!f.productos.length) throw new Error("Marca al menos un producto que fabrique.");
+      const precio = (producto: ProductoProveedor, valor: string) => (f.productos.includes(producto) ? numeroONulo(valor) : null);
       const fila = {
         nombre: f.nombre.trim(), contacto_nombre: f.contacto_nombre.trim(), telefono: f.telefono.trim(), email: f.email.trim(), direccion: f.direccion.trim(),
-        precio_camisa: numeroONulo(f.precio_camisa), precio_chaqueta: numeroONulo(f.precio_chaqueta),
+        productos: f.productos, precio_camisa: precio("Camisa", f.precio_camisa), precio_chaqueta: precio("Chaqueta", f.precio_chaqueta), precio_bolso: precio("Bolso", f.precio_bolso),
         pedido_minimo: f.pedido_minimo.trim() ? Math.trunc(Number(f.pedido_minimo)) : null, notas: f.notas.trim(), activo: f.activo,
       };
       const { error } = f.id ? await supabase.from("proveedores_uniformes").update(fila).eq("id", f.id) : await supabase.from("proveedores_uniformes").insert(fila);
@@ -119,6 +124,7 @@ function Uniformes() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const provFiltrados = (proveedores ?? []).filter((p) => filtroProducto === "todos" || p.productos.includes(filtroProducto));
   const movsFiltrados = useMemo(() => (movimientos ?? []).filter((m) => filtroPrenda === "todas" || m.prenda === filtroPrenda), [movimientos, filtroPrenda]);
 
   if (!cargando && !esAdmin) return <Navigate to="/" />;
@@ -128,7 +134,7 @@ function Uniformes() {
   const abrirMinimos = (prenda: Prenda) => setMinimos({ prenda, valores: Object.fromEntries(TALLAS.map((t) => [t, String(stock?.find((s) => s.prenda === prenda && s.talla === t)?.minimo ?? 5)])) as Record<Talla, string> });
   const editarProveedor = (p: Proveedor) => setFormProv({
     id: p.id, nombre: p.nombre, contacto_nombre: p.contacto_nombre, telefono: p.telefono, email: p.email, direccion: p.direccion,
-    precio_camisa: p.precio_camisa?.toString() ?? "", precio_chaqueta: p.precio_chaqueta?.toString() ?? "", pedido_minimo: p.pedido_minimo?.toString() ?? "", notas: p.notas, activo: p.activo,
+    productos: p.productos as ProductoProveedor[], precio_camisa: p.precio_camisa?.toString() ?? "", precio_chaqueta: p.precio_chaqueta?.toString() ?? "", precio_bolso: p.precio_bolso?.toString() ?? "", pedido_minimo: p.pedido_minimo?.toString() ?? "", notas: p.notas, activo: p.activo,
   });
   const cambiarProveedor = (id: string) => {
     if (!mov) return;
@@ -211,19 +217,28 @@ function Uniformes() {
         <TabsContent value="proveedores" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="max-w-2xl text-sm text-muted-foreground">Precios al mayor por unidad. Abre un proveedor para ver y registrar los contactos que le has hecho.</p>
+            <div className="flex flex-wrap gap-2">
+            <Select value={filtroProducto} onValueChange={setFiltroProducto}>
+              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="todos">Todo lo que fabrican</SelectItem>{PRODUCTOS_PROVEEDOR.map((x) => <SelectItem key={x.valor} value={x.valor}>{x.plural}</SelectItem>)}</SelectContent>
+            </Select>
             <Button onClick={() => setFormProv(proveedorVacio)}><Plus className="mr-1 h-4 w-4" />Nuevo proveedor</Button>
+            </div>
           </div>
           <Card className="overflow-x-auto">
-            {!proveedores?.length ? <EstadoVacio icono={Truck} titulo="Sin proveedores" descripcion="Agrega los proveedores de camisas y chaquetas con sus precios al mayor." accion="Agregar el primero" onAccion={() => setFormProv(proveedorVacio)} /> : (
+            {!proveedores?.length ? <EstadoVacio icono={Truck} titulo="Sin proveedores" descripcion="Agrega los proveedores de camisas, chaquetas y bolsos con sus precios al mayor." accion="Agregar el primero" onAccion={() => setFormProv(proveedorVacio)} /> : (
               <Table>
-                <TableHeader><TableRow><TableHead>Proveedor</TableHead><TableHead>Contacto</TableHead><TableHead className="text-right">Camisa (mayor)</TableHead><TableHead className="text-right">Chaqueta (mayor)</TableHead><TableHead className="text-right">Pedido mínimo</TableHead><TableHead>Estado</TableHead><TableHead /></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Proveedor</TableHead><TableHead>Fabrica</TableHead><TableHead>Contacto</TableHead><TableHead className="text-right">Camisa (mayor)</TableHead><TableHead className="text-right">Chaqueta (mayor)</TableHead><TableHead className="text-right">Bolso (mayor)</TableHead><TableHead className="text-right">Pedido mínimo</TableHead><TableHead>Estado</TableHead><TableHead /></TableRow></TableHeader>
                 <TableBody>
-                  {proveedores.map((p) => (
+                  {!provFiltrados.length && <TableRow><TableCell colSpan={9} className="p-6 text-center text-sm text-muted-foreground">Ningún proveedor fabrica eso todavía.</TableCell></TableRow>}
+                  {provFiltrados.map((p) => (
                     <TableRow key={p.id} className="cursor-pointer" onClick={() => setVerProv(p)}>
                       <TableCell className="font-medium">{p.nombre}</TableCell>
+                      <TableCell><div className="flex flex-wrap gap-1">{p.productos.map((x) => <Badge key={x} variant="secondary">{x}</Badge>)}</div></TableCell>
                       <TableCell className="text-sm">{p.contacto_nombre || "—"}{p.telefono && <p className="text-xs text-muted-foreground">{p.telefono}</p>}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatUSD(p.precio_camisa)}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatUSD(p.precio_chaqueta)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatUSD(p.precio_bolso)}</TableCell>
                       <TableCell className="text-right tabular-nums">{p.pedido_minimo ?? "—"}</TableCell>
                       <TableCell>{p.activo ? "Activo" : <span className="text-muted-foreground">Inactivo</span>}</TableCell>
                       <TableCell><Button size="icon" variant="ghost" aria-label="Editar" onClick={(e) => { e.stopPropagation(); editarProveedor(p); }}><Pencil className="h-4 w-4" /></Button></TableCell>
@@ -243,7 +258,7 @@ function Uniformes() {
             <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); registrar.mutate(mov); }}>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1"><Label>Prenda</Label>
-                  <Select value={mov.prenda} onValueChange={(v) => setMov({ ...mov, prenda: v as Prenda })}>
+                  <Select value={mov.prenda} onValueChange={(v) => setMov({ ...mov, prenda: v as Prenda, proveedor_id: proveedores?.find((p) => p.id === mov.proveedor_id)?.productos.includes(v) ? mov.proveedor_id : SIN })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>{PRENDAS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
                   </Select>
@@ -275,7 +290,7 @@ function Uniformes() {
                   <div className="space-y-1"><Label>Proveedor</Label>
                     <Select value={mov.proveedor_id} onValueChange={cambiarProveedor}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent><SelectItem value={SIN}>Sin proveedor</SelectItem>{proveedores?.filter((p) => p.activo).map((p) => <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>)}</SelectContent>
+                      <SelectContent><SelectItem value={SIN}>Sin proveedor</SelectItem>{proveedores?.filter((p) => p.activo && p.productos.includes(mov.prenda)).map((p) => <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-1"><Label>Costo por unidad (USD)</Label><Input type="number" min="0" step="0.01" value={mov.costo_unitario} onChange={(e) => setMov({ ...mov, costo_unitario: e.target.value })} /></div>
@@ -320,8 +335,19 @@ function Uniformes() {
                 <div className="space-y-1"><Label>Teléfono</Label><Input type="tel" value={formProv.telefono} onChange={(e) => setFormProv({ ...formProv, telefono: e.target.value })} placeholder="04141234567" /></div>
                 <div className="space-y-1"><Label>Correo</Label><Input type="email" value={formProv.email} onChange={(e) => setFormProv({ ...formProv, email: e.target.value })} /></div>
                 <div className="space-y-1"><Label>Dirección</Label><Input value={formProv.direccion} onChange={(e) => setFormProv({ ...formProv, direccion: e.target.value })} /></div>
-                <div className="space-y-1"><Label>Precio camisa al mayor (USD)</Label><Input type="number" min="0" step="0.01" value={formProv.precio_camisa} onChange={(e) => setFormProv({ ...formProv, precio_camisa: e.target.value })} /></div>
-                <div className="space-y-1"><Label>Precio chaqueta al mayor (USD)</Label><Input type="number" min="0" step="0.01" value={formProv.precio_chaqueta} onChange={(e) => setFormProv({ ...formProv, precio_chaqueta: e.target.value })} /></div>
+                <div className="col-span-2 space-y-2"><Label>Qué fabrica</Label>
+                  <div className="flex flex-wrap gap-4">
+                    {PRODUCTOS_PROVEEDOR.map((x) => (
+                      <label key={x.valor} className="flex items-center gap-2 text-sm">
+                        <Checkbox checked={formProv.productos.includes(x.valor)} onCheckedChange={(v) => setFormProv({ ...formProv, productos: v ? [...formProv.productos, x.valor] : formProv.productos.filter((y) => y !== x.valor) })} />
+                        {x.plural}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                {PRODUCTOS_PROVEEDOR.filter((x) => formProv.productos.includes(x.valor)).map((x) => (
+                  <div key={x.valor} className="space-y-1"><Label>Precio {x.valor.toLowerCase()} al mayor (USD)</Label><Input type="number" min="0" step="0.01" value={formProv[x.campo]} onChange={(e) => setFormProv({ ...formProv, [x.campo]: e.target.value })} /></div>
+                ))}
                 <div className="space-y-1"><Label>Pedido mínimo (unidades)</Label><Input type="number" min="1" step="1" value={formProv.pedido_minimo} onChange={(e) => setFormProv({ ...formProv, pedido_minimo: e.target.value })} /></div>
                 <div className="flex items-end gap-2 pb-2"><Switch checked={formProv.activo} onCheckedChange={(v) => setFormProv({ ...formProv, activo: v })} /><Label>Activo</Label></div>
                 <div className="col-span-2 space-y-1"><Label>Notas</Label><Textarea rows={2} value={formProv.notas} onChange={(e) => setFormProv({ ...formProv, notas: e.target.value })} placeholder="Tiempos de entrega, telas, condiciones de pago…" /></div>
@@ -386,9 +412,11 @@ function DetalleProveedor({ proveedor: p, onClose, onEditar }: { proveedor: Prov
         <DialogHeader><DialogTitle>{p?.nombre}</DialogTitle></DialogHeader>
         {p && (
           <div className="space-y-5">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Card className="p-4"><p className="text-xs text-muted-foreground">Camisa al mayor</p><p className="text-xl font-semibold tabular-nums">{formatUSD(p.precio_camisa)}</p></Card>
-              <Card className="p-4"><p className="text-xs text-muted-foreground">Chaqueta al mayor</p><p className="text-xl font-semibold tabular-nums">{formatUSD(p.precio_chaqueta)}</p></Card>
+            <div className="flex flex-wrap gap-1"><span className="text-sm text-muted-foreground">Fabrica:</span>{p.productos.map((x) => <Badge key={x} variant="secondary">{x}</Badge>)}</div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {PRODUCTOS_PROVEEDOR.filter((x) => p.productos.includes(x.valor)).map((x) => (
+                <Card key={x.valor} className="p-4"><p className="text-xs text-muted-foreground">{x.valor} al mayor</p><p className="text-xl font-semibold tabular-nums">{formatUSD(p[x.campo])}</p></Card>
+              ))}
               <Card className="p-4"><p className="text-xs text-muted-foreground">Pedido mínimo</p><p className="text-xl font-semibold tabular-nums">{p.pedido_minimo ?? "—"}</p></Card>
             </div>
             <div className="space-y-1 text-sm">

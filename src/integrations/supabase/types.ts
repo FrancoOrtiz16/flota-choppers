@@ -780,7 +780,9 @@ export type Database = {
           nombre: string
           notas: string
           pedido_minimo: number | null
+          productos: string[]
           precio_camisa: number | null
+          precio_bolso: number | null
           precio_chaqueta: number | null
           telefono: string
           updated_at: string
@@ -795,7 +797,9 @@ export type Database = {
           nombre: string
           notas?: string
           pedido_minimo?: number | null
+          productos?: string[]
           precio_camisa?: number | null
+          precio_bolso?: number | null
           precio_chaqueta?: number | null
           telefono?: string
           updated_at?: string
@@ -810,7 +814,9 @@ export type Database = {
           nombre?: string
           notas?: string
           pedido_minimo?: number | null
+          productos?: string[]
           precio_camisa?: number | null
+          precio_bolso?: number | null
           precio_chaqueta?: number | null
           telefono?: string
           updated_at?: string
