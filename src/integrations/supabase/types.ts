@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_log: {
+        Row: {
+          accion: string
+          created_at: string
+          id: string
+          registro_id: string | null
+          tabla: string
+          user_email: string | null
+          user_id: string | null
+          valor_anterior: Json | null
+          valor_nuevo: Json | null
+        }
+        Insert: {
+          accion: string
+          created_at?: string
+          id?: string
+          registro_id?: string | null
+          tabla: string
+          user_email?: string | null
+          user_id?: string | null
+          valor_anterior?: Json | null
+          valor_nuevo?: Json | null
+        }
+        Update: {
+          accion?: string
+          created_at?: string
+          id?: string
+          registro_id?: string | null
+          tabla?: string
+          user_email?: string | null
+          user_id?: string | null
+          valor_anterior?: Json | null
+          valor_nuevo?: Json | null
+        }
+        Relationships: []
+      }
       candidatos: {
         Row: {
           cedula: string
@@ -89,42 +125,6 @@ export type Database = {
           vehiculo?: string
           zona?: string
           zona_asignada?: string
-        }
-        Relationships: []
-      }
-      audit_log: {
-        Row: {
-          accion: string
-          created_at: string
-          id: string
-          registro_id: string | null
-          tabla: string
-          user_email: string | null
-          user_id: string | null
-          valor_anterior: Json | null
-          valor_nuevo: Json | null
-        }
-        Insert: {
-          accion: string
-          created_at?: string
-          id?: string
-          registro_id?: string | null
-          tabla: string
-          user_email?: string | null
-          user_id?: string | null
-          valor_anterior?: Json | null
-          valor_nuevo?: Json | null
-        }
-        Update: {
-          accion?: string
-          created_at?: string
-          id?: string
-          registro_id?: string | null
-          tabla?: string
-          user_email?: string | null
-          user_id?: string | null
-          valor_anterior?: Json | null
-          valor_nuevo?: Json | null
         }
         Relationships: []
       }
@@ -901,6 +901,39 @@ export type Database = {
         }
         Relationships: []
       }
+      reclutamiento_fuente: {
+        Row: {
+          activa: boolean
+          filas_leidas: number
+          id: number
+          ultima_sincronizacion: string | null
+          ultimo_mensaje: string
+          ultimo_ok: boolean | null
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          activa?: boolean
+          filas_leidas?: number
+          id?: number
+          ultima_sincronizacion?: string | null
+          ultimo_mensaje?: string
+          ultimo_ok?: boolean | null
+          updated_at?: string
+          url?: string
+        }
+        Update: {
+          activa?: boolean
+          filas_leidas?: number
+          id?: number
+          ultima_sincronizacion?: string | null
+          ultimo_mensaje?: string
+          ultimo_ok?: boolean | null
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
       stock_movimientos: {
         Row: {
           anulado: boolean
@@ -1164,39 +1197,6 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
-        }
-        Relationships: []
-      }
-      reclutamiento_fuente: {
-        Row: {
-          activa: boolean
-          filas_leidas: number
-          id: number
-          ultima_sincronizacion: string | null
-          ultimo_mensaje: string
-          ultimo_ok: boolean | null
-          updated_at: string
-          url: string
-        }
-        Insert: {
-          activa?: boolean
-          filas_leidas?: number
-          id?: number
-          ultima_sincronizacion?: string | null
-          ultimo_mensaje?: string
-          ultimo_ok?: boolean | null
-          updated_at?: string
-          url?: string
-        }
-        Update: {
-          activa?: boolean
-          filas_leidas?: number
-          id?: number
-          ultima_sincronizacion?: string | null
-          ultimo_mensaje?: string
-          ultimo_ok?: boolean | null
-          updated_at?: string
-          url?: string
         }
         Relationships: []
       }
@@ -1553,7 +1553,10 @@ export type Database = {
         Returns: boolean
       }
       is_active_staff: { Args: never; Returns: boolean }
-      registrar_error_sincronizacion: { Args: { _mensaje: string }; Returns: undefined }
+      registrar_error_sincronizacion: {
+        Args: { _mensaje: string }
+        Returns: undefined
+      }
       sincronizar_candidatos: { Args: { _filas: Json }; Returns: Json }
       stage_minutes: { Args: { a: string; b: string }; Returns: number }
       turno_uso: { Args: { _codigo: string }; Returns: number }
