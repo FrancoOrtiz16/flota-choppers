@@ -1543,6 +1543,7 @@ export type Database = {
       }
     }
     Functions: {
+      cron_token_valido: { Args: { _token: string }; Returns: boolean }
       ensure_profile: { Args: { _nombre?: string }; Returns: undefined }
       es_staff: { Args: never; Returns: boolean }
       has_role: {
