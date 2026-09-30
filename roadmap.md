@@ -9,6 +9,7 @@
 - [x] Fase 7: incidencias por chopper, stock de productos en mano con descuento automático por pedido y carga manual de pedidos con sus tiempos.
 - [x] Fase 8: uniformes en sede (camisas y chaquetas por talla: XS, S, M, L, XL, XXL y Talla única, con aviso de stock bajo por mínimo) y proveedores (camisas, chaquetas y bolsos) con precios al mayor e historial de contactos. Solo Administración.
 - [x] Fase 9: tiempo de entrega esperado según los km del comercio al cliente, aprendido automáticamente del historial de 60 días por vehículo; estado A tiempo / Aceptable / Retraso por pedido y en el feedback.
+- [x] Fase 10: Reclutamiento alimentado por una hoja de Excel / Google Sheets: cada fila nueva aparece sola como candidato con su zona y sus documentos (enlaces); la web lleva la etapa Propuesta → Entrevista → Capacitación → Aprobado / Descartado, con fechas y notas. Resumen por zona. Sincronización automática y carga manual del archivo.
 
 ## Puesta en marcha
 
@@ -18,6 +19,7 @@
 4. Registrar choppers y sus turnos; después asociar bolsos, deudas y pagos.
 5. Descargar la plantilla de pedidos desde Feedback, completar sus columnas e importarla. Asociar los pedidos por ID del sistema o cédula. Revisar filas sin chopper.
 6. Generar feedback por período, revisar el borrador, exportar PDF y enviar por WhatsApp. Marcar la lectura cuando el chopper lo confirme.
-7. Publicar desde Lovable cuando los datos de configuración y permisos estén revisados.
+7. En Reclutamiento → Conexión con Excel, pegar el enlace de la hoja (compartida como «Cualquier persona con el enlace puede ver»). Para que se sincronice aunque nadie tenga la pantalla abierta, programar en Lovable un cron que haga POST a `/api/cron/sincronizar-candidatos` cada 5 minutos.
+8. Publicar desde Lovable cuando los datos de configuración y permisos estén revisados.
 
 La base de datos arranca sin datos operativos reales. Los cálculos de saldos, cuotas y tiempos residen en la base de datos; las exportaciones CSV reflejan los datos visibles. La URL de WhatsApp abre el servicio externo, pero no confirma automáticamente la entrega del mensaje.

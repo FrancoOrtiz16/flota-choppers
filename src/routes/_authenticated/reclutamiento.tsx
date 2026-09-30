@@ -1,0 +1,400 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { AlertTriangle, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { EstadoVacio } from "@/components/EstadoVacio";
+import { EtiquetaBadge, waLink } from "@/components/flota/Badges";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { formatFecha, formatFechaHora, inputLocalAIso, isoAInputLocal } from "@/lib/format";
+import { downloadCsv } from "@/lib/operaciones";
+import { CAMPO_TEXTO, enlaceDescarga, interpretarHoja } from "@/lib/reclutamiento-excel";
+import { sincronizarCandidatos } from "@/lib/reclutamiento.functions";
+import {
+  ETAPAS, REFRESCO_MS, ZONAS, documentosFaltantes, etapaAyuda, flotaSugerida, zonaCandidato, etapaClase, etapaTitulo, traducirErrorReclutamiento, useCandidatos, useCandidatosPorZona, useFuenteReclutamiento,
+  type Candidato, type Etapa,
+} from "@/lib/reclutamiento";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+export const Route = createFileRoute("/_authenticated/reclutamiento")({
+  head: () => ({
+    meta: [
+      { title: "Reclutamiento — Choppi Flota" },
+      { name: "description", content: "Propuestas, entrevistas y capacitación de nuevos choppers, alimentadas desde la hoja de Excel." },
+      { property: "og:title", content: "Reclutamiento — Choppi Flota" },
+      { property: "og:description", content: "Propuestas, entrevistas y capacitación de nuevos choppers, alimentadas desde la hoja de Excel." },
+    ],
+  }),
+  component: Reclutamiento,
+});
+
+const TODAS = "todas";
+const SIN_ZONA = "Sin zona";
+const ZONA_HOJA = "hoja";
+type FormGestion = { id: string; etapa: Etapa; zona_asignada: string; zona_hoja: string; fecha_entrevista: string; fecha_capacitacion: string; notas: string };
+const zonaDe = (c: Candidato) => zonaCandidato(c) || SIN_ZONA;
+
+function Reclutamiento() {
+  const qc = useQueryClient();
+  const { esAdmin } = useAuth();
+  const { data: candidatos, isLoading } = useCandidatos();
+  const { data: fuente } = useFuenteReclutamiento();
+  const { data: zonas } = useCandidatosPorZona();
+  const sincronizarFn = useServerFn(sincronizarCandidatos);
+  const [busqueda, setBusqueda] = useState("");
+  const [filtroEtapa, setFiltroEtapa] = useState<string>(TODAS);
+  const [filtroZona, setFiltroZona] = useState(TODAS);
+  const [verFuera, setVerFuera] = useState(false);
+  const [ver, setVer] = useState<Candidato | null>(null);
+  const [gestion, setGestion] = useState<FormGestion | null>(null);
+  const [url, setUrl] = useState<string | null>(null);
+
+  const refrescar = () => qc.invalidateQueries({ queryKey: ["reclutamiento"] });
+
+  const sincronizar = useMutation({
+    mutationFn: (soloSiVencida: boolean) => sincronizarFn({ data: { soloSiVencida } }),
+    onSuccess: (r, soloSiVencida) => {
+      refrescar();
+      if (soloSiVencida) {
+        if (r.estado === "ok" && r.nuevos) toast.success(r.nuevos === 1 ? "Llegó 1 candidato nuevo desde el Excel" : `Llegaron ${r.nuevos} candidatos nuevos desde el Excel`);
+        return;
+      }
+      if (r.estado === "ok") toast.success(`Hoja sincronizada: ${r.nuevos} nuevos, ${r.actualizados} actualizados`);
+      else if (r.estado === "omitida") toast.info(r.motivo);
+      else toast.error(r.mensaje);
+    },
+    onError: (e: Error, soloSiVencida) => { if (!soloSiVencida) toast.error(traducirErrorReclutamiento(e.message)); },
+  });
+
+  // Mientras la pantalla está abierta, revisa la hoja sola; el servidor evita descargarla más de una vez cada 2 minutos.
+  const hayFuente = !!fuente?.url && fuente.activa;
+  useEffect(() => {
+    if (!hayFuente) return;
+    const revisar = () => { if (!document.hidden) sincronizar.mutate(true); };
+    revisar();
+    const t = setInterval(revisar, REFRESCO_MS);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hayFuente]);
+
+  const guardarGestion = useMutation({
+    mutationFn: async (f: FormGestion) => {
+      const { error } = await supabase.from("candidatos").update({
+        etapa: f.etapa, notas: f.notas.trim(), zona_asignada: f.zona_asignada === ZONA_HOJA ? "" : f.zona_asignada,
+        fecha_entrevista: inputLocalAIso(f.fecha_entrevista), fecha_capacitacion: inputLocalAIso(f.fecha_capacitacion),
+      }).eq("id", f.id);
+      if (error) throw new Error(traducirErrorReclutamiento(error.message));
+    },
+    onSuccess: () => { toast.success("Candidato actualizado"); setGestion(null); setVer(null); refrescar(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const guardarFuente = useMutation({
+    mutationFn: async (cambios: { url?: string; activa?: boolean }) => {
+      if (cambios.url) enlaceDescarga(cambios.url);
+      const { error } = await supabase.from("reclutamiento_fuente").update(cambios).eq("id", 1);
+      if (error) throw new Error(traducirErrorReclutamiento(error.message));
+    },
+    onSuccess: (_, cambios) => {
+      toast.success("Conexión guardada");
+      setUrl(null);
+      refrescar();
+      if (cambios.url) sincronizar.mutate(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const cargarArchivo = useMutation({
+    mutationFn: async (archivo: File) => {
+      const lectura = interpretarHoja(new Uint8Array(await archivo.arrayBuffer()));
+      if (!lectura.filas.length) throw new Error("El archivo no tiene filas con nombre de candidato.");
+      const { data, error } = await supabase.rpc("sincronizar_candidatos", { _filas: lectura.filas as never });
+      if (error) throw new Error(traducirErrorReclutamiento(error.message));
+      const r = data as { nuevos: number; actualizados: number };
+      return { ...r, columnas: Object.entries(lectura.columnas).map(([campo, col]) => `${CAMPO_TEXTO[campo] ?? campo}: «${col}»`).join(" · ") };
+    },
+    onSuccess: (r) => { toast.success(`Archivo cargado: ${r.nuevos} nuevos, ${r.actualizados} actualizados`, { description: r.columnas }); refrescar(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const listaZonas = useMemo(() => [...new Set((candidatos ?? []).map(zonaDe))].sort((a, b) => a.localeCompare(b, "es")), [candidatos]);
+  const filtrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return (candidatos ?? []).filter((c) =>
+      (verFuera || c.en_excel)
+      && (filtroEtapa === TODAS || c.etapa === filtroEtapa)
+      && (filtroZona === TODAS || zonaDe(c) === filtroZona)
+      && (!q || [c.nombre, c.cedula, c.telefono, c.correo, zonaDe(c), c.direccion].some((v) => v.toLowerCase().includes(q))));
+  }, [candidatos, busqueda, filtroEtapa, filtroZona, verFuera]);
+  const cuenta = (etapa: Etapa) => (candidatos ?? []).filter((c) => c.etapa === etapa && (verFuera || c.en_excel)).length;
+  const fuera = (candidatos ?? []).filter((c) => !c.en_excel).length;
+
+  const abrirGestion = (c: Candidato) => setGestion({
+    id: c.id, etapa: c.etapa as Etapa, notas: c.notas, zona_asignada: c.zona_asignada || ZONA_HOJA, zona_hoja: c.zona,
+    fecha_entrevista: isoAInputLocal(c.fecha_entrevista), fecha_capacitacion: isoAInputLocal(c.fecha_capacitacion),
+  });
+  const exportar = () => downloadCsv("candidatos.csv", filtrados.map((c) => ({
+    nombre: c.nombre, cedula: c.cedula, telefono: c.telefono, correo: c.correo, zona: zonaDe(c), direccion: c.direccion, vehiculo: c.vehiculo, etapa: c.etapa,
+    registro: formatFecha(c.fecha_registro), entrevista: formatFechaHora(c.fecha_entrevista), capacitacion: formatFechaHora(c.fecha_capacitacion),
+    documentos_faltantes: documentosFaltantes(c.documentos).join(", "), documentos: c.documentos.map((d) => d.url).join(" "), notas: c.notas,
+  })));
+
+  return (
+    <AppLayout titulo="Reclutamiento" breadcrumbs={["Inicio", "Reclutamiento"]}
+      acciones={<>
+        <Button variant="outline" disabled={!fuente?.url || sincronizar.isPending} onClick={() => sincronizar.mutate(false)}>
+          <RefreshCw className={`mr-1 h-4 w-4 ${sincronizar.isPending ? "animate-spin" : ""}`} />Sincronizar
+        </Button>
+        <Button variant="outline" disabled={!filtrados.length} onClick={exportar}><Download className="mr-1 h-4 w-4" />CSV</Button>
+      </>}>
+      <EstadoFuente fuente={fuente} />
+
+      <Tabs defaultValue="candidatos" className="mt-4 space-y-4">
+        <TabsList><TabsTrigger value="candidatos">Candidatos</TabsTrigger><TabsTrigger value="zonas">Por zona</TabsTrigger><TabsTrigger value="conexion">Conexión con Excel</TabsTrigger></TabsList>
+
+        <TabsContent value="candidatos" className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {ETAPAS.map((etapa) => (
+              <button key={etapa} type="button" onClick={() => setFiltroEtapa(filtroEtapa === etapa ? TODAS : etapa)} title={etapaAyuda[etapa]}
+                className={`rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/50 ${filtroEtapa === etapa ? "border-primary ring-1 ring-primary" : ""}`}>
+                <p className="text-sm text-muted-foreground">{etapaTitulo[etapa]}</p>
+                <p className="metric-value">{cuenta(etapa)}</p>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Input className="w-full sm:w-64" placeholder="Buscar nombre, cédula, teléfono…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar candidato" />
+            <Select value={filtroZona} onValueChange={setFiltroZona}>
+              <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value={TODAS}>Todas las zonas</SelectItem>{listaZonas.map((z) => <SelectItem key={z} value={z}>{z}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={filtroEtapa} onValueChange={setFiltroEtapa}>
+              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value={TODAS}>Todas las etapas</SelectItem>{ETAPAS.map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
+            </Select>
+            {fuera > 0 && (
+              <label className="flex items-center gap-2 text-sm"><Switch checked={verFuera} onCheckedChange={setVerFuera} />Mostrar {fuera} que ya no están en el Excel</label>
+            )}
+          </div>
+
+          <Card className="overflow-x-auto">
+            {isLoading ? <div className="space-y-2 p-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}</div>
+              : !candidatos?.length ? (
+                <EstadoVacio icono={UserPlus} titulo="Sin candidatos todavía"
+                  descripcion={fuente?.url ? "Cuando alguien se registre en la hoja aparecerá aquí automáticamente." : "Conecta la hoja de Excel o Google Sheets donde se registran los nuevos choppers."} />
+              ) : (
+                <Table>
+                  <TableHeader><TableRow><TableHead>Candidato</TableHead><TableHead>Zona</TableHead><TableHead>Contacto</TableHead><TableHead>Documentos</TableHead><TableHead>Registro</TableHead><TableHead>Etapa</TableHead><TableHead>Próxima cita</TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    {!filtrados.length && <TableRow><TableCell colSpan={7} className="p-6 text-center text-sm text-muted-foreground">Ningún candidato coincide con los filtros.</TableCell></TableRow>}
+                    {filtrados.map((c) => (
+                      <TableRow key={c.id} className={`cursor-pointer ${c.en_excel ? "" : "opacity-60"}`} onClick={() => setVer(c)}>
+                        <TableCell><p className="font-medium">{c.nombre}</p><p className="text-xs text-muted-foreground">{c.cedula ? `C.I. ${c.cedula}` : "Sin cédula"}{c.vehiculo ? ` · ${c.vehiculo}` : ""}</p></TableCell>
+                        <TableCell><span className={`inline-flex items-center gap-1 text-sm ${zonaCandidato(c) ? "" : "text-state-inactivo"}`}><MapPin className="h-3.5 w-3.5 text-muted-foreground" />{zonaDe(c)}</span>{c.direccion && <p className="max-w-56 truncate text-xs text-muted-foreground" title={c.direccion}>{c.direccion}</p>}</TableCell>
+                        <TableCell className="text-sm">{c.telefono || "—"}{c.correo && <p className="text-xs text-muted-foreground">{c.correo}</p>}</TableCell>
+                        <TableCell><DocumentosEstado docs={c.documentos} /></TableCell>
+                        <TableCell className="whitespace-nowrap text-sm">{formatFecha(c.fecha_registro)}</TableCell>
+                        <TableCell><EtiquetaBadge valor={c.etapa} clases={etapaClase} />{!c.en_excel && <p className="mt-1 text-xs text-muted-foreground">Fuera del Excel</p>}</TableCell>
+                        <TableCell className="whitespace-nowrap text-sm">{proximaCita(c)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="zonas">
+          <Card className="overflow-x-auto">
+            {!zonas?.length ? <EstadoVacio icono={MapPin} titulo="Sin zonas" descripcion="Las zonas se toman de la columna «Zona» de la hoja." /> : (
+              <Table>
+                <TableHeader><TableRow><TableHead>Zona</TableHead>{ETAPAS.map((e) => <TableHead key={e} className="text-right">{e}</TableHead>)}<TableHead className="text-right">Total</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {zonas.map((z) => (
+                    <TableRow key={z.zona} className="cursor-pointer" onClick={() => { setFiltroZona(z.zona ?? SIN_ZONA); toast.info(`Filtrando por ${z.zona} en Candidatos`); }}>
+                      <TableCell className="font-medium">{z.zona}</TableCell>
+                      {[z.propuestas, z.entrevistas, z.capacitaciones, z.aprobados, z.descartados].map((n, i) => <TableCell key={i} className="text-right tabular-nums">{n || "—"}</TableCell>)}
+                      <TableCell className="text-right font-semibold tabular-nums">{z.total}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="conexion" className="max-w-3xl space-y-4">
+          <Card className="space-y-4 p-5">
+            <h2 className="flex items-center gap-2 font-semibold"><FileSpreadsheet className="h-4 w-4 text-primary" />Hoja conectada</h2>
+            {esAdmin ? (
+              <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); guardarFuente.mutate({ url: (url ?? fuente?.url ?? "").trim() }); }}>
+                <div className="space-y-1">
+                  <Label htmlFor="url-hoja">Enlace de la hoja (Google Sheets, OneDrive o SharePoint)</Label>
+                  <Input id="url-hoja" type="url" placeholder="https://docs.google.com/spreadsheets/d/…" value={url ?? fuente?.url ?? ""} onChange={(e) => setUrl(e.target.value)} />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="flex items-center gap-2 text-sm">
+                    <Switch checked={fuente?.activa ?? true} onCheckedChange={(v) => guardarFuente.mutate({ activa: v })} />Sincronización automática
+                  </label>
+                  <Button type="submit" disabled={guardarFuente.isPending || !(url ?? fuente?.url ?? "").trim()}>{guardarFuente.isPending ? "Guardando…" : "Guardar y sincronizar"}</Button>
+                </div>
+              </form>
+            ) : (
+              <p className="text-sm text-muted-foreground">{fuente?.url ? "Hay una hoja conectada. Solo Administración puede cambiarla." : "Pide a Administración que conecte la hoja de reclutamiento."}</p>
+            )}
+          </Card>
+
+          <Card className="space-y-3 p-5 text-sm">
+            <h2 className="font-semibold">Cómo preparar la hoja</h2>
+            <ol className="list-decimal space-y-1.5 pl-5 text-muted-foreground">
+              <li>Sirve tal cual la hoja de respuestas del formulario de nuevos choppers: se leen <b>Nombre y apellidos</b>, <b>tipo y número de cédula</b>, <b>Correo</b>, <b>Número telefónico</b>, <b>Dirección donde reside</b>, <b>Tipo de vehículo</b>, <b>Estatus</b> y <b>Marca temporal</b>. El resto de respuestas (placa, año del carro, experiencia, fecha de nacimiento…) se ve en la ficha del candidato.</li>
+              <li>La <b>zona</b> se deduce de la dirección (Caracas o Guarenas-Guatire). Si no se puede, el candidato queda «Sin zona» y se asigna en «Gestionar».</li>
+              <li>Los PDF y la foto subidos en el formulario se muestran como <b>documentos</b>: cédula, licencia, RIF, certificado de registro o carnet de circulación, RCV, foto tipo carnet y antecedentes (opcional). La web avisa cuáles faltan. Los archivos de Drive deben poder abrirse por quien revisa.</li>
+              <li>La columna <b>Estatus</b> es opcional: si dice Propuesta, Entrevista, Capacitación, Aprobado o Descartado, se aplica. Si está vacía, el candidato entra como Propuesta y la etapa se lleva desde aquí.</li>
+              <li><b>Google Sheets:</b> Compartir → «Cualquier persona con el enlace» puede ver, y pega el enlace. <b>Excel en OneDrive/SharePoint:</b> Compartir → «Cualquier persona con el vínculo» y pega ese vínculo.</li>
+              <li>Cada candidato se identifica por su cédula (o correo o teléfono si no hay cédula): si vuelve a aparecer, se actualiza en lugar de duplicarse.</li>
+            </ol>
+            <p className="text-muted-foreground">La web revisa la hoja cada minuto mientras alguien tiene abierta esta pantalla, y el servidor puede hacerlo solo con la tarea programada <code className="rounded bg-muted px-1">/api/cron/sincronizar-candidatos</code>.</p>
+          </Card>
+
+          <Card className="space-y-3 p-5">
+            <h2 className="font-semibold">Cargar un archivo manualmente</h2>
+            <p className="text-sm text-muted-foreground">Si la hoja no puede publicarse con enlace, sube el archivo completo (.xlsx, .xls o .csv). Los candidatos que no estén en el archivo quedan marcados como «Fuera del Excel».</p>
+            <label className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold ${cargarArchivo.isPending ? "pointer-events-none opacity-50" : ""}`}>
+              <Upload className="size-4" />{cargarArchivo.isPending ? "Cargando…" : "Seleccionar archivo"}
+              <input className="sr-only" type="file" accept=".csv,.xlsx,.xls" onChange={(e) => { const f = e.target.files?.[0]; if (f) cargarArchivo.mutate(f); e.target.value = ""; }} />
+            </label>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={!!ver && !gestion} onOpenChange={(o) => !o && setVer(null)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          {ver && <>
+            <DialogHeader><DialogTitle className="flex flex-wrap items-center gap-2">{ver.nombre}<EtiquetaBadge valor={ver.etapa} clases={etapaClase} /></DialogTitle></DialogHeader>
+            <div className="grid gap-3 text-sm sm:grid-cols-2">
+              <Dato titulo="Zona" valor={zonaDe(ver)} />
+              <Dato titulo="Flota sugerida" valor={flotaSugerida(ver)?.nombre ?? ""} />
+              <div className="sm:col-span-2"><Dato titulo="Dirección" valor={ver.direccion} /></div>
+              <Dato titulo="Cédula" valor={ver.cedula} />
+              <Dato titulo="Teléfono" valor={ver.telefono} />
+              <Dato titulo="Correo" valor={ver.correo} />
+              <Dato titulo="Vehículo" valor={ver.vehiculo} />
+              <Dato titulo="Registro" valor={formatFechaHora(ver.fecha_registro)} />
+              <Dato titulo="Entrevista" valor={formatFechaHora(ver.fecha_entrevista)} />
+              <Dato titulo="Capacitación" valor={formatFechaHora(ver.fecha_capacitacion)} />
+            </div>
+            {ver.notas && <p className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm">{ver.notas}</p>}
+
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold">Documentos</h3>
+              {documentosFaltantes(ver.documentos).length > 0 && <p className="text-sm text-state-error">Faltan: {documentosFaltantes(ver.documentos).join(", ")}.</p>}
+              {!ver.documentos.length ? <p className="text-sm text-state-error">La hoja no trae documentos para este candidato.</p> : (
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {ver.documentos.map((d) => (
+                    <li key={d.url}><a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-lg border p-2 text-sm hover:border-primary hover:text-primary">
+                      <FileText className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{d.nombre}</span><ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                    </a></li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {Object.keys(ver.datos_extra).length > 0 && (
+              <details className="rounded-lg border p-3 text-sm">
+                <summary className="cursor-pointer font-semibold">Respuestas completas de la hoja{ver.fila_excel ? ` (fila ${ver.fila_excel})` : ""}</summary>
+                <dl className="mt-2 grid gap-2">
+                  {Object.entries(ver.datos_extra).map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="whitespace-pre-wrap">{v}</dd></div>)}
+                </dl>
+              </details>
+            )}
+            <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>
+            <DialogFooter className="gap-2">
+              {ver.telefono && <Button variant="outline" asChild><a href={waLink(ver.telefono)} target="_blank" rel="noopener noreferrer"><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</a></Button>}
+              <Button onClick={() => abrirGestion(ver)}>Gestionar etapa</Button>
+            </DialogFooter>
+          </>}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!gestion} onOpenChange={(o) => !o && setGestion(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Gestionar candidato</DialogTitle></DialogHeader>
+          {gestion && (
+            <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); guardarGestion.mutate(gestion); }}>
+              <div className="space-y-1"><Label>Etapa</Label>
+                <Select value={gestion.etapa} onValueChange={(v) => setGestion({ ...gestion, etapa: v as Etapa })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{ETAPAS.map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">{etapaAyuda[gestion.etapa]}</p>
+              </div>
+              <div className="space-y-1"><Label>Zona</Label>
+                <Select value={gestion.zona_asignada} onValueChange={(v) => setGestion({ ...gestion, zona_asignada: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ZONA_HOJA}>Según la hoja ({gestion.zona_hoja || "sin deducir"})</SelectItem>
+                    {ZONAS.map((z) => <SelectItem key={z} value={z}>{z}</SelectItem>)}
+                    <SelectItem value="Otra zona">Otra zona</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1"><Label htmlFor="f-entrevista">Fecha de entrevista</Label><Input id="f-entrevista" type="datetime-local" value={gestion.fecha_entrevista} onChange={(e) => setGestion({ ...gestion, fecha_entrevista: e.target.value })} /></div>
+                <div className="space-y-1"><Label htmlFor="f-capacitacion">Fecha de capacitación</Label><Input id="f-capacitacion" type="datetime-local" value={gestion.fecha_capacitacion} onChange={(e) => setGestion({ ...gestion, fecha_capacitacion: e.target.value })} /></div>
+              </div>
+              <div className="space-y-1"><Label htmlFor="f-notas">Notas</Label><Textarea id="f-notas" rows={4} placeholder="Resultado de la entrevista, documentos pendientes…" value={gestion.notas} onChange={(e) => setGestion({ ...gestion, notas: e.target.value })} /></div>
+              <DialogFooter><Button type="button" variant="ghost" onClick={() => setGestion(null)}>Cancelar</Button><Button type="submit" disabled={guardarGestion.isPending}>{guardarGestion.isPending ? "Guardando…" : "Guardar"}</Button></DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+    </AppLayout>
+  );
+}
+
+function proximaCita(c: Candidato) {
+  if (c.etapa === "Entrevista" && c.fecha_entrevista) return `Entrevista ${formatFechaHora(c.fecha_entrevista)}`;
+  if (c.etapa === "Capacitación" && c.fecha_capacitacion) return `Capacitación ${formatFechaHora(c.fecha_capacitacion)}`;
+  return <span className="text-muted-foreground">—</span>;
+}
+
+function DocumentosEstado({ docs }: { docs: Candidato["documentos"] }) {
+  const faltan = documentosFaltantes(docs);
+  if (!faltan.length) return <span className="inline-flex items-center gap-1 text-sm text-state-activo"><CheckCircle2 className="h-3.5 w-3.5" />Completos</span>;
+  return <span className="inline-flex items-center gap-1 text-sm text-state-error" title={`Faltan: ${faltan.join(", ")}`}><FileText className="h-3.5 w-3.5" />Faltan {faltan.length}</span>;
+}
+
+function Dato({ titulo, valor }: { titulo: string; valor: string }) {
+  return <div><p className="text-xs text-muted-foreground">{titulo}</p><p className="font-medium">{valor || "—"}</p></div>;
+}
+
+function EstadoFuente({ fuente }: { fuente: ReturnType<typeof useFuenteReclutamiento>["data"] }) {
+  if (!fuente?.url) {
+    return <Card className="flex items-center gap-3 p-4 text-sm"><FileSpreadsheet className="h-5 w-5 shrink-0 text-primary" /><p>Aún no hay una hoja conectada. Configúrala en <b>Conexión con Excel</b>.</p></Card>;
+  }
+  const error = fuente.ultimo_ok === false;
+  return (
+    <Card className={`flex flex-wrap items-center gap-3 p-4 text-sm ${error ? "border-state-error/40" : ""}`}>
+      {error ? <AlertTriangle className="h-5 w-5 shrink-0 text-state-error" /> : <CheckCircle2 className="h-5 w-5 shrink-0 text-state-activo" />}
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">{!fuente.activa ? "Sincronización automática en pausa" : error ? "No se pudo leer la hoja" : "Conectada a la hoja de Excel"}</p>
+        <p className="text-muted-foreground">{fuente.ultima_sincronizacion ? `Última revisión ${formatFechaHora(fuente.ultima_sincronizacion)} · ` : ""}{fuente.ultimo_mensaje || "Todavía no se ha sincronizado."}</p>
+      </div>
+    </Card>
+  );
+}

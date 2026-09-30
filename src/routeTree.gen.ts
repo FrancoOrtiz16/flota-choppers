@@ -20,11 +20,13 @@ import { Route as AuthenticatedFlotaRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
 import { Route as AuthenticatedMapasRouteImport } from './routes/_authenticated/mapas'
 import { Route as AuthenticatedPagosRouteImport } from './routes/_authenticated/pagos'
+import { Route as AuthenticatedReclutamientoRouteImport } from './routes/_authenticated/reclutamiento'
 import { Route as AuthenticatedStockRouteImport } from './routes/_authenticated/stock'
 import { Route as AuthenticatedTurnosRouteImport } from './routes/_authenticated/turnos'
 import { Route as AuthenticatedUniformesRouteImport } from './routes/_authenticated/uniformes'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
 import { Route as AuthenticatedFlotaIdRouteImport } from './routes/_authenticated/flota_.$id'
+import { Route as ApiCronSincronizarCandidatosRouteImport } from './routes/api/cron/sincronizar-candidatos'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -81,6 +83,12 @@ const AuthenticatedPagosRoute = AuthenticatedPagosRouteImport.update({
   path: '/pagos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedReclutamientoRoute =
+  AuthenticatedReclutamientoRouteImport.update({
+    id: '/reclutamiento',
+    path: '/reclutamiento',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedStockRoute = AuthenticatedStockRouteImport.update({
   id: '/stock',
   path: '/stock',
@@ -106,6 +114,12 @@ const AuthenticatedFlotaIdRoute = AuthenticatedFlotaIdRouteImport.update({
   path: '/flota/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiCronSincronizarCandidatosRoute =
+  ApiCronSincronizarCandidatosRouteImport.update({
+    id: '/api/cron/sincronizar-candidatos',
+    path: '/api/cron/sincronizar-candidatos',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -118,11 +132,13 @@ export interface FileRoutesByFullPath {
   '/historial': typeof AuthenticatedHistorialRoute
   '/mapas': typeof AuthenticatedMapasRoute
   '/pagos': typeof AuthenticatedPagosRoute
+  '/reclutamiento': typeof AuthenticatedReclutamientoRoute
   '/stock': typeof AuthenticatedStockRoute
   '/turnos': typeof AuthenticatedTurnosRoute
   '/uniformes': typeof AuthenticatedUniformesRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
+  '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -134,12 +150,14 @@ export interface FileRoutesByTo {
   '/historial': typeof AuthenticatedHistorialRoute
   '/mapas': typeof AuthenticatedMapasRoute
   '/pagos': typeof AuthenticatedPagosRoute
+  '/reclutamiento': typeof AuthenticatedReclutamientoRoute
   '/stock': typeof AuthenticatedStockRoute
   '/turnos': typeof AuthenticatedTurnosRoute
   '/uniformes': typeof AuthenticatedUniformesRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/': typeof AuthenticatedIndexRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
+  '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -153,12 +171,14 @@ export interface FileRoutesById {
   '/_authenticated/historial': typeof AuthenticatedHistorialRoute
   '/_authenticated/mapas': typeof AuthenticatedMapasRoute
   '/_authenticated/pagos': typeof AuthenticatedPagosRoute
+  '/_authenticated/reclutamiento': typeof AuthenticatedReclutamientoRoute
   '/_authenticated/stock': typeof AuthenticatedStockRoute
   '/_authenticated/turnos': typeof AuthenticatedTurnosRoute
   '/_authenticated/uniformes': typeof AuthenticatedUniformesRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/flota_/$id': typeof AuthenticatedFlotaIdRoute
+  '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -173,11 +193,13 @@ export interface FileRouteTypes {
     | '/historial'
     | '/mapas'
     | '/pagos'
+    | '/reclutamiento'
     | '/stock'
     | '/turnos'
     | '/uniformes'
     | '/usuarios'
     | '/flota/$id'
+    | '/api/cron/sincronizar-candidatos'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -189,12 +211,14 @@ export interface FileRouteTypes {
     | '/historial'
     | '/mapas'
     | '/pagos'
+    | '/reclutamiento'
     | '/stock'
     | '/turnos'
     | '/uniformes'
     | '/usuarios'
     | '/'
     | '/flota/$id'
+    | '/api/cron/sincronizar-candidatos'
   id:
     | '__root__'
     | '/_authenticated'
@@ -207,18 +231,21 @@ export interface FileRouteTypes {
     | '/_authenticated/historial'
     | '/_authenticated/mapas'
     | '/_authenticated/pagos'
+    | '/_authenticated/reclutamiento'
     | '/_authenticated/stock'
     | '/_authenticated/turnos'
     | '/_authenticated/uniformes'
     | '/_authenticated/usuarios'
     | '/_authenticated/'
     | '/_authenticated/flota_/$id'
+    | '/api/cron/sincronizar-candidatos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   RestablecerRoute: typeof RestablecerRoute
+  ApiCronSincronizarCandidatosRoute: typeof ApiCronSincronizarCandidatosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -300,6 +327,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPagosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/reclutamiento': {
+      id: '/_authenticated/reclutamiento'
+      path: '/reclutamiento'
+      fullPath: '/reclutamiento'
+      preLoaderRoute: typeof AuthenticatedReclutamientoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/stock': {
       id: '/_authenticated/stock'
       path: '/stock'
@@ -335,6 +369,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFlotaIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/cron/sincronizar-candidatos': {
+      id: '/api/cron/sincronizar-candidatos'
+      path: '/api/cron/sincronizar-candidatos'
+      fullPath: '/api/cron/sincronizar-candidatos'
+      preLoaderRoute: typeof ApiCronSincronizarCandidatosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -346,6 +387,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
   AuthenticatedMapasRoute: typeof AuthenticatedMapasRoute
   AuthenticatedPagosRoute: typeof AuthenticatedPagosRoute
+  AuthenticatedReclutamientoRoute: typeof AuthenticatedReclutamientoRoute
   AuthenticatedStockRoute: typeof AuthenticatedStockRoute
   AuthenticatedTurnosRoute: typeof AuthenticatedTurnosRoute
   AuthenticatedUniformesRoute: typeof AuthenticatedUniformesRoute
@@ -362,6 +404,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,
   AuthenticatedMapasRoute: AuthenticatedMapasRoute,
   AuthenticatedPagosRoute: AuthenticatedPagosRoute,
+  AuthenticatedReclutamientoRoute: AuthenticatedReclutamientoRoute,
   AuthenticatedStockRoute: AuthenticatedStockRoute,
   AuthenticatedTurnosRoute: AuthenticatedTurnosRoute,
   AuthenticatedUniformesRoute: AuthenticatedUniformesRoute,
@@ -377,6 +420,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   RestablecerRoute: RestablecerRoute,
+  ApiCronSincronizarCandidatosRoute: ApiCronSincronizarCandidatosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
