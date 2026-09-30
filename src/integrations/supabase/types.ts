@@ -1096,6 +1096,24 @@ export type Database = {
         }
         Relationships: []
       }
+      uniforme_minimos: {
+        Row: {
+          minimo: number
+          prenda: string
+          talla: string
+        }
+        Insert: {
+          minimo?: number
+          prenda: string
+          talla: string
+        }
+        Update: {
+          minimo?: number
+          prenda?: string
+          talla?: string
+        }
+        Relationships: []
+      }
       uniforme_movimientos: {
         Row: {
           anulado: boolean
@@ -1533,7 +1551,9 @@ export type Database = {
           ajustes: number | null
           disponible: number | null
           entregado: number | null
+          estado_stock: string | null
           ingresado: number | null
+          minimo: number | null
           orden: number | null
           prenda: string | null
           talla: string | null
