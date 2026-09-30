@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Timer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { STAGES, average } from "@/lib/operaciones";
+import { STAGES, average, colorEntrega } from "@/lib/operaciones";
 import { formatFechaHora } from "@/lib/format";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { PedidoForm } from "@/components/pedidos/PedidoForm";
@@ -29,6 +29,8 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
     },
   });
   const validos = (pedidos ?? []).filter((o) => !o.cancelado);
+  const evaluadas = validos.filter((o) => o.estado_entrega && o.estado_entrega !== "Revisar datos");
+  const conRetraso = evaluadas.filter((o) => o.estado_entrega === "Retraso").length;
   const maximo = (etapa: string) => standards?.find((s) => s.etapa === etapa && s.vehiculo === (vehiculo === "Carro" ? "Carro" : "Moto"))?.maximo_min;
 
   return (
@@ -43,6 +45,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
               <Card key={s.key} className="p-3">
                 <p className="text-xs text-muted-foreground">{s.name}</p>
                 <p className={`metric-value text-xl ${max && v && v > Number(max) ? "text-state-error" : ""}`}>{v == null ? "—" : `${v.toFixed(1)} min`}</p>
+                {s.key === "entrega_cliente" && evaluadas.length > 0 && <p className={`text-xs ${conRetraso ? "text-state-error" : "text-muted-foreground"}`}>{conRetraso} de {evaluadas.length} con retraso por distancia</p>}
               </Card>
             );
           })}
@@ -68,7 +71,13 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
                   {STAGES.map((s) => {
                     const v = o[s.key];
                     const max = maximo(s.key);
-                    return <TableCell key={s.key} className={`text-right tabular-nums ${max && v && v > Number(max) ? "font-bold text-state-error" : ""}`}>{v ?? "—"}</TableCell>;
+                    const dist = s.key === "entrega_cliente" ? o.estado_entrega : null;
+                    return (
+                      <TableCell key={s.key} title={dist ? `${dist}: esperado ${o.entrega_esperada} min para ${o.distancia_km} km` : undefined} className={`text-right tabular-nums ${dist ? (colorEntrega[dist] ?? "") : max && v && v > Number(max) ? "font-bold text-state-error" : ""}`}>
+                        {v ?? "—"}
+                        {dist && <span className="block text-xs font-normal not-italic text-muted-foreground">esp. {o.entrega_esperada} · {o.distancia_km} km</span>}
+                      </TableCell>
+                    );
                   })}
                   <TableCell className="text-right font-semibold tabular-nums">{o.tiempo_total ?? "—"}</TableCell>
                 </TableRow>

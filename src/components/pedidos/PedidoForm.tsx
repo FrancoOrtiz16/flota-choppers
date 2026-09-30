@@ -221,7 +221,7 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
           <div className="grid gap-4 sm:grid-cols-4">
             <div className="space-y-1"><Label className="text-xs">Productos pedidos</Label><Input type="number" min="0" {...register("cantidad_productos_pedidos")} />{err("cantidad_productos_pedidos")}</div>
             <div className="space-y-1"><Label className="text-xs">Productos surtidos</Label><Input type="number" min="0" {...register("cantidad_productos_surtidos")} />{err("cantidad_productos_surtidos")}</div>
-            <div className="space-y-1"><Label className="text-xs">Distancia (km)</Label><Input type="number" min="0" step="0.1" {...register("distancia_km")} />{err("distancia_km")}</div>
+            <div className="space-y-1"><Label className="text-xs">Distancia comercio → cliente (km)</Label><Input type="number" min="0" step="0.1" {...register("distancia_km")} />{err("distancia_km")}</div>
             <div className="space-y-1"><Label className="text-xs">Calificación</Label>
               <Controller control={control} name="calificacion_cliente" render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>

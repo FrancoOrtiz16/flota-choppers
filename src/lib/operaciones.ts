@@ -8,6 +8,9 @@ export const useChoppers = () => useQuery({ queryKey: ["choppers", "all"], query
 export const useDebts = () => useQuery({ queryKey: ["debts"], queryFn: async () => { const {data,error}=await supabase.from("debts_resumen").select("*").order("created_at",{ascending:false}); if(error) throw error; return data; } });
 export const usePayments = () => useQuery({ queryKey: ["payments"], queryFn: async () => { const {data,error}=await supabase.from("payments").select("*").order("fecha",{ascending:false}); if(error) throw error; return data; } });
 export const useOrders = () => useQuery({ queryKey: ["orders"], queryFn: async () => { const {data,error}=await supabase.from("orders_tiempos").select("*").order("creado_at",{ascending:false}).limit(1000); if(error) throw error; return data; } });
+export const useModeloEntrega = () => useQuery({ queryKey: ["modelo_entrega"], queryFn: async () => { const {data,error}=await supabase.from("modelo_entrega").select("*"); if(error) throw error; return data; } });
+// Estado de la entrega al cliente frente a lo esperado por distancia (vista orders_tiempos). Reemplaza el máximo fijo cuando existe.
+export const colorEntrega: Record<string,string> = { "A tiempo":"text-state-activo", "Aceptable":"text-state-inactivo", "Retraso":"font-bold text-state-error", "Revisar datos":"italic text-muted-foreground" };
 export const STAGES = [
  {key:"espera_asignacion",name:"Espera de asignación"},{key:"llegada_comercio",name:"Llegada al comercio"},{key:"seleccion_productos",name:"Selección de productos"},{key:"caja_pago",name:"Caja / pago"},{key:"entrega_cliente",name:"Entrega al cliente"}
 ] as const;

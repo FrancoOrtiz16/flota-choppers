@@ -1286,6 +1286,18 @@ export type Database = {
           },
         ]
       }
+      modelo_entrega: {
+        Row: {
+          base_min: number | null
+          margen: number | null
+          metodo: string | null
+          min_por_km: number | null
+          pedidos_muestra: number | null
+          vehiculo: string | null
+          velocidad_mediana_kmh: number | null
+        }
+        Relationships: []
+      }
       orders_tiempos: {
         Row: {
           asignado_at: string | null
@@ -1306,7 +1318,10 @@ export type Database = {
           distancia_km: number | null
           en_camino_at: string | null
           entrega_cliente: number | null
+          entrega_desvio: number | null
+          entrega_esperada: number | null
           entregado_at: string | null
+          estado_entrega: string | null
           espera_asignacion: number | null
           fill_rate: number | null
           flota: string | null
@@ -1323,6 +1338,7 @@ export type Database = {
           tipo_programacion: string | null
           updated_at: string | null
           vehiculo: string | null
+          velocidad_kmh: number | null
         }
         Relationships: [
           {

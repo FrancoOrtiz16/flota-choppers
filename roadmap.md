@@ -8,6 +8,7 @@
 - [x] Fase 6: resumen, alertas, exportaciones CSV, controles de acceso y guía visual aplicada.
 - [x] Fase 7: incidencias por chopper, stock de productos en mano con descuento automático por pedido y carga manual de pedidos con sus tiempos.
 - [x] Fase 8: uniformes en sede (camisas y chaquetas por talla: XS, S, M, L, XL, XXL y Talla única, con aviso de stock bajo por mínimo) y proveedores con precios al mayor e historial de contactos. Solo Administración.
+- [x] Fase 9: tiempo de entrega esperado según los km del comercio al cliente, aprendido automáticamente del historial de 60 días por vehículo; estado A tiempo / Aceptable / Retraso por pedido y en el feedback.
 
 ## Puesta en marcha
 
