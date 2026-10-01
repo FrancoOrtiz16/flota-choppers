@@ -14,6 +14,18 @@ export const colorEntrega: Record<string,string> = { "A tiempo":"text-state-acti
 export const STAGES = [
  {key:"espera_asignacion",name:"Espera de asignación"},{key:"llegada_comercio",name:"Llegada al comercio"},{key:"seleccion_productos",name:"Selección de productos"},{key:"caja_pago",name:"Caja / pago"},{key:"entrega_cliente",name:"Entrega al cliente"}
 ] as const;
+// Estándar del minuto por producto (time_standards.etapa), configurable junto a las etapas.
+export const ESTANDAR_POR_PRODUCTO = { key: "min_por_producto", name: "Tiempo por producto" } as const;
+// Semáforo frente al estándar: hasta la meta, verde; entre la meta y el máximo, amarillo (cerca, con margen de mejora);
+// por encima del máximo, rojo. Sin máximo, el rojo empieza en meta +25 %; sin meta, solo se marca lo que pasa el máximo.
+export function colorTiempo(valor: number | null | undefined, estandar?: { meta_min: number | null; maximo_min: number | null } | null) {
+  if (valor == null || !estandar) return "";
+  const meta = estandar.meta_min == null ? null : Number(estandar.meta_min);
+  const max = estandar.maximo_min != null ? Number(estandar.maximo_min) : meta != null ? meta * 1.25 : null;
+  if (max != null && valor > max) return "font-bold text-state-error";
+  if (meta == null) return "";
+  return valor <= meta ? "text-state-activo" : "text-state-inactivo";
+}
 export const average = (values:(number|null|undefined)[]) => { const valid=values.filter((v):v is number=>v!=null&&Number.isFinite(v)); return valid.length ? valid.reduce((a,b)=>a+b,0)/valid.length : null; };
 export function downloadCsv(filename:string, rows:Record<string,unknown>[]) { if(!rows.length) return; const keys=Object.keys(rows[0] ?? {}); const esc=(v:unknown)=>{ let s=String(v??""); if(/^[=+\-@\t\r]/.test(s)) s="'"+s; return `"${s.replaceAll('"','""')}"`; }; const text='\uFEFF'+[keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\r\n'); const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
 export const isoToday=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Caracas"});

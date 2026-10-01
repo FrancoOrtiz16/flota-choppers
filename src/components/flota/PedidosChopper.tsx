@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Timer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { STAGES, average, colorEntrega } from "@/lib/operaciones";
+import { ESTANDAR_POR_PRODUCTO, STAGES, average, colorEntrega, colorTiempo } from "@/lib/operaciones";
 import { diaCaracas, formatFechaHora, formatHoraExacta, mesCaracas, nombreMes } from "@/lib/format";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { PedidoForm } from "@/components/pedidos/PedidoForm";
@@ -29,7 +29,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
       return data;
     },
   });
-  const maximo = (etapa: string) => standards?.find((s) => s.etapa === etapa && s.vehiculo === (vehiculo === "Carro" ? "Carro" : "Moto"))?.maximo_min;
+  const estandar = (etapa: string) => standards?.find((s) => s.etapa === etapa && s.vehiculo === (vehiculo === "Carro" ? "Carro" : "Moto"));
 
   // Pedidos agrupados por mes de creación (hora de Caracas), del más reciente al más antiguo.
   const actual = diaCaracas(new Date().toISOString()).slice(0, 7);
@@ -59,16 +59,15 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
           <Card className="p-3"><p className="text-xs text-muted-foreground">Entregados · {nombreMes(actual).toLowerCase()}</p><p className="metric-value text-xl">{validos.filter((o) => o.entregado_at).length}</p></Card>
           {STAGES.map((s) => {
             const v = average(validos.map((o) => o[s.key]));
-            const max = maximo(s.key);
             return (
               <Card key={s.key} className="p-3">
                 <p className="text-xs text-muted-foreground">{s.name}</p>
-                <p className={`metric-value text-xl ${max && v && v > Number(max) ? "text-state-error" : ""}`}>{v == null ? "—" : `${v.toFixed(1)} min`}</p>
+                <p className={`metric-value text-xl ${colorTiempo(v, estandar(s.key))}`}>{v == null ? "—" : `${v.toFixed(1)} min`}</p>
                 {s.key === "entrega_cliente" && evaluadas.length > 0 && <p className={`text-xs ${conRetraso ? "text-state-error" : "text-muted-foreground"}`}>{conRetraso} de {evaluadas.length} con retraso por distancia</p>}
               </Card>
             );
           })}
-          <Card className="p-3"><p className="text-xs text-muted-foreground">Tiempo por producto</p><p className="metric-value text-xl">{porProducto == null ? "—" : `${porProducto.toFixed(2)} min`}</p></Card>
+          <Card className="p-3"><p className="text-xs text-muted-foreground">Tiempo por producto</p><p className={`metric-value text-xl ${colorTiempo(porProducto, estandar(ESTANDAR_POR_PRODUCTO.key))}`}>{porProducto == null ? "—" : `${porProducto.toFixed(2)} min`}</p></Card>
         </div>
         <Button onClick={() => setForm({ abierto: true, id: null })}><Plus className="mr-1 h-4 w-4" />Cargar pedido</Button>
       </div>
@@ -114,7 +113,6 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
                   <TableCell className="whitespace-nowrap text-sm">{formatFechaHora(o.creado_at)}</TableCell>
                   {STAGES.map((s) => {
                     const v = o[s.key];
-                    const max = maximo(s.key);
                     const dist = s.key === "entrega_cliente" ? o.estado_entrega : null;
                     return (
                       <Fragment key={s.key}>
@@ -124,7 +122,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
                           {o.espera_inicio_picking != null && <span className="block text-xs text-muted-foreground">+{o.espera_inicio_picking} min tras llegar</span>}
                         </TableCell>
                       )}
-                      <TableCell title={dist ? `${dist}: esperado ${o.entrega_esperada} min para ${o.distancia_km} km` : undefined} className={`text-right tabular-nums ${dist ? (colorEntrega[dist] ?? "") : max && v && v > Number(max) ? "font-bold text-state-error" : ""}`}>
+                      <TableCell title={dist ? `${dist}: esperado ${o.entrega_esperada} min para ${o.distancia_km} km` : undefined} className={`text-right tabular-nums ${dist ? (colorEntrega[dist] ?? "") : colorTiempo(v, estandar(s.key))}`}>
                         {v ?? "—"}
                         {dist && <span className="block text-xs font-normal not-italic text-muted-foreground">esp. {o.entrega_esperada} · {o.distancia_km} km</span>}
                       </TableCell>
@@ -134,7 +132,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
                             {o.productos_recogidos ?? "—"}
                             {o.cantidad_productos_pedidos != null && o.cantidad_productos_surtidos != null && o.cantidad_productos_surtidos !== o.cantidad_productos_pedidos && <span className="block text-xs text-muted-foreground">de {o.cantidad_productos_pedidos} pedidos</span>}
                           </TableCell>
-                          <TableCell className="text-right tabular-nums" title={o.tiempo_picking != null ? `${o.tiempo_picking} min de picking${o.inicio_picking_at ? " desde el primer producto" : " desde la llegada (sin hora de inicio del picking)"}` : undefined}>
+                          <TableCell className={`text-right tabular-nums ${colorTiempo(o.min_por_producto, estandar(ESTANDAR_POR_PRODUCTO.key))}`} title={o.tiempo_picking != null ? `${o.tiempo_picking} min de picking${o.inicio_picking_at ? " desde el primer producto" : " desde la llegada (sin hora de inicio del picking)"}` : undefined}>
                             {o.min_por_producto ?? "—"}
                           </TableCell>
                         </>
@@ -154,7 +152,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
           </Accordion>
         </Card>
       )}
-      <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. «Min / producto» mide desde el primer producto confirmado hasta la caja, entre los productos surtidos. Toca un pedido para editar sus tiempos.</p>
+      <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. Colores según Configuración: verde hasta la meta, amarillo entre la meta y el máximo, rojo por encima del máximo. «Min / producto» mide desde el primer producto confirmado hasta la caja, entre los productos surtidos. Toca un pedido para editar sus tiempos.</p>
       <PedidoForm abierto={form.abierto} pedidoId={form.id} chopperId={chopperId} onCerrar={() => setForm({ abierto: false, id: null })} />
     </div>
   );
