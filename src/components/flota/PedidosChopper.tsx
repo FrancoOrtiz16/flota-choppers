@@ -1,21 +1,22 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Timer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { STAGES, average, colorEntrega } from "@/lib/operaciones";
-import { formatFechaHora } from "@/lib/format";
+import { diaCaracas, formatFechaHora, mesCaracas, nombreMes } from "@/lib/format";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { PedidoForm } from "@/components/pedidos/PedidoForm";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; vehiculo: string | null }) {
   const [form, setForm] = useState<{ abierto: boolean; id: string | null }>({ abierto: false, id: null });
   const { data: pedidos } = useQuery({
     queryKey: ["orders", "chopper", chopperId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders_tiempos").select("*").eq("chopper_id", chopperId).order("creado_at", { ascending: false, nullsFirst: false }).limit(200);
+      const { data, error } = await supabase.from("orders_tiempos").select("*").eq("chopper_id", chopperId).order("creado_at", { ascending: false, nullsFirst: false }).limit(5000);
       if (error) throw error;
       return data;
     },
@@ -28,16 +29,33 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
       return data;
     },
   });
-  const validos = (pedidos ?? []).filter((o) => !o.cancelado);
+  const maximo = (etapa: string) => standards?.find((s) => s.etapa === etapa && s.vehiculo === (vehiculo === "Carro" ? "Carro" : "Moto"))?.maximo_min;
+
+  // Pedidos agrupados por mes de creación (hora de Caracas), del más reciente al más antiguo.
+  const actual = diaCaracas(new Date().toISOString()).slice(0, 7);
+  const porMes = useMemo(() => {
+    const grupos = new Map<string, NonNullable<typeof pedidos>>();
+    for (const o of pedidos ?? []) {
+      const fecha = o.creado_at ?? o.created_at;
+      const mes = fecha ? mesCaracas(fecha) : "sin-fecha";
+      grupos.set(mes, [...(grupos.get(mes) ?? []), o]);
+    }
+    return [...grupos].sort((a, b) => b[0].localeCompare(a[0]));
+  }, [pedidos]);
+  const [abiertos, setAbiertos] = useState<string[] | null>(null);
+  const meses = abiertos ?? porMes.slice(0, 1).map(([m]) => m);
+
+  // Las tarjetas de arriba son del mes actual: el 1.º de cada mes arrancan en 0; lo anterior queda en el acordeón.
+  const delMes = porMes.find(([m]) => m === actual)?.[1] ?? [];
+  const validos = delMes.filter((o) => !o.cancelado);
   const evaluadas = validos.filter((o) => o.estado_entrega && o.estado_entrega !== "Revisar datos");
   const conRetraso = evaluadas.filter((o) => o.estado_entrega === "Retraso").length;
-  const maximo = (etapa: string) => standards?.find((s) => s.etapa === etapa && s.vehiculo === (vehiculo === "Carro" ? "Carro" : "Moto"))?.maximo_min;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-6">
-          <Card className="p-3"><p className="text-xs text-muted-foreground">Entregados</p><p className="metric-value text-xl">{validos.filter((o) => o.entregado_at).length}</p></Card>
+          <Card className="p-3"><p className="text-xs text-muted-foreground">Entregados · {nombreMes(actual).toLowerCase()}</p><p className="metric-value text-xl">{validos.filter((o) => o.entregado_at).length}</p></Card>
           {STAGES.map((s) => {
             const v = average(validos.map((o) => o[s.key]));
             const max = maximo(s.key);
@@ -53,18 +71,35 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
         <Button onClick={() => setForm({ abierto: true, id: null })}><Plus className="mr-1 h-4 w-4" />Cargar pedido</Button>
       </div>
 
-      <Card className="overflow-x-auto">
-        {!pedidos?.length ? (
-          <EstadoVacio icono={Timer} titulo="Sin pedidos registrados" descripcion="Carga un pedido con sus tiempos o impórtalos desde Feedback." accion="Cargar pedido" onAccion={() => setForm({ abierto: true, id: null })} />
-        ) : (
-          <Table>
+      {!pedidos?.length ? (
+        <Card><EstadoVacio icono={Timer} titulo="Sin pedidos registrados" descripcion="Carga un pedido con sus tiempos o impórtalos desde Tiempos." accion="Cargar pedido" onAccion={() => setForm({ abierto: true, id: null })} /></Card>
+      ) : (
+        <Card className="overflow-hidden">
+          <Accordion type="multiple" value={meses} onValueChange={setAbiertos}>
+            {porMes.map(([mes, lista]) => {
+              const ok = lista.filter((o) => !o.cancelado);
+              const entregados = ok.filter((o) => o.entregado_at).length;
+              const cancelados = lista.length - ok.length;
+              const total = average(ok.map((o) => o.tiempo_total));
+              const entrega = average(ok.map((o) => o.entrega_cliente));
+              return (
+                <AccordionItem key={mes} value={mes} className="last:border-b-0">
+                  <AccordionTrigger className="px-4 hover:no-underline">
+                    <span className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 pr-3 text-sm">
+                      <span className="font-semibold">{mes === "sin-fecha" ? "Sin fecha" : nombreMes(mes)}{mes === actual && <span className="font-normal text-muted-foreground"> · mes actual</span>}</span>
+                      <span className="text-muted-foreground">{entregados} entregados{cancelados ? ` · ${cancelados} cancelados` : ""}</span>
+                      <span className="text-muted-foreground">Total prom. {total == null ? "—" : `${total.toFixed(1)} min`} · Entrega prom. {entrega == null ? "—" : `${entrega.toFixed(1)} min`}</span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="overflow-x-auto pb-0">
+                    <Table>
             <TableHeader><TableRow>
               <TableHead>Pedido</TableHead><TableHead>Creado</TableHead>
               {STAGES.map((s) => <TableHead key={s.key} className="text-right">{s.name}</TableHead>)}
               <TableHead className="text-right">Total</TableHead>
             </TableRow></TableHeader>
             <TableBody>
-              {pedidos.map((o) => (
+              {lista.map((o) => (
                 <TableRow key={o.id} className="cursor-pointer" onClick={() => setForm({ abierto: true, id: o.id })}>
                   <TableCell className="font-mono font-semibold">{o.codigo_pedido}<p className="font-sans text-xs font-normal text-muted-foreground">{o.comercio}{o.cancelado && <span className="text-destructive"> · Cancelado</span>}</p></TableCell>
                   <TableCell className="whitespace-nowrap text-sm">{formatFechaHora(o.creado_at)}</TableCell>
@@ -84,8 +119,13 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
               ))}
             </TableBody>
           </Table>
-        )}
-      </Card>
+                  </AccordionContent>
+                </AccordionItem>
+              );
+            })}
+          </Accordion>
+        </Card>
+      )}
       <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. Toca un pedido para editar sus tiempos.</p>
       <PedidoForm abierto={form.abierto} pedidoId={form.id} chopperId={chopperId} onCerrar={() => setForm({ abierto: false, id: null })} />
     </div>

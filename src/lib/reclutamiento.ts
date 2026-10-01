@@ -65,14 +65,7 @@ export function flotaSugerida(c: Candidato) {
   return letra && sufijo ? (FLOTAS.find((f) => f.codigo === `${letra}${sufijo}`) ?? null) : null;
 }
 
-// Día y mes de registro en hora de Caracas, para filtrar por fecha y agrupar por mes.
-export const diaCaracas = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Caracas" });
-export const mesCaracas = (iso: string) => diaCaracas(iso).slice(0, 7);
-export function nombreMes(clave: string) {
-  const [a, m] = clave.split("-").map(Number);
-  const texto = new Intl.DateTimeFormat("es-VE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(a ?? 2000, (m ?? 1) - 1, 15)));
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
-}
+export { diaCaracas, mesCaracas, nombreMes } from "@/lib/format";
 
 // La hoja se revisa sola cada minuto mientras la pantalla está abierta (el servidor la descarga como mucho cada 2 minutos).
 export const REFRESCO_MS = 60_000;

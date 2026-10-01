@@ -1316,6 +1316,48 @@ export type Database = {
       }
     }
     Views: {
+      resumen_cancelaciones_mensual: {
+        Row: {
+          cancelados: number | null
+          mes: string | null
+          pedidos: number | null
+          porcentaje_cancelados: number | null
+          tipo_programacion: string | null
+        }
+        Relationships: []
+      }
+      resumen_entregas_mensual: {
+        Row: {
+          con_otro_estado: number | null
+          entregados: number | null
+          mediana_min: number | null
+          mes: string | null
+          promedio_min: number | null
+          sin_estado_origen: number | null
+          sin_tiempo_valido: number | null
+          tipo_programacion: string | null
+        }
+        Relationships: []
+      }
+      resumen_estados_excluidos_mensual: {
+        Row: {
+          estado_origen: string | null
+          mes: string | null
+          pedidos: number | null
+        }
+        Relationships: []
+      }
+      resumen_etapas_mensual: {
+        Row: {
+          caja_pago: number | null
+          entrega_cliente: number | null
+          espera_asignacion: number | null
+          llegada_comercio: number | null
+          mes: string | null
+          seleccion_productos: number | null
+        }
+        Relationships: []
+      }
       candidato_etapas_detalle: {
         Row: {
           cambiado_por_nombre: string | null
@@ -1340,6 +1382,7 @@ export type Database = {
           id: string | null
           motivo: string | null
           tipo_programacion: string | null
+          mes: string | null
         }
         Relationships: []
       }
@@ -1759,6 +1802,7 @@ export type Database = {
       is_active_staff: { Args: never; Returns: boolean }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
       marcar_etapa_inicial: { Args: { _id: string }; Returns: undefined }
+      mes_caracas: { Args: { _t: string }; Returns: string }
       normalizar_telefono_ve: { Args: { _t: string }; Returns: string }
       pedido_cancelado: { Args: { _cancelado: boolean; _estado: string }; Returns: boolean }
       registrar_error_sincronizacion: {
