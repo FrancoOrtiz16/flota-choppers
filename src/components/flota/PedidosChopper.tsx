@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Timer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { STAGES, average, colorEntrega } from "@/lib/operaciones";
-import { diaCaracas, formatFechaHora, mesCaracas, nombreMes } from "@/lib/format";
+import { diaCaracas, formatFechaHora, formatHoraExacta, mesCaracas, nombreMes } from "@/lib/format";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { PedidoForm } from "@/components/pedidos/PedidoForm";
 import { Button } from "@/components/ui/button";
@@ -50,11 +50,12 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
   const validos = delMes.filter((o) => !o.cancelado);
   const evaluadas = validos.filter((o) => o.estado_entrega && o.estado_entrega !== "Revisar datos");
   const conRetraso = evaluadas.filter((o) => o.estado_entrega === "Retraso").length;
+  const porProducto = average(validos.map((o) => o.min_por_producto));
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-6">
+        <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
           <Card className="p-3"><p className="text-xs text-muted-foreground">Entregados · {nombreMes(actual).toLowerCase()}</p><p className="metric-value text-xl">{validos.filter((o) => o.entregado_at).length}</p></Card>
           {STAGES.map((s) => {
             const v = average(validos.map((o) => o[s.key]));
@@ -67,6 +68,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
               </Card>
             );
           })}
+          <Card className="p-3"><p className="text-xs text-muted-foreground">Tiempo por producto</p><p className="metric-value text-xl">{porProducto == null ? "—" : `${porProducto.toFixed(2)} min`}</p></Card>
         </div>
         <Button onClick={() => setForm({ abierto: true, id: null })}><Plus className="mr-1 h-4 w-4" />Cargar pedido</Button>
       </div>
@@ -82,20 +84,27 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
               const cancelados = lista.length - ok.length;
               const total = average(ok.map((o) => o.tiempo_total));
               const entrega = average(ok.map((o) => o.entrega_cliente));
+              const minProducto = average(ok.map((o) => o.min_por_producto));
               return (
                 <AccordionItem key={mes} value={mes} className="last:border-b-0">
                   <AccordionTrigger className="px-4 hover:no-underline">
                     <span className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 pr-3 text-sm">
                       <span className="font-semibold">{mes === "sin-fecha" ? "Sin fecha" : nombreMes(mes)}{mes === actual && <span className="font-normal text-muted-foreground"> · mes actual</span>}</span>
                       <span className="text-muted-foreground">{entregados} entregados{cancelados ? ` · ${cancelados} cancelados` : ""}</span>
-                      <span className="text-muted-foreground">Total prom. {total == null ? "—" : `${total.toFixed(1)} min`} · Entrega prom. {entrega == null ? "—" : `${entrega.toFixed(1)} min`}</span>
+                      <span className="text-muted-foreground">Total prom. {total == null ? "—" : `${total.toFixed(1)} min`} · Entrega prom. {entrega == null ? "—" : `${entrega.toFixed(1)} min`} · Por producto {minProducto == null ? "—" : `${minProducto.toFixed(2)} min`}</span>
                     </span>
                   </AccordionTrigger>
                   <AccordionContent className="overflow-x-auto pb-0">
                     <Table>
             <TableHeader><TableRow>
               <TableHead>Pedido</TableHead><TableHead>Creado</TableHead>
-              {STAGES.map((s) => <TableHead key={s.key} className="text-right">{s.name}</TableHead>)}
+              {STAGES.map((s) => (
+                <Fragment key={s.key}>
+                  {s.key === "seleccion_productos" && <TableHead className="text-right">Inició el picking</TableHead>}
+                  <TableHead className="text-right">{s.name}</TableHead>
+                  {s.key === "seleccion_productos" && <><TableHead className="text-right">Productos</TableHead><TableHead className="text-right">Min / producto</TableHead></>}
+                </Fragment>
+              ))}
               <TableHead className="text-right">Total</TableHead>
             </TableRow></TableHeader>
             <TableBody>
@@ -108,10 +117,29 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
                     const max = maximo(s.key);
                     const dist = s.key === "entrega_cliente" ? o.estado_entrega : null;
                     return (
-                      <TableCell key={s.key} title={dist ? `${dist}: esperado ${o.entrega_esperada} min para ${o.distancia_km} km` : undefined} className={`text-right tabular-nums ${dist ? (colorEntrega[dist] ?? "") : max && v && v > Number(max) ? "font-bold text-state-error" : ""}`}>
+                      <Fragment key={s.key}>
+                      {s.key === "seleccion_productos" && (
+                        <TableCell className="whitespace-nowrap text-right tabular-nums text-sm" title="Hora en que se confirmó el primer producto">
+                          {formatHoraExacta(o.inicio_picking_at)}
+                          {o.espera_inicio_picking != null && <span className="block text-xs text-muted-foreground">+{o.espera_inicio_picking} min tras llegar</span>}
+                        </TableCell>
+                      )}
+                      <TableCell title={dist ? `${dist}: esperado ${o.entrega_esperada} min para ${o.distancia_km} km` : undefined} className={`text-right tabular-nums ${dist ? (colorEntrega[dist] ?? "") : max && v && v > Number(max) ? "font-bold text-state-error" : ""}`}>
                         {v ?? "—"}
                         {dist && <span className="block text-xs font-normal not-italic text-muted-foreground">esp. {o.entrega_esperada} · {o.distancia_km} km</span>}
                       </TableCell>
+                      {s.key === "seleccion_productos" && (
+                        <>
+                          <TableCell className="text-right tabular-nums">
+                            {o.productos_recogidos ?? "—"}
+                            {o.cantidad_productos_pedidos != null && o.cantidad_productos_surtidos != null && o.cantidad_productos_surtidos !== o.cantidad_productos_pedidos && <span className="block text-xs text-muted-foreground">de {o.cantidad_productos_pedidos} pedidos</span>}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums" title={o.tiempo_picking != null ? `${o.tiempo_picking} min de picking${o.inicio_picking_at ? " desde el primer producto" : " desde la llegada (sin hora de inicio del picking)"}` : undefined}>
+                            {o.min_por_producto ?? "—"}
+                          </TableCell>
+                        </>
+                      )}
+                      </Fragment>
                     );
                   })}
                   <TableCell className="text-right font-semibold tabular-nums">{o.tiempo_total ?? "—"}</TableCell>
@@ -126,7 +154,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
           </Accordion>
         </Card>
       )}
-      <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. Toca un pedido para editar sus tiempos.</p>
+      <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. «Min / producto» mide desde el primer producto confirmado hasta la caja, entre los productos surtidos. Toca un pedido para editar sus tiempos.</p>
       <PedidoForm abierto={form.abierto} pedidoId={form.id} chopperId={chopperId} onCerrar={() => setForm({ abierto: false, id: null })} />
     </div>
   );

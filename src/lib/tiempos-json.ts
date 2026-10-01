@@ -20,7 +20,8 @@ export const CAMPOS: DefCampo[] = [
   { campo: "programado_para", nombre: "Hora programada de entrega", tipo: "fecha", grupo: "Pedido", alias: ["programadopara", "fechaprogramada", "horaprogramada", "scheduledfor", "scheduledat", "scheduledtime", "scheduleddate", "deliverywindowstart", "ventanaentrega", "ventanadeentrega", "entregaprogramada"], ayuda: "Si el pedido trae hora programada, se toma como programado aunque no haya un campo «tipo»." },
   { campo: "creado_at", nombre: "Creado", tipo: "fecha", grupo: "Tiempos", alias: ["creadoat", "creado", "fechacreacion", "fechadecreacion", "createdat", "created", "orderedat", "fechapedido", "placedat", "fecha"] },
   { campo: "asignado_at", nombre: "Asignado al chopper", tipo: "fecha", grupo: "Tiempos", alias: ["asignadoat", "asignado", "fechaasignacion", "assignedat", "assigned", "acceptedat", "aceptadoat", "driverassignedat"] },
-  { campo: "picking_at", nombre: "Llegó al comercio / inicia selección", tipo: "fecha", grupo: "Tiempos", alias: ["pickingat", "picking", "llegadacomercio", "llegadaalcomercio", "arrivedatstore", "arrivedstoreat", "storearrivalat", "atstoreat", "inicioseleccion", "pickingstartedat", "startedpickingat"] },
+  { campo: "picking_at", nombre: "Llegó al comercio / inicia selección", tipo: "fecha", grupo: "Tiempos", alias: ["pickingat", "picking", "llegadacomercio", "llegadaalcomercio", "arrivedatstore", "arrivedstoreat", "storearrivalat", "atstoreat", "inicioseleccion"] },
+  { campo: "inicio_picking_at", nombre: "Inició el picking (1.er producto confirmado)", tipo: "fecha", grupo: "Tiempos", alias: ["iniciopickingat", "iniciopicking", "iniciodelpicking", "inicioelpicking", "pickingstartedat", "startedpickingat", "pickingstart", "firstitemat", "firstproductat", "firstitempickedat", "primerproductoat", "primerproducto", "primerproductoconfirmado"], ayuda: "Hora en que se confirmó el primer producto del pedido." },
   { campo: "checkout_at", nombre: "Terminó selección / caja", tipo: "fecha", grupo: "Tiempos", alias: ["checkoutat", "checkout", "finseleccion", "pickingfinishedat", "pickingcompletedat", "pickedat", "cajaat", "readyat"] },
   { campo: "en_camino_at", nombre: "En camino al cliente", tipo: "fecha", grupo: "Tiempos", alias: ["encaminoat", "encamino", "onthewayat", "ontheway", "dispatchedat", "pickedupat", "intransitat", "salidaat", "enrutaat", "departedat"] },
   { campo: "entregado_at", nombre: "Entregado", tipo: "fecha", grupo: "Tiempos", alias: ["entregadoat", "entregado", "fechaentrega", "fechadeentrega", "deliveredat", "delivered", "completedat", "finalizadoat", "entregaat"] },
@@ -37,7 +38,7 @@ export const CAMPOS: DefCampo[] = [
   { campo: "motivo_cancelacion", nombre: "Motivo de cancelación", tipo: "texto", grupo: "Cancelación", alias: ["motivocancelacion", "cancelreason", "cancellationreason", "motivocancelado", "razoncancelacion"] },
 ];
 // Marcas de cada etapa del pedido, en orden.
-export const CAMPOS_FECHA = ["creado_at", "asignado_at", "picking_at", "checkout_at", "en_camino_at", "entregado_at"];
+export const CAMPOS_FECHA = ["creado_at", "asignado_at", "picking_at", "inicio_picking_at", "checkout_at", "en_camino_at", "entregado_at"];
 
 // Estado de un historial → etapa. El orden importa: «no entregado» no debe leerse como «entregado».
 const ETAPA_DE_ESTADO: [RegExp, string][] = [
@@ -47,6 +48,8 @@ const ETAPA_DE_ESTADO: [RegExp, string][] = [
   [/entreg|deliver|complet|finaliz/, "entregado_at"],
   [/camino|ontheway|dispatch|pickedup|transit|ruta|salio|enviado/, "en_camino_at"],
   [/checkout|caja|pago|pagado|ready|listo|finseleccion|pickingfinished|pickingcompleted/, "checkout_at"],
+  // Antes que «picking»: el primer producto confirmado es el inicio real del picking, no la llegada.
+  [/iniciopicking|iniciodelpicking|pickingstart|primerproducto|firstitem|firstproduct/, "inicio_picking_at"],
   [/picking|arriv|llego|llegada|comercio|seleccion|store/, "picking_at"],
   [/asign|assign|accept|acept|tomado/, "asignado_at"],
   [/cread|creat|nuevo|new|placed|recibid|pendiente/, "creado_at"],
@@ -241,7 +244,7 @@ export type PedidoJson = {
   orden: number; codigo_pedido: string;
   id_chopper_sistema: string | null; cedula_chopper: string | null; telefono_chopper: string | null; nombre_chopper: string | null;
   comercio: string | null; tipo_programacion: "asap" | "programmed" | null;
-  creado_at: string | null; asignado_at: string | null; picking_at: string | null; checkout_at: string | null; en_camino_at: string | null; entregado_at: string | null;
+  creado_at: string | null; asignado_at: string | null; picking_at: string | null; inicio_picking_at: string | null; checkout_at: string | null; en_camino_at: string | null; entregado_at: string | null;
   cantidad_productos_pedidos: number | null; cantidad_productos_surtidos: number | null; productos_eliminados: number | null;
   reemplazos_ofrecidos: number | null; reemplazos_aceptados: number | null;
   distancia_km: number | null; calificacion_cliente: number | null; comentario_cliente: string | null;
@@ -310,7 +313,7 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
       id_chopper_sistema: texto("id_chopper_sistema"), cedula_chopper: texto("cedula_chopper"),
       telefono_chopper: texto("telefono_chopper"), nombre_chopper: texto("nombre_chopper"),
       comercio: texto("comercio"), tipo_programacion: tipo,
-      creado_at: fecha("creado_at", "Creado"), asignado_at: fecha("asignado_at", "Asignado"), picking_at: fecha("picking_at", "Llegó al comercio"),
+      creado_at: fecha("creado_at", "Creado"), asignado_at: fecha("asignado_at", "Asignado"), picking_at: fecha("picking_at", "Llegó al comercio"), inicio_picking_at: fecha("inicio_picking_at", "Inició el picking"),
       checkout_at: fecha("checkout_at", "Terminó selección"), en_camino_at: fecha("en_camino_at", "En camino"), entregado_at: fecha("entregado_at", "Entregado"),
       cantidad_productos_pedidos: entero("cantidad_productos_pedidos", "Productos pedidos"),
       cantidad_productos_surtidos: entero("cantidad_productos_surtidos", "Productos surtidos"),

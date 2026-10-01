@@ -22,7 +22,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export const MARCAS = [
   { campo: "creado_at", nombre: "Creado" },
   { campo: "asignado_at", nombre: "Asignado al chopper" },
-  { campo: "picking_at", nombre: "Llegó al comercio / picking" },
+  { campo: "picking_at", nombre: "Llegó al comercio" },
+  { campo: "inicio_picking_at", nombre: "Inició el picking (1.er producto)" },
   { campo: "checkout_at", nombre: "En caja" },
   { campo: "en_camino_at", nombre: "En camino" },
   { campo: "entregado_at", nombre: "Entregado" },
@@ -36,7 +37,7 @@ const esquema = z.object({
   chopper_id: z.string(),
   comercio: z.string().trim().min(2, "Escribe el comercio"),
   tipo_programacion: z.enum(["asap", "programmed"]),
-  creado_at: z.string(), asignado_at: z.string(), picking_at: z.string(), checkout_at: z.string(), en_camino_at: z.string(), entregado_at: z.string(),
+  creado_at: z.string(), asignado_at: z.string(), picking_at: z.string(), inicio_picking_at: z.string(), checkout_at: z.string(), en_camino_at: z.string(), entregado_at: z.string(),
   cantidad_productos_pedidos: numero,
   cantidad_productos_surtidos: numero,
   distancia_km: numero,
@@ -58,7 +59,7 @@ type Valores = z.infer<typeof esquema>;
 
 const vacio = (chopperId?: string): Valores => ({
   codigo_pedido: "", chopper_id: chopperId ?? SIN, comercio: "", tipo_programacion: "asap",
-  creado_at: ahoraInputLocal(), asignado_at: "", picking_at: "", checkout_at: "", en_camino_at: "", entregado_at: "",
+  creado_at: ahoraInputLocal(), asignado_at: "", picking_at: "", inicio_picking_at: "", checkout_at: "", en_camino_at: "", entregado_at: "",
   cantidad_productos_pedidos: "", cantidad_productos_surtidos: "", distancia_km: "", calificacion_cliente: SIN, comentario_cliente: "",
   cancelado: false, motivo_cancelacion: "",
 });
@@ -137,7 +138,7 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const marcas = watch(["creado_at", "asignado_at", "picking_at", "checkout_at", "en_camino_at", "entregado_at"]);
+  const marcas = watch(MARCAS.map((m) => m.campo));
   const cancelado = watch("cancelado");
   const seleccionado = watch("chopper_id");
   const err = (k: keyof Valores) => errors[k] && <p className="text-xs text-destructive">{errors[k]?.message as string}</p>;

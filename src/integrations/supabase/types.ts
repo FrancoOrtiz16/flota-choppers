@@ -553,6 +553,7 @@ export type Database = {
           entregado_at: string | null
           estado_origen: string | null
           id: string
+          inicio_picking_at: string | null
           id_chopper_sistema: string | null
           motivo_cancelacion: string | null
           picking_at: string | null
@@ -581,6 +582,7 @@ export type Database = {
           entregado_at?: string | null
           estado_origen?: string | null
           id?: string
+          inicio_picking_at?: string | null
           id_chopper_sistema?: string | null
           motivo_cancelacion?: string | null
           picking_at?: string | null
@@ -609,6 +611,7 @@ export type Database = {
           entregado_at?: string | null
           estado_origen?: string | null
           id?: string
+          inicio_picking_at?: string | null
           id_chopper_sistema?: string | null
           motivo_cancelacion?: string | null
           picking_at?: string | null
@@ -1354,6 +1357,7 @@ export type Database = {
           espera_asignacion: number | null
           llegada_comercio: number | null
           mes: string | null
+          min_por_producto: number | null
           seleccion_productos: number | null
         }
         Relationships: []
@@ -1685,18 +1689,24 @@ export type Database = {
           entrega_esperada: number | null
           entregado_at: string | null
           espera_asignacion: number | null
+          espera_inicio_picking: number | null
           estado_entrega: string | null
+          estado_origen: string | null
           fill_rate: number | null
           flota: string | null
           id: string | null
+          inicio_picking_at: string | null
           id_chopper_sistema: string | null
           llegada_comercio: number | null
+          min_por_producto: number | null
           motivo_cancelacion: string | null
           picking_at: string | null
           productos_eliminados: number | null
+          productos_recogidos: number | null
           reemplazos_aceptados: number | null
           reemplazos_ofrecidos: number | null
           seleccion_productos: number | null
+          tiempo_picking: number | null
           tiempo_total: number | null
           tipo_programacion: string | null
           updated_at: string | null

@@ -27,6 +27,14 @@ export function formatFechaHora(valor: string | Date | null | undefined): string
   }).format(d);
 }
 
+// Solo la hora, con segundos (p. ej. «3:21:07 p. m.»), en hora de Caracas.
+export function formatHoraExacta(valor: string | null | undefined): string {
+  if (!valor) return "—";
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("es-VE", { timeZone: TZ, hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true }).format(d);
+}
+
 export function formatUSD(valor: number | null | undefined): string {
   if (valor === null || valor === undefined) return "—";
   return new Intl.NumberFormat("es-VE", {
