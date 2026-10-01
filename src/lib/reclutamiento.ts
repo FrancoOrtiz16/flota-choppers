@@ -10,7 +10,7 @@ export { ETAPAS, ZONAS, documentosFaltantes, type Etapa, type Documento } from "
 export type Candidato = Omit<Database["public"]["Tables"]["candidatos"]["Row"], "documentos" | "datos_extra" | "hash_excel"> & {
   documentos: Documento[];
 };
-const COLUMNAS_LISTA = "id, clave, origen, en_excel, fila_excel, nombre, cedula, telefono, correo, zona, zona_asignada, direccion, vehiculo, documentos, fecha_registro, etapa, etapa_excel, fecha_entrevista, fecha_capacitacion, notas, created_at, updated_at";
+const COLUMNAS_LISTA = "id, clave, origen, en_excel, fila_excel, nombre, cedula, telefono, correo, zona, zona_asignada, direccion, vehiculo, experiencia, experiencia_detalle, documentos, fecha_registro, etapa, etapa_excel, fecha_entrevista, fecha_capacitacion, notas, created_at, updated_at";
 
 // Postulaciones con más de 60 días pasan al Archivo, salvo las que siguen en proceso (entrevista o capacitación).
 export const ARCHIVO_DIAS = 60;

@@ -62,6 +62,8 @@ export type Database = {
           en_excel: boolean
           etapa: string
           etapa_excel: string | null
+          experiencia: boolean | null
+          experiencia_detalle: string
           fecha_capacitacion: string | null
           fecha_entrevista: string | null
           fecha_registro: string
@@ -88,6 +90,8 @@ export type Database = {
           en_excel?: boolean
           etapa?: string
           etapa_excel?: string | null
+          experiencia?: boolean | null
+          experiencia_detalle?: string
           fecha_capacitacion?: string | null
           fecha_entrevista?: string | null
           fecha_registro?: string
@@ -114,6 +118,8 @@ export type Database = {
           en_excel?: boolean
           etapa?: string
           etapa_excel?: string | null
+          experiencia?: boolean | null
+          experiencia_detalle?: string
           fecha_capacitacion?: string | null
           fecha_entrevista?: string | null
           fecha_registro?: string

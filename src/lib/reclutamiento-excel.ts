@@ -16,6 +16,10 @@ export type FilaCandidato = {
   zona: string;
   direccion: string;
   vehiculo: string;
+  // «¿Has trabajado con entregas antes?»: true / false; null si no respondió o no se entiende.
+  experiencia: boolean | null;
+  // Empresas y tiempo trabajado en ellas, si lo indicó.
+  experiencia_detalle: string;
   documentos: Documento[];
   datos_extra: Record<string, string>;
   fecha_registro: string | null;
@@ -45,6 +49,9 @@ const CAMPOS: { campo: keyof FilaCandidato | "apellido" | "tipo_cedula"; exactos
   { campo: "direccion", contiene: ["direccion", "reside", "residencia", "domicilio"] },
   { campo: "etapa_excel", exactos: ["tipo", "estado", "estatus", "status"], contiene: ["etapa", "proceso", "estatus", "tipo de registro", "tipo de solicitud"] },
   { campo: "vehiculo", contiene: ["tipo de vehiculo", "vehiculo", "transporte"], excluye: ["placa", "segundo", "ano"] },
+  // «De ser afirmativa su respuesta anterior, indique nombre de la(s) empresa(s) y duración…» va antes que la pregunta sí/no.
+  { campo: "experiencia_detalle", contiene: ["afirmativa", "empresa", "donde has trabajado", "donde trabajaste", "en que tienes experiencia", "experiencia previa en"] },
+  { campo: "experiencia", contiene: ["trabajado con entregas", "has trabajado", "trabajado antes", "experiencia", "has sido repartidor", "has sido delivery"] },
 ];
 
 const LUGARES_GUARENAS_GUATIRE = ["guarenas", "guatire", "araira", "trapichito", "menca de leoni", "oropeza castillo", "castillejo", "valle arriba guatire"];
@@ -79,6 +86,21 @@ export function normalizarEtapa(v: string): Etapa | null {
   if (n.includes("descart") || n.includes("rechaz") || n.includes("no apto")) return "Descartado";
   if (n.includes("propuest") || n.includes("postul") || n.includes("solicitud") || n.includes("nuevo") || n.includes("registro")) return "Propuesta";
   return null;
+}
+
+// Sí / No de la pregunta de experiencia. Si escribió dónde trabajó, cuenta como experiencia aunque no marcara «Sí».
+function experienciaDe(respuesta: string, detalle: string): { experiencia: boolean | null; experiencia_detalle: string } {
+  const r = normalizar(respuesta);
+  const d = detalle.replace(/\s+/g, " ").trim();
+  const sinDetalle = !d || /^(no|ninguna?|n a|na|-+|\.+)$/.test(normalizar(d));
+  let experiencia: boolean | null = null;
+  if (/^(si|yes|s)\b/.test(r) || r.includes("si he") || r.includes("si tengo")) experiencia = true;
+  else if (/^(no|nunca|ninguna?)\b/.test(r)) experiencia = false;
+  else if (r) experiencia = true; // respondió con texto libre («2 años en Yummy»)
+  if (experiencia === null && !sinDetalle) experiencia = true;
+  // «Sí, 2 años en Yummy» en la misma pregunta: el texto después del «sí» también es el detalle.
+  const textoLibre = respuesta.trim().replace(/^(s[ií]|yes)(?=$|[\s,.:;-])[\s,.:;-]*/i, "").trim();
+  return { experiencia, experiencia_detalle: !sinDetalle ? d : experiencia && textoLibre ? textoLibre : "" };
 }
 
 function normalizarTelefono(v: string): string {
@@ -257,6 +279,7 @@ export function interpretarHoja(bytes: Uint8Array): LecturaHoja {
       zona: valor(cs, "zona").replace(/\s+/g, " ") || inferirZona(direccion),
       direccion,
       vehiculo: valor(cs, "vehiculo"),
+      ...experienciaDe(valor(cs, "experiencia"), valor(cs, "experiencia_detalle")),
       documentos, datos_extra, fecha_registro: fecha,
       etapa_excel: normalizarEtapa(valor(cs, "etapa_excel")),
     });

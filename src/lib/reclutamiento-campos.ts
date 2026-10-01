@@ -8,7 +8,7 @@ export type Documento = { nombre: string; url: string; tipo?: string };
 
 export const CAMPO_TEXTO: Record<string, string> = {
   fecha_registro: "Fecha de registro", tipo_cedula: "Tipo de cédula", cedula: "Cédula", correo: "Correo", telefono: "Teléfono", apellido: "Apellido",
-  nombre: "Nombre", zona: "Zona", direccion: "Dirección", etapa_excel: "Etapa", vehiculo: "Vehículo",
+  nombre: "Nombre", zona: "Zona", direccion: "Dirección", etapa_excel: "Etapa", vehiculo: "Vehículo", experiencia: "Experiencia en entregas", experiencia_detalle: "Dónde tiene experiencia",
 };
 
 // Documentos del formulario de nuevos choppers. El tipo se reconoce por el encabezado de la columna del archivo.

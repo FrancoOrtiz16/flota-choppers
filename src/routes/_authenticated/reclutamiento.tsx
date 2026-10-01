@@ -77,6 +77,7 @@ function Reclutamiento() {
   const [busqueda, setBusqueda] = useState("");
   const [filtroEtapa, setFiltroEtapa] = useState<string>(TODAS);
   const [filtroZona, setFiltroZona] = useState(TODAS);
+  const [filtroExperiencia, setFiltroExperiencia] = useState(TODAS);
   const [verFuera, setVerFuera] = useState(false);
   const [periodo, setPeriodo] = useState("todo");
   const [rango, setRango] = useState({ desde: "", hasta: "" });
@@ -169,9 +170,10 @@ function Reclutamiento() {
       return (verFuera || c.en_excel)
         && (!desde || dia >= desde) && (!hasta || dia <= hasta)
         && (filtroZona === TODAS || zonaDe(c) === filtroZona)
+        && (filtroExperiencia === TODAS || (filtroExperiencia === "si" ? c.experiencia === true : filtroExperiencia === "no" ? c.experiencia === false : c.experiencia == null))
         && (!q || [c.nombre, c.cedula, c.telefono, c.correo, zonaDe(c), c.direccion].some((v) => v.toLowerCase().includes(q)));
     });
-  }, [candidatos, busqueda, filtroZona, verFuera, periodo, rango]);
+  }, [candidatos, busqueda, filtroZona, filtroExperiencia, verFuera, periodo, rango]);
   const filtrados = useMemo(() => {
     const lista = enPeriodo.filter((c) => filtroEtapa === TODAS || c.etapa === filtroEtapa);
     const signo = masRecientes ? -1 : 1;
@@ -195,7 +197,7 @@ function Reclutamiento() {
     fecha_entrevista: isoAInputLocal(c.fecha_entrevista), fecha_capacitacion: isoAInputLocal(c.fecha_capacitacion),
   });
   const exportar = () => downloadCsv("candidatos.csv", filtrados.map((c) => ({
-    nombre: c.nombre, cedula: c.cedula, telefono: c.telefono, correo: c.correo, zona: zonaDe(c), direccion: c.direccion, vehiculo: c.vehiculo, etapa: c.etapa,
+    nombre: c.nombre, cedula: c.cedula, telefono: c.telefono, correo: c.correo, zona: zonaDe(c), direccion: c.direccion, vehiculo: c.vehiculo, experiencia: c.experiencia == null ? "" : c.experiencia ? "Sí" : "No", experiencia_detalle: c.experiencia_detalle, etapa: c.etapa,
     registro: formatFecha(c.fecha_registro), entrevista: formatFechaHora(c.fecha_entrevista), capacitacion: formatFechaHora(c.fecha_capacitacion),
     documentos_faltantes: documentosFaltantes(c.documentos).join(", "), documentos: c.documentos.map((d) => d.url).join(" "), notas: c.notas,
   })));
@@ -229,6 +231,15 @@ function Reclutamiento() {
             <Select value={filtroZona} onValueChange={setFiltroZona}>
               <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value={TODAS}>Todas las zonas</SelectItem>{listaZonas.map((z) => <SelectItem key={z} value={z}>{z}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={filtroExperiencia} onValueChange={setFiltroExperiencia}>
+              <SelectTrigger className="w-48" aria-label="Experiencia en entregas"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={TODAS}>Con y sin experiencia</SelectItem>
+                <SelectItem value="si">Con experiencia</SelectItem>
+                <SelectItem value="no">Sin experiencia</SelectItem>
+                <SelectItem value="sin_respuesta">No respondió</SelectItem>
+              </SelectContent>
             </Select>
             <Select value={filtroEtapa} onValueChange={setFiltroEtapa}>
               <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
@@ -340,7 +351,7 @@ function Reclutamiento() {
           <Card className="space-y-3 p-5 text-sm">
             <h2 className="font-semibold">Cómo preparar la hoja</h2>
             <ol className="list-decimal space-y-1.5 pl-5 text-muted-foreground">
-              <li>Sirve tal cual la hoja de respuestas del formulario de nuevos choppers: se leen <b>Nombre y apellidos</b>, <b>tipo y número de cédula</b>, <b>Correo</b>, <b>Número telefónico</b>, <b>Dirección donde reside</b>, <b>Tipo de vehículo</b>, <b>Estatus</b> y <b>Marca temporal</b>. El resto de respuestas (placa, año del carro, experiencia, fecha de nacimiento…) se ve en la ficha del candidato.</li>
+              <li>Sirve tal cual la hoja de respuestas del formulario de nuevos choppers: se leen <b>Nombre y apellidos</b>, <b>tipo y número de cédula</b>, <b>Correo</b>, <b>Número telefónico</b>, <b>Dirección donde reside</b>, <b>Tipo de vehículo</b>, <b>¿Has trabajado con entregas antes?</b> y las <b>empresas donde trabajó</b>, <b>Estatus</b> y <b>Marca temporal</b>. El resto de respuestas (placa, año del carro, experiencia, fecha de nacimiento…) se ve en la ficha del candidato.</li>
               <li>La <b>zona</b> se deduce de la dirección (Caracas o Guarenas-Guatire). Si no se puede, el candidato queda «Sin zona» y se asigna en «Gestionar».</li>
               <li>Los PDF y la foto subidos en el formulario se muestran como <b>documentos</b>: cédula, licencia, RIF, certificado de registro o carnet de circulación, RCV, foto tipo carnet y antecedentes (opcional). La web avisa cuáles faltan. Los archivos de Drive deben poder abrirse por quien revisa.</li>
               <li>La columna <b>Estatus</b> es opcional: si dice Propuesta, Entrevista, Capacitación, Aprobado o Descartado, se aplica. Si está vacía, el candidato entra como Propuesta y la etapa se lleva desde aquí.</li>
@@ -373,6 +384,8 @@ function Reclutamiento() {
               <Dato titulo="Teléfono" valor={ver.telefono} />
               <Dato titulo="Correo" valor={ver.correo} />
               <Dato titulo="Vehículo" valor={ver.vehiculo} />
+              <Dato titulo="Experiencia en entregas" valor={ver.experiencia == null ? "No respondió" : ver.experiencia ? "Sí" : "No"} />
+              {ver.experiencia && <div className="sm:col-span-2"><Dato titulo="Dónde y cuánto tiempo" valor={ver.experiencia_detalle || "No lo indicó"} /></div>}
               <Dato titulo="Registro" valor={formatFechaHora(ver.fecha_registro)} />
               <Dato titulo="Entrevista" valor={formatFechaHora(ver.fecha_entrevista)} />
               <Dato titulo="Capacitación" valor={formatFechaHora(ver.fecha_capacitacion)} />
@@ -491,13 +504,14 @@ function ArchivoCandidatos({ habilitado, onVer }: { habilitado: boolean; onVer: 
 function TablaCandidatos({ lista, onVer }: { lista: Candidato[]; onVer: (c: Candidato) => void }) {
   return (
     <Table>
-      <TableHeader><TableRow><TableHead>Candidato</TableHead><TableHead>Zona</TableHead><TableHead>Contacto</TableHead><TableHead>Documentos</TableHead><TableHead>Registro</TableHead><TableHead>Etapa</TableHead><TableHead>Próxima cita</TableHead></TableRow></TableHeader>
+      <TableHeader><TableRow><TableHead>Candidato</TableHead><TableHead>Zona</TableHead><TableHead>Contacto</TableHead><TableHead>Experiencia</TableHead><TableHead>Documentos</TableHead><TableHead>Registro</TableHead><TableHead>Etapa</TableHead><TableHead>Próxima cita</TableHead></TableRow></TableHeader>
       <TableBody>
         {lista.map((c) => (
           <TableRow key={c.id} className={`cursor-pointer ${c.en_excel ? "" : "opacity-60"}`} onClick={() => onVer(c)}>
             <TableCell><p className="font-medium">{c.nombre}</p><p className="text-xs text-muted-foreground">{c.cedula ? `C.I. ${c.cedula}` : "Sin cédula"}{c.vehiculo ? ` · ${c.vehiculo}` : ""}</p></TableCell>
             <TableCell><span className={`inline-flex items-center gap-1 text-sm ${zonaCandidato(c) ? "" : "text-state-inactivo"}`}><MapPin className="h-3.5 w-3.5 text-muted-foreground" />{zonaDe(c)}</span>{c.direccion && <p className="max-w-56 truncate text-xs text-muted-foreground" title={c.direccion}>{c.direccion}</p>}</TableCell>
             <TableCell className="text-sm">{c.telefono || "—"}{c.correo && <p className="text-xs text-muted-foreground">{c.correo}</p>}</TableCell>
+            <TableCell className="text-sm"><Experiencia c={c} /></TableCell>
             <TableCell><DocumentosEstado docs={c.documentos} /></TableCell>
             <TableCell className="whitespace-nowrap text-sm">{formatFechaHora(c.fecha_registro)}</TableCell>
             <TableCell><EtiquetaBadge valor={c.etapa} clases={etapaClase} />{!c.en_excel && <p className="mt-1 text-xs text-muted-foreground">Fuera del Excel</p>}</TableCell>
@@ -513,6 +527,17 @@ function proximaCita(c: Candidato) {
   if (c.etapa === "Entrevista" && c.fecha_entrevista) return `Entrevista ${formatFechaHora(c.fecha_entrevista)}`;
   if (c.etapa === "Capacitación" && c.fecha_capacitacion) return `Capacitación ${formatFechaHora(c.fecha_capacitacion)}`;
   return <span className="text-muted-foreground">—</span>;
+}
+
+function Experiencia({ c }: { c: Candidato }) {
+  if (c.experiencia == null) return <span className="text-muted-foreground">—</span>;
+  if (!c.experiencia) return <span className="text-muted-foreground">Sin experiencia</span>;
+  return (
+    <>
+      <span className="inline-flex items-center gap-1 text-state-activo"><CheckCircle2 className="h-3.5 w-3.5" />Con experiencia</span>
+      {c.experiencia_detalle && <p className="max-w-56 truncate text-xs text-muted-foreground" title={c.experiencia_detalle}>{c.experiencia_detalle}</p>}
+    </>
+  );
 }
 
 function DocumentosEstado({ docs }: { docs: Candidato["documentos"] }) {
