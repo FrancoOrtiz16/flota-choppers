@@ -323,6 +323,12 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
   });
 }
 
+// Excel guarda fechas como número de días desde 1899-12-30, sin zona horaria: se interpretan en hora de Caracas (UTC−4).
+export function fechaDeSerialExcel(serie: number): string | null {
+  if (!Number.isFinite(serie) || serie <= 0 || serie > 100_000) return null;
+  return new Date(Math.round((serie - 25569) * 86_400_000) + 4 * 3_600_000).toISOString();
+}
+
 // Minutos entre dos marcas (para la vista previa).
 export const minutosEntre = (a: string | null, b: string | null) => (a && b ? Math.round((new Date(b).getTime() - new Date(a).getTime()) / 6000) / 10 : null);
 
