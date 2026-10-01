@@ -1271,6 +1271,30 @@ export type Database = {
       }
     }
     Views: {
+      pedidos_cancelados: {
+        Row: {
+          chopper_codigo: string | null
+          chopper_id: string | null
+          chopper_nombre: string | null
+          codigo_pedido: string | null
+          comercio: string | null
+          fecha: string | null
+          flota: string | null
+          id: string | null
+          motivo: string | null
+          tipo_programacion: string | null
+        }
+        Relationships: []
+      }
+      resumen_cancelaciones: {
+        Row: {
+          cancelados: number | null
+          pedidos: number | null
+          porcentaje_cancelados: number | null
+          tipo_programacion: string | null
+        }
+        Relationships: []
+      }
       resumen_entregas: {
         Row: {
           con_otro_estado: number | null
@@ -1647,6 +1671,7 @@ export type Database = {
       is_active_staff: { Args: never; Returns: boolean }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
       normalizar_telefono_ve: { Args: { _t: string }; Returns: string }
+      pedido_cancelado: { Args: { _cancelado: boolean; _estado: string }; Returns: boolean }
       registrar_error_sincronizacion: {
         Args: { _mensaje: string }
         Returns: undefined
