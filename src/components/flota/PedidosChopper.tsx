@@ -9,7 +9,10 @@ import { PedidoForm } from "@/components/pedidos/PedidoForm";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+
+const TODOS = "todos";
 
 export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; vehiculo: string | null }) {
   const [form, setForm] = useState<{ abierto: boolean; id: string | null }>({ abierto: false, id: null });
@@ -42,11 +45,15 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
     }
     return [...grupos].sort((a, b) => b[0].localeCompare(a[0]));
   }, [pedidos]);
+  // Mes elegido: por defecto el actual (el 1.º de cada mes las tarjetas arrancan en 0); los anteriores se eligen en el selector.
+  const [mes, setMes] = useState<string>(actual);
+  const opcionesMes = [...new Set([actual, ...porMes.map(([m]) => m).filter((m) => m !== "sin-fecha")])].sort().reverse();
+  const visibles = mes === TODOS ? porMes : porMes.filter(([m]) => m === mes);
   const [abiertos, setAbiertos] = useState<string[] | null>(null);
-  const meses = abiertos ?? porMes.slice(0, 1).map(([m]) => m);
+  const meses = abiertos ?? visibles.slice(0, 1).map(([m]) => m);
+  const elegirMes = (m: string) => { setMes(m); setAbiertos(null); };
 
-  // Las tarjetas de arriba son del mes actual: el 1.º de cada mes arrancan en 0; lo anterior queda en el acordeón.
-  const delMes = porMes.find(([m]) => m === actual)?.[1] ?? [];
+  const delMes = visibles.flatMap(([, lista]) => lista);
   const validos = delMes.filter((o) => !o.cancelado);
   const evaluadas = validos.filter((o) => o.estado_entrega && o.estado_entrega !== "Revisar datos");
   const conRetraso = evaluadas.filter((o) => o.estado_entrega === "Retraso").length;
@@ -54,9 +61,19 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Select value={mes} onValueChange={elegirMes}>
+          <SelectTrigger className="w-56" aria-label="Mes"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {opcionesMes.map((m) => <SelectItem key={m} value={m}>{nombreMes(m)}{m === actual ? " (mes actual)" : ""}</SelectItem>)}
+            <SelectItem value={TODOS}>Todos los meses</SelectItem>
+          </SelectContent>
+        </Select>
+        {mes !== actual && <button type="button" className="text-sm text-primary hover:underline" onClick={() => elegirMes(actual)}>Volver al mes actual</button>}
+      </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          <Card className="p-3"><p className="text-xs text-muted-foreground">Entregados · {nombreMes(actual).toLowerCase()}</p><p className="metric-value text-xl">{validos.filter((o) => o.entregado_at).length}</p></Card>
+          <Card className="p-3"><p className="text-xs text-muted-foreground">Entregados · {mes === TODOS ? "todos los meses" : nombreMes(mes).toLowerCase()}</p><p className="metric-value text-xl">{validos.filter((o) => o.entregado_at).length}</p></Card>
           {STAGES.map((s) => {
             const v = average(validos.map((o) => o[s.key]));
             return (
@@ -74,10 +91,12 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
 
       {!pedidos?.length ? (
         <Card><EstadoVacio icono={Timer} titulo="Sin pedidos registrados" descripcion="Carga un pedido con sus tiempos o impórtalos desde Tiempos." accion="Cargar pedido" onAccion={() => setForm({ abierto: true, id: null })} /></Card>
+      ) : !visibles.length ? (
+        <Card><EstadoVacio icono={Timer} titulo={`Sin pedidos en ${nombreMes(mes).toLowerCase()}`} descripcion="Elige otro mes en el selector para ver los pedidos anteriores." /></Card>
       ) : (
         <Card className="overflow-hidden">
           <Accordion type="multiple" value={meses} onValueChange={setAbiertos}>
-            {porMes.map(([mes, lista]) => {
+            {visibles.map(([mes, lista]) => {
               const ok = lista.filter((o) => !o.cancelado);
               const entregados = ok.filter((o) => o.entregado_at).length;
               const cancelados = lista.length - ok.length;
