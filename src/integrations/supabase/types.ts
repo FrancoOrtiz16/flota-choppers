@@ -913,6 +913,45 @@ export type Database = {
         }
         Relationships: []
       }
+      reclutamiento_etapas: {
+        Row: {
+          color: string
+          created_at: string
+          descripcion: string
+          en_proceso: boolean
+          id: string
+          inicial: boolean
+          nombre: string
+          orden: number
+          palabras_clave: string[]
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          descripcion?: string
+          en_proceso?: boolean
+          id?: string
+          inicial?: boolean
+          nombre: string
+          orden?: number
+          palabras_clave?: string[]
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          descripcion?: string
+          en_proceso?: boolean
+          id?: string
+          inicial?: boolean
+          nombre?: string
+          orden?: number
+          palabras_clave?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       reclutamiento_fuente: {
         Row: {
           activa: boolean
@@ -1332,13 +1371,42 @@ export type Database = {
         }
         Relationships: []
       }
+      candidatos_lista: {
+        Row: {
+          cedula: string | null
+          clave: string | null
+          correo: string | null
+          created_at: string | null
+          datos_extra: Json | null
+          direccion: string | null
+          documentos: Json | null
+          en_excel: boolean | null
+          en_proceso: boolean | null
+          etapa: string | null
+          etapa_excel: string | null
+          etapa_orden: number | null
+          experiencia: boolean | null
+          experiencia_detalle: string | null
+          fecha_capacitacion: string | null
+          fecha_entrevista: string | null
+          fecha_registro: string | null
+          fila_excel: number | null
+          hash_excel: string | null
+          id: string | null
+          nombre: string | null
+          notas: string | null
+          origen: string | null
+          telefono: string | null
+          updated_at: string | null
+          vehiculo: string | null
+          zona: string | null
+          zona_asignada: string | null
+        }
+        Relationships: []
+      }
       candidatos_por_zona: {
         Row: {
-          aprobados: number | null
-          capacitaciones: number | null
-          descartados: number | null
-          entrevistas: number | null
-          propuestas: number | null
+          etapa: string | null
           total: number | null
           zona: string | null
         }
@@ -1677,7 +1745,9 @@ export type Database = {
     Functions: {
       cron_token_valido: { Args: { _token: string }; Returns: boolean }
       ensure_profile: { Args: { _nombre?: string }; Returns: undefined }
+      eliminar_etapa_reclutamiento: { Args: { _id: string; _mover_a: string }; Returns: number }
       es_staff: { Args: never; Returns: boolean }
+      etapa_desde_texto: { Args: { _t: string }; Returns: string }
       estado_no_completado: { Args: { _estado: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -1688,6 +1758,7 @@ export type Database = {
       }
       is_active_staff: { Args: never; Returns: boolean }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
+      marcar_etapa_inicial: { Args: { _id: string }; Returns: undefined }
       normalizar_telefono_ve: { Args: { _t: string }; Returns: string }
       pedido_cancelado: { Args: { _cancelado: boolean; _estado: string }; Returns: boolean }
       registrar_error_sincronizacion: {

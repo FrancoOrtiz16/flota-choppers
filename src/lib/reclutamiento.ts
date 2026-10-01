@@ -4,40 +4,54 @@ import type { Database } from "@/integrations/supabase/types";
 import { FLOTAS } from "@/lib/flota";
 import type { Documento } from "@/lib/reclutamiento-campos";
 
-export { ETAPAS, ZONAS, documentosFaltantes, type Etapa, type Documento } from "@/lib/reclutamiento-campos";
+export { ZONAS, documentosFaltantes, type Documento } from "@/lib/reclutamiento-campos";
 
 // Las respuestas completas de la hoja (datos_extra) no viajan en las listas: se piden al abrir la ficha.
 export type Candidato = Omit<Database["public"]["Tables"]["candidatos"]["Row"], "documentos" | "datos_extra" | "hash_excel"> & {
   documentos: Documento[];
+  // De su etapa: si está en proceso no pasa al Archivo.
+  en_proceso?: boolean | null;
 };
+export type Etapa = string;
+export type EtapaReclutamiento = Database["public"]["Tables"]["reclutamiento_etapas"]["Row"];
 const COLUMNAS_LISTA = "id, clave, origen, en_excel, fila_excel, nombre, cedula, telefono, correo, zona, zona_asignada, direccion, vehiculo, experiencia, experiencia_detalle, documentos, fecha_registro, etapa, etapa_excel, fecha_entrevista, fecha_capacitacion, notas, created_at, updated_at";
 
-// Postulaciones con más de 60 días pasan al Archivo, salvo las que siguen en proceso (entrevista o capacitación).
+// Postulaciones con más de 60 días pasan al Archivo, salvo las que están en una etapa marcada «en proceso».
 export const ARCHIVO_DIAS = 60;
-export const ETAPAS_EN_PROCESO = ["Entrevista", "Capacitación"] as const;
 export const limiteArchivo = () => new Date(Date.now() - ARCHIVO_DIAS * 86_400_000).toISOString();
 export type FuenteReclutamiento = Database["public"]["Tables"]["reclutamiento_fuente"]["Row"];
 export type CandidatosZona = Database["public"]["Views"]["candidatos_por_zona"]["Row"];
 
-export const etapaClase: Record<string, string> = {
-  Propuesta: "bg-primary/10 text-primary border-primary/30",
-  Entrevista: "bg-state-inactivo/15 text-state-inactivo border-state-inactivo/30",
-  Capacitación: "bg-fleet-mc/15 text-fleet-mc border-fleet-mc/30",
-  Aprobado: "bg-state-activo/15 text-state-activo border-state-activo/30",
-  Descartado: "bg-state-retirado/15 text-state-retirado border-state-retirado/30",
-};
+// Colores que se pueden elegir para una etapa (usan los tokens de color de la app).
+export const COLORES_ETAPA = [
+  { valor: "naranja", nombre: "Naranja", clase: "bg-primary/10 text-primary border-primary/30", punto: "bg-primary" },
+  { valor: "mandarina", nombre: "Mandarina", clase: "bg-fleet-mc/15 text-fleet-mc border-fleet-mc/30", punto: "bg-fleet-mc" },
+  { valor: "ambar", nombre: "Ámbar", clase: "bg-state-inactivo/15 text-state-inactivo border-state-inactivo/30", punto: "bg-state-inactivo" },
+  { valor: "verde", nombre: "Verde", clase: "bg-state-activo/15 text-state-activo border-state-activo/30", punto: "bg-state-activo" },
+  { valor: "turquesa", nombre: "Turquesa", clase: "bg-fleet-mg/15 text-fleet-mg border-fleet-mg/30", punto: "bg-fleet-mg" },
+  { valor: "azul", nombre: "Azul", clase: "bg-fleet-cc/15 text-fleet-cc border-fleet-cc/30", punto: "bg-fleet-cc" },
+  { valor: "morado", nombre: "Morado", clase: "bg-fleet-cg/15 text-fleet-cg border-fleet-cg/30", punto: "bg-fleet-cg" },
+  { valor: "rojo", nombre: "Rojo", clase: "bg-state-error/15 text-state-error border-state-error/30", punto: "bg-state-error" },
+  { valor: "gris", nombre: "Gris", clase: "bg-state-retirado/15 text-state-retirado border-state-retirado/30", punto: "bg-state-retirado" },
+] as const;
+export const colorEtapa = (valor: string | null | undefined) => COLORES_ETAPA.find((c) => c.valor === valor) ?? COLORES_ETAPA[COLORES_ETAPA.length - 1]!;
 
-export const etapaTitulo: Record<string, string> = {
-  Propuesta: "Propuestas", Entrevista: "Entrevistas", Capacitación: "En capacitación", Aprobado: "Aprobados", Descartado: "Descartados",
-};
-
-export const etapaAyuda: Record<string, string> = {
-  Propuesta: "Llegó por la hoja; falta contactarlo.",
-  Entrevista: "Pendiente o en proceso de entrevista.",
-  Capacitación: "Aprobó la entrevista y está en formación.",
-  Aprobado: "Listo para registrarse como chopper.",
-  Descartado: "No continúa en el proceso.",
-};
+// Etapas configuradas en la pestaña Etapas, en su orden.
+export function useEtapas() {
+  const consulta = useQuery({
+    queryKey: ["reclutamiento", "etapas-config"],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("reclutamiento_etapas").select("*").order("orden").order("nombre");
+      if (error) throw error;
+      return data;
+    },
+  });
+  const lista = consulta.data ?? [];
+  const clases = Object.fromEntries(lista.map((e) => [e.nombre, colorEtapa(e.color).clase])) as Record<string, string>;
+  const ayuda = (nombre: string) => lista.find((e) => e.nombre === nombre)?.descripcion ?? "";
+  return { ...consulta, etapas: lista, nombres: lista.map((e) => e.nombre), clases, ayuda };
+}
 
 // Zona efectiva: la asignada en la web manda sobre la leída o deducida de la hoja.
 export const zonaCandidato = (c: Pick<Candidato, "zona" | "zona_asignada">) => c.zona_asignada.trim() || c.zona.trim();
@@ -65,7 +79,6 @@ export const REFRESCO_MS = 60_000;
 
 const PAGINA = 1000;
 const PAGINA_ARCHIVO = 50;
-const lista = () => `(${ETAPAS_EN_PROCESO.map((e) => `"${e}"`).join(",")})`;
 
 export function useCandidatos() {
   return useQuery({
@@ -75,8 +88,8 @@ export function useCandidatos() {
       const limite = limiteArchivo();
       const todas: Candidato[] = [];
       for (let desde = 0; ; desde += PAGINA) {
-        const { data, error } = await supabase.from("candidatos").select(COLUMNAS_LISTA)
-          .or(`fecha_registro.gte.${limite},etapa.in.${lista()}`)
+        const { data, error } = await supabase.from("candidatos_lista").select(`${COLUMNAS_LISTA}, en_proceso`)
+          .or(`fecha_registro.gte.${limite},en_proceso.is.true`)
           .order("fecha_registro", { ascending: false }).order("id").range(desde, desde + PAGINA - 1);
         if (error) throw error;
         todas.push(...(data as unknown as Candidato[]));
@@ -94,8 +107,8 @@ export function useCandidatosArchivo(opciones: { busqueda: string; pagina: numbe
     enabled: opciones.habilitado,
     placeholderData: (previo) => previo,
     queryFn: async () => {
-      let consulta = supabase.from("candidatos").select(COLUMNAS_LISTA, { count: "exact" })
-        .lt("fecha_registro", limiteArchivo()).not("etapa", "in", lista());
+      let consulta = supabase.from("candidatos_lista").select(`${COLUMNAS_LISTA}, en_proceso`, { count: "exact" })
+        .lt("fecha_registro", limiteArchivo()).eq("en_proceso", false);
       if (q) consulta = consulta.or(["nombre", "cedula", "telefono", "correo", "zona", "direccion"].map((c) => `${c}.ilike.*${q}*`).join(","));
       const desde = opciones.pagina * PAGINA_ARCHIVO;
       const { data, error, count } = await consulta.order("fecha_registro", { ascending: false }).order("id").range(desde, desde + PAGINA_ARCHIVO - 1);
@@ -155,6 +168,8 @@ export function useCandidatosPorZona() {
 export function traducirErrorReclutamiento(msg: string): string {
   if (msg.includes("se editan en la hoja")) return "Nombre, zona y documentos se corrigen en la hoja de Excel; la web los toma en la próxima sincronización.";
   if (msg.includes("No tienes permiso") || msg.includes("row-level security")) return "No tienes permiso para esta acción.";
-  if (msg.includes("candidatos_etapa_check")) return "Etapa no válida.";
+  if (msg.includes("candidatos_etapa_fk")) return "Esa etapa ya no existe; recarga la página.";
+  if (msg.includes("reclutamiento_etapas_nombre_key")) return "Ya existe una etapa con ese nombre.";
+  if (msg.includes("reclutamiento_etapas_nombre_check")) return "El nombre de la etapa debe tener entre 2 y 40 caracteres.";
   return msg || "No se pudo guardar. Revisa los datos e intenta de nuevo.";
 }

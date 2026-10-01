@@ -14,8 +14,9 @@ import { formatFecha, formatFechaHora, inputLocalAIso, isoAInputLocal } from "@/
 import { downloadCsv } from "@/lib/operaciones";
 import { CAMPO_TEXTO, enlaceDescarga } from "@/lib/reclutamiento-campos";
 import { sincronizarCandidatos } from "@/lib/reclutamiento.functions";
+import { EtapasReclutamiento } from "@/components/reclutamiento/EtapasReclutamiento";
 import {
-  ARCHIVO_DIAS, ETAPAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, etapaAyuda, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, etapaClase, etapaTitulo, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useFuenteReclutamiento, useHistorialEtapas, useRespuestasCandidato,
+  ARCHIVO_DIAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useEtapas, useFuenteReclutamiento, useHistorialEtapas, useRespuestasCandidato,
   type Candidato, type Etapa,
 } from "@/lib/reclutamiento";
 import { Badge } from "@/components/ui/badge";
@@ -75,6 +76,8 @@ function Reclutamiento() {
   const { data: zonas } = useCandidatosPorZona();
   const sincronizarFn = useServerFn(sincronizarCandidatos);
   const enviarWhatsApp = useEnviarWhatsApp();
+  // Etapas configuradas en la pestaña Etapas (nombre, color y descripción).
+  const { nombres: ETAPAS, clases: etapaClase, ayuda: etapaAyuda } = useEtapas();
   const [busqueda, setBusqueda] = useState("");
   const [filtroEtapa, setFiltroEtapa] = useState<string>(TODAS);
   const [filtroZona, setFiltroZona] = useState(TODAS);
@@ -122,7 +125,8 @@ function Reclutamiento() {
   }, [hayFuente]);
 
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
-  const [etapaMasiva, setEtapaMasiva] = useState<Etapa>("Entrevista");
+  const [etapaElegida, setEtapaMasiva] = useState<Etapa>("");
+  const etapaMasiva = etapaElegida || ETAPAS[1] || ETAPAS[0] || "";
   const seleccionar = (ids: string[], marcar: boolean) => setSeleccion((prev) => {
     const nueva = new Set(prev);
     for (const id of ids) { if (marcar) nueva.add(id); else nueva.delete(id); }
@@ -231,6 +235,15 @@ function Reclutamiento() {
   // Al entrar, solo el mes más reciente queda abierto; después se respeta lo que abra o cierre el usuario.
   const abiertos = mesesAbiertos ?? porMes.slice(0, 1).map(([mes]) => mes);
   const cuenta = (etapa: Etapa) => enPeriodo.filter((c) => c.etapa === etapa).length;
+  // La vista por zona llega en filas (zona, etapa, total): se arma una fila por zona con una columna por etapa.
+  const zonasTabla = useMemo(() => {
+    const m = new Map<string, Record<string, number>>();
+    for (const z of zonas ?? []) {
+      const zona = z.zona ?? SIN_ZONA;
+      m.set(zona, { ...(m.get(zona) ?? {}), [z.etapa ?? ""]: Number(z.total ?? 0) });
+    }
+    return [...m].map(([zona, porEtapa]) => ({ zona, porEtapa, total: Object.values(porEtapa).reduce((a, b) => a + b, 0) })).sort((a, b) => b.total - a.total);
+  }, [zonas]);
   const fuera = (candidatos ?? []).filter((c) => !c.en_excel).length;
 
   const abrirGestion = (c: Candidato) => setGestion({
@@ -254,14 +267,14 @@ function Reclutamiento() {
       <EstadoFuente fuente={fuente} />
 
       <Tabs value={pestana} onValueChange={setPestana} className="mt-4 space-y-4">
-        <TabsList><TabsTrigger value="candidatos">Candidatos</TabsTrigger><TabsTrigger value="archivo">Archivo</TabsTrigger><TabsTrigger value="zonas">Por zona</TabsTrigger><TabsTrigger value="conexion">Conexión con Excel</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="candidatos">Candidatos</TabsTrigger><TabsTrigger value="archivo">Archivo</TabsTrigger><TabsTrigger value="zonas">Por zona</TabsTrigger><TabsTrigger value="etapas">Etapas</TabsTrigger><TabsTrigger value="conexion">Conexión con Excel</TabsTrigger></TabsList>
 
         <TabsContent value="candidatos" className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {ETAPAS.map((etapa) => (
-              <button key={etapa} type="button" onClick={() => setFiltroEtapa(filtroEtapa === etapa ? TODAS : etapa)} title={etapaAyuda[etapa]}
+              <button key={etapa} type="button" onClick={() => setFiltroEtapa(filtroEtapa === etapa ? TODAS : etapa)} title={etapaAyuda(etapa)}
                 className={`rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/50 ${filtroEtapa === etapa ? "border-primary ring-1 ring-primary" : ""}`}>
-                <p className="text-sm text-muted-foreground">{etapaTitulo[etapa]}</p>
+                <p className="truncate text-sm text-muted-foreground">{etapa}</p>
                 <p className="metric-value">{cuenta(etapa)}</p>
               </button>
             ))}
@@ -361,16 +374,18 @@ function Reclutamiento() {
           <ArchivoCandidatos habilitado={pestana === "archivo"} onVer={setVer} onEtapa={onEtapa} />
         </TabsContent>
 
+        <TabsContent value="etapas"><EtapasReclutamiento /></TabsContent>
+
         <TabsContent value="zonas">
           <Card className="overflow-x-auto">
-            {!zonas?.length ? <EstadoVacio icono={MapPin} titulo="Sin zonas" descripcion="Las zonas se toman de la columna «Zona» de la hoja." /> : (
+            {!zonasTabla.length ? <EstadoVacio icono={MapPin} titulo="Sin zonas" descripcion="Las zonas se toman de la columna «Zona» de la hoja." /> : (
               <Table>
                 <TableHeader><TableRow><TableHead>Zona</TableHead>{ETAPAS.map((e) => <TableHead key={e} className="text-right">{e}</TableHead>)}<TableHead className="text-right">Total</TableHead></TableRow></TableHeader>
                 <TableBody>
-                  {zonas.map((z) => (
-                    <TableRow key={z.zona} className="cursor-pointer" onClick={() => { setFiltroZona(z.zona ?? SIN_ZONA); toast.info(`Filtrando por ${z.zona} en Candidatos`); }}>
+                  {zonasTabla.map((z) => (
+                    <TableRow key={z.zona} className="cursor-pointer" onClick={() => { setFiltroZona(z.zona); toast.info(`Filtrando por ${z.zona} en Candidatos`); }}>
                       <TableCell className="font-medium">{z.zona}</TableCell>
-                      {[z.propuestas, z.entrevistas, z.capacitaciones, z.aprobados, z.descartados].map((n, i) => <TableCell key={i} className="text-right tabular-nums">{n || "—"}</TableCell>)}
+                      {ETAPAS.map((e) => <TableCell key={e} className="text-right tabular-nums">{z.porEtapa[e] || "—"}</TableCell>)}
                       <TableCell className="text-right font-semibold tabular-nums">{z.total}</TableCell>
                     </TableRow>
                   ))}
@@ -407,7 +422,7 @@ function Reclutamiento() {
               <li>Sirve tal cual la hoja de respuestas del formulario de nuevos choppers: se leen <b>Nombre y apellidos</b>, <b>tipo y número de cédula</b>, <b>Correo</b>, <b>Número telefónico</b>, <b>Dirección donde reside</b>, <b>Tipo de vehículo</b>, <b>¿Has trabajado con entregas antes?</b> y las <b>empresas donde trabajó</b>, <b>Estatus</b> y <b>Marca temporal</b>. El resto de respuestas (placa, año del carro, experiencia, fecha de nacimiento…) se ve en la ficha del candidato.</li>
               <li>La <b>zona</b> se deduce de la dirección (Caracas o Guarenas-Guatire). Si no se puede, el candidato queda «Sin zona» y se asigna en «Gestionar».</li>
               <li>Los PDF y la foto subidos en el formulario se muestran como <b>documentos</b>: cédula, licencia, RIF, certificado de registro o carnet de circulación, RCV, foto tipo carnet y antecedentes (opcional). La web avisa cuáles faltan. Los archivos de Drive deben poder abrirse por quien revisa.</li>
-              <li>La columna <b>Estatus</b> es opcional: si dice Propuesta, Entrevista, Capacitación, Aprobado o Descartado, se aplica. Si está vacía, el candidato entra como Propuesta y la etapa se lleva desde aquí.</li>
+              <li>La columna <b>Estatus</b> es opcional: si su texto coincide con una etapa (por nombre o por sus palabras clave, en la pestaña <b>Etapas</b>), se aplica. Si está vacía o no coincide, el candidato entra en la etapa inicial y la etapa se lleva desde aquí.</li>
               <li><b>Google Sheets:</b> Compartir → «Cualquier persona con el enlace» puede ver, y pega el enlace. <b>Excel en OneDrive/SharePoint:</b> Compartir → «Cualquier persona con el vínculo» y pega ese vínculo.</li>
               <li>Cada candidato se identifica por su cédula (o correo o teléfono si no hay cédula): si vuelve a aparecer, se actualiza en lugar de duplicarse.</li>
             </ol>
@@ -480,7 +495,7 @@ function Reclutamiento() {
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{ETAPAS.map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">{etapaAyuda[gestion.etapa]}</p>
+                <p className="text-xs text-muted-foreground">{etapaAyuda(gestion.etapa)}</p>
               </div>
               <div className="space-y-1"><Label>Zona</Label>
                 <Select value={gestion.zona_asignada} onValueChange={(v) => setGestion({ ...gestion, zona_asignada: v })}>
@@ -581,6 +596,7 @@ function TablaCandidatos({ lista, onVer, onEtapa, seleccion, onSeleccion }: {
   lista: Candidato[]; onVer: (c: Candidato) => void; onEtapa?: CambioEtapa;
   seleccion?: Set<string>; onSeleccion?: (ids: string[], marcar: boolean) => void;
 }) {
+  const { nombres: ETAPAS, clases: etapaClase } = useEtapas();
   const todos = !!seleccion && lista.length > 0 && lista.every((c) => seleccion.has(c.id));
   return (
     <Table>

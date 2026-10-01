@@ -2,7 +2,7 @@
 // Se usa igual en el servidor (sincronización automática) y en el navegador (carga manual de un archivo).
 // No depende de nombres de columna exactos: reconoce los encabezados más comunes de Google Forms / Microsoft Forms.
 import * as XLSX from "xlsx";
-import { ETAPAS, tipoDocumento, type Documento, type Etapa } from "@/lib/reclutamiento-campos";
+import { tipoDocumento, type Documento } from "@/lib/reclutamiento-campos";
 
 export * from "@/lib/reclutamiento-campos";
 
@@ -23,7 +23,8 @@ export type FilaCandidato = {
   documentos: Documento[];
   datos_extra: Record<string, string>;
   fecha_registro: string | null;
-  etapa_excel: Etapa | null;
+  // Texto de la columna «Estatus» tal cual; la base lo traduce a una de las etapas configuradas.
+  etapa_excel: string | null;
 };
 export type LecturaHoja = { filas: FilaCandidato[]; columnas: Record<string, string>; sinNombre: number };
 
@@ -76,17 +77,6 @@ export function inferirZona(direccion: string): string {
 }
 
 const URL_RE = /https?:\/\/[^\s,;"'<>]+/gi;
-
-export function normalizarEtapa(v: string): Etapa | null {
-  const n = normalizar(v);
-  if (!n) return null;
-  if (n.includes("capacit") || n.includes("induccion") || n.includes("formacion")) return "Capacitación";
-  if (n.includes("entrevist")) return "Entrevista";
-  if (n.includes("aprob") || n.includes("contratad") || n.includes("ingres")) return "Aprobado";
-  if (n.includes("descart") || n.includes("rechaz") || n.includes("no apto")) return "Descartado";
-  if (n.includes("propuest") || n.includes("postul") || n.includes("solicitud") || n.includes("nuevo") || n.includes("registro")) return "Propuesta";
-  return null;
-}
 
 // Sí / No de la pregunta de experiencia. Si escribió dónde trabajó, cuenta como experiencia aunque no marcara «Sí».
 function experienciaDe(respuesta: string, detalle: string): { experiencia: boolean | null; experiencia_detalle: string } {
@@ -281,7 +271,7 @@ export function interpretarHoja(bytes: Uint8Array): LecturaHoja {
       vehiculo: valor(cs, "vehiculo"),
       ...experienciaDe(valor(cs, "experiencia"), valor(cs, "experiencia_detalle")),
       documentos, datos_extra, fecha_registro: fecha,
-      etapa_excel: normalizarEtapa(valor(cs, "etapa_excel")),
+      etapa_excel: valor(cs, "etapa_excel") || null,
     });
   }
   return { filas, columnas, sinNombre };

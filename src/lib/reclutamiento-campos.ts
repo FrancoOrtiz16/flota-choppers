@@ -1,9 +1,6 @@
 // Datos del formulario de reclutamiento que no necesitan la librería de Excel (xlsx).
 // La pantalla importa desde aquí; xlsx solo se descarga al importar un archivo.
 
-export const ETAPAS = ["Propuesta", "Entrevista", "Capacitación", "Aprobado", "Descartado"] as const;
-export type Etapa = (typeof ETAPAS)[number];
-
 export type Documento = { nombre: string; url: string; tipo?: string };
 
 export const CAMPO_TEXTO: Record<string, string> = {
