@@ -284,7 +284,9 @@ function Tiempos() {
                       const marca = (c: string) => p[c as keyof typeof p] as string | null;
                       return (
                         <TableRow key={i} className={f.errores.length ? "bg-state-error/5" : ""}>
-                          <TableCell className="font-medium">{p.codigo_pedido || "—"}{p.cancelado && <Badge variant="outline" className="ml-2 border-state-error/30 text-state-error">Cancelado</Badge>}</TableCell>
+                          <TableCell className="font-medium">{p.codigo_pedido || "—"}{p.cancelado && <Badge variant="outline" className="ml-2 border-state-error/30 text-state-error">Cancelado</Badge>}
+                            {p.tipo_programacion === "programmed" && <Badge variant="outline" className="ml-2">Programado</Badge>}
+                            {p.estado && <p className="text-xs font-normal text-muted-foreground">{p.estado}</p>}</TableCell>
                           <TableCell className="text-sm">
                             {a ? <><p>{a.chopper.nombre}</p><p className="text-xs text-muted-foreground">{a.chopper.codigo} · por {a.via.toLowerCase()}</p></>
                               : <span className="text-state-inactivo">Sin chopper{p.cedula_chopper || p.id_chopper_sistema ? ` (${p.id_chopper_sistema ?? p.cedula_chopper})` : ""}</span>}

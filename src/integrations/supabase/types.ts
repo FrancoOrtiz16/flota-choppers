@@ -545,6 +545,7 @@ export type Database = {
           distancia_km: number | null
           en_camino_at: string | null
           entregado_at: string | null
+          estado_origen: string | null
           id: string
           id_chopper_sistema: string | null
           motivo_cancelacion: string | null
@@ -572,6 +573,7 @@ export type Database = {
           distancia_km?: number | null
           en_camino_at?: string | null
           entregado_at?: string | null
+          estado_origen?: string | null
           id?: string
           id_chopper_sistema?: string | null
           motivo_cancelacion?: string | null
@@ -599,6 +601,7 @@ export type Database = {
           distancia_km?: number | null
           en_camino_at?: string | null
           entregado_at?: string | null
+          estado_origen?: string | null
           id?: string
           id_chopper_sistema?: string | null
           motivo_cancelacion?: string | null
@@ -1268,6 +1271,25 @@ export type Database = {
       }
     }
     Views: {
+      resumen_entregas: {
+        Row: {
+          con_otro_estado: number | null
+          entregados: number | null
+          mediana_min: number | null
+          promedio_min: number | null
+          sin_estado_origen: number | null
+          sin_tiempo_valido: number | null
+          tipo_programacion: string | null
+        }
+        Relationships: []
+      }
+      resumen_estados_excluidos: {
+        Row: {
+          estado_origen: string | null
+          pedidos: number | null
+        }
+        Relationships: []
+      }
       candidatos_por_zona: {
         Row: {
           aprobados: number | null
@@ -1614,6 +1636,7 @@ export type Database = {
       cron_token_valido: { Args: { _token: string }; Returns: boolean }
       ensure_profile: { Args: { _nombre?: string }; Returns: undefined }
       es_staff: { Args: never; Returns: boolean }
+      estado_no_completado: { Args: { _estado: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

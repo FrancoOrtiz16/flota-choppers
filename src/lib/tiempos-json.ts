@@ -17,6 +17,7 @@ export const CAMPOS: DefCampo[] = [
   { campo: "nombre_chopper", nombre: "Nombre del chopper", tipo: "texto", grupo: "Chopper", alias: ["nombrechopper", "choppernombre", "choppername", "chopper", "drivername", "ridername", "shoppername", "couriername", "repartidor", "nombrerepartidor", "repartidornombre"], ayuda: "Último recurso: solo si hay un único chopper con ese nombre." },
   { campo: "comercio", nombre: "Comercio", tipo: "texto", grupo: "Pedido", alias: ["comercio", "comercionombre", "nombrecomercio", "store", "storename", "tienda", "tiendanombre", "merchant", "merchantname", "branch", "branchname", "sucursal", "restaurant"] },
   { campo: "tipo_programacion", nombre: "Tipo (inmediato / programado)", tipo: "programacion", grupo: "Pedido", alias: ["tipoprogramacion", "programacion", "deliverytype", "tipoentrega", "scheduled", "isscheduled", "programado", "tipodepedido", "tipo", "type"] },
+  { campo: "programado_para", nombre: "Hora programada de entrega", tipo: "fecha", grupo: "Pedido", alias: ["programadopara", "fechaprogramada", "horaprogramada", "scheduledfor", "scheduledat", "scheduledtime", "scheduleddate", "deliverywindowstart", "ventanaentrega", "ventanadeentrega", "entregaprogramada"], ayuda: "Si el pedido trae hora programada, se toma como programado aunque no haya un campo «tipo»." },
   { campo: "creado_at", nombre: "Creado", tipo: "fecha", grupo: "Tiempos", alias: ["creadoat", "creado", "fechacreacion", "fechadecreacion", "createdat", "created", "orderedat", "fechapedido", "placedat", "fecha"] },
   { campo: "asignado_at", nombre: "Asignado al chopper", tipo: "fecha", grupo: "Tiempos", alias: ["asignadoat", "asignado", "fechaasignacion", "assignedat", "assigned", "acceptedat", "aceptadoat", "driverassignedat"] },
   { campo: "picking_at", nombre: "Llegó al comercio / inicia selección", tipo: "fecha", grupo: "Tiempos", alias: ["pickingat", "picking", "llegadacomercio", "llegadaalcomercio", "arrivedatstore", "arrivedstoreat", "storearrivalat", "atstoreat", "inicioseleccion", "pickingstartedat", "startedpickingat"] },
@@ -35,11 +36,14 @@ export const CAMPOS: DefCampo[] = [
   { campo: "estado", nombre: "Estado del pedido", tipo: "estado", grupo: "Cancelación", alias: ["estado", "status", "orderstatus", "estatus", "estadopedido"], ayuda: "Si dice «cancelado», el pedido se marca como cancelado." },
   { campo: "motivo_cancelacion", nombre: "Motivo de cancelación", tipo: "texto", grupo: "Cancelación", alias: ["motivocancelacion", "cancelreason", "cancellationreason", "motivocancelado", "razoncancelacion"] },
 ];
-export const CAMPOS_FECHA = CAMPOS.filter((c) => c.tipo === "fecha").map((c) => c.campo);
+// Marcas de cada etapa del pedido, en orden.
+export const CAMPOS_FECHA = ["creado_at", "asignado_at", "picking_at", "checkout_at", "en_camino_at", "entregado_at"];
 
 // Estado de un historial → etapa. El orden importa: «no entregado» no debe leerse como «entregado».
 const ETAPA_DE_ESTADO: [RegExp, string][] = [
   [/cancel|anulad|rechaz/, "cancelado_at"],
+  // Antes que «entregado»: «no entregado» o «entrega fallida» no son una entrega.
+  [/noentreg|sinentreg|fallid|fail|devuel|return|retorn|reembols|refund|perdid|incomplet/, "fallido_at"],
   [/entreg|deliver|complet|finaliz/, "entregado_at"],
   [/camino|ontheway|dispatch|pickedup|transit|ruta|salio|enviado/, "en_camino_at"],
   [/checkout|caja|pago|pagado|ready|listo|finseleccion|pickingfinished|pickingcompleted/, "checkout_at"],
@@ -242,11 +246,14 @@ export type PedidoJson = {
   reemplazos_ofrecidos: number | null; reemplazos_aceptados: number | null;
   distancia_km: number | null; calificacion_cliente: number | null; comentario_cliente: string | null;
   cancelado: boolean | null; motivo_cancelacion: string | null;
+  // Estado tal como lo informa el sistema de origen (p. ej. «completed», «fallido»).
+  estado: string | null;
 };
 export type Fila = { pedido: PedidoJson; avisos: string[]; errores: string[] };
 
 export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
   const ordenes = Object.fromEntries(CAMPOS_FECHA.map((c) => [c, ordenDeFechas(registros.map((r) => (mapeo[c] ? r.plano[mapeo[c]!] : null)))]));
+  const ordenProgramado = mapeo["programado_para"] ? ordenDeFechas(registros.map((r) => r.plano[mapeo["programado_para"]!])) : "dia-mes";
   const enMetros = !!mapeo["distancia_km"] && /metro|meters|(^|[._])m$|distancem$/i.test(mapeo["distancia_km"]!);
 
   return registros.map(({ plano, indice }) => {
@@ -285,6 +292,12 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
     if (km != null && enMetros) km = km / 1000;
     if (km != null && km < 0) { avisos.push("Distancia negativa; se omite."); km = null; }
 
+    // Sin un campo «tipo», un pedido con hora programada de entrega es programado.
+    if (!tipo && mapeo["programado_para"]) {
+      const prog = aFecha(bruto("programado_para"), ordenProgramado);
+      if (prog) tipo = "programmed";
+    }
+
     let cancelado = aBooleano(bruto("cancelado"));
     // Si la clave de «cancelado» es una fecha del historial, basta con que exista.
     if (cancelado === undefined && mapeo["cancelado"]?.endsWith("→ cancelado_at")) cancelado = true;
@@ -306,6 +319,7 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
       reemplazos_aceptados: entero("reemplazos_aceptados", "Reemplazos aceptados"),
       distancia_km: km, calificacion_cliente: entero("calificacion_cliente", "Calificación", 1, 5),
       comentario_cliente: texto("comentario_cliente"), cancelado, motivo_cancelacion: texto("motivo_cancelacion"),
+      estado,
     };
 
     // Las marcas deben ir en orden; si no, los tiempos por etapa saldrían negativos.
