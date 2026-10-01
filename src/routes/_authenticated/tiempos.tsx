@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, Braces, CheckCircle2, FileJson, Link2, RotateCcw, Timer, Upload, XCircle } from "lucide-react";
+import { AlertTriangle, Braces, CheckCircle2, FileJson, Link2, RotateCcw, Timer, Upload, X, XCircle } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -35,6 +36,13 @@ export const Route = createFileRoute("/_authenticated/tiempos")({
 const NINGUNO = "__ninguno__";
 const LOTE = 500;
 const MAX_VISTA = 200;
+// Un JSON grande no se muestra en el cuadro de texto (el navegador se traba con varios MB de texto): se guarda aparte.
+const TEXTO_GRANDE = 500_000;
+const MAX_BYTES = 150 * 1024 * 1024;
+const REINTENTOS = 3;
+const formatoMB = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString("es-VE", { maximumFractionDigits: 1 })} MB`;
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+class CargaInterrumpida extends Error { constructor(mensaje: string, readonly parcial: Resultado) { super(mensaje); } }
 type Resultado = { total: number; nuevos: number; actualizados: number; sin_cambios: number; sin_chopper: number; asignados_por: Record<string, number>; codigos_sin_chopper: string[] };
 type FiltroVista = "todos" | "avisos" | "sin_chopper" | "errores";
 // Etapas en el mismo orden que el resto de la app (Feedback, Resumen).
@@ -47,6 +55,9 @@ function Tiempos() {
   const qc = useQueryClient();
   const { data: choppers } = useChoppers();
   const [texto, setTexto] = useState("");
+  const textoGrande = useRef("");
+  const [grande, setGrande] = useState<{ nombre: string; bytes: number } | null>(null);
+  const [progreso, setProgreso] = useState<{ hechos: number; total: number; guardados: number } | null>(null);
   const [registros, setRegistros] = useState<Registro[] | null>(null);
   const [claves, setClaves] = useState<ClaveJson[]>([]);
   const [mapeo, setMapeo] = useState<Mapeo>({});
@@ -62,7 +73,7 @@ function Tiempos() {
     },
   });
 
-  const analizar = (t = texto) => {
+  const analizar = (t = grande ? textoGrande.current : texto) => {
     try {
       const r = leerJson(t);
       const c = clavesDisponibles(r);
@@ -73,7 +84,24 @@ function Tiempos() {
       toast.error((e as Error).message);
     }
   };
-  const leerArchivo = async (archivo: File) => { const t = await archivo.text(); setTexto(t); analizar(t); };
+  const usarGrande = (t: string, nombre: string, bytes: number) => {
+    textoGrande.current = t; setGrande({ nombre, bytes }); setTexto(""); analizar(t);
+  };
+  const leerArchivo = async (archivo: File) => {
+    if (archivo.size > MAX_BYTES) { toast.error(`El archivo pesa ${formatoMB(archivo.size)}; el máximo es ${formatoMB(MAX_BYTES)}. Divídelo en partes.`); return; }
+    const t = await archivo.text();
+    if (t.length > TEXTO_GRANDE) usarGrande(t, archivo.name, archivo.size);
+    else { textoGrande.current = ""; setGrande(null); setTexto(t); analizar(t); }
+  };
+  const quitarGrande = () => { textoGrande.current = ""; setGrande(null); setRegistros(null); setResultado(null); };
+
+  // Evita cerrar la pestaña a mitad de una carga larga.
+  useEffect(() => {
+    if (!progreso) return;
+    const avisar = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [progreso]);
 
   const filas: Fila[] = useMemo(() => (registros ? convertir(registros, mapeo) : []), [registros, mapeo]);
   const asignacion = useMemo(() => filas.map((f) => buscarChopper(f.pedido, choppers ?? [])), [filas, choppers]);
@@ -83,8 +111,8 @@ function Tiempos() {
     errores: filas.filter((f) => f.errores.length).length,
     sin_chopper: asignacion.filter((a, i) => !a && !filas[i]!.errores.length).length,
   };
-  const visibles = filas.map((f, i) => ({ f, a: asignacion[i] ?? null, i })).filter(({ f, a }) =>
-    filtro === "todos" || (filtro === "avisos" && f.avisos.length) || (filtro === "errores" && f.errores.length) || (filtro === "sin_chopper" && !a && !f.errores.length));
+  const visibles = useMemo(() => filas.map((f, i) => ({ f, a: asignacion[i] ?? null, i })).filter(({ f, a }) =>
+    filtro === "todos" || (filtro === "avisos" && f.avisos.length) || (filtro === "errores" && f.errores.length) || (filtro === "sin_chopper" && !a && !f.errores.length)), [filas, asignacion, filtro]);
 
   const cargar = useMutation({
     mutationFn: async () => {
@@ -92,22 +120,39 @@ function Tiempos() {
       const pedidos = cargables.map((f) => f.pedido);
       if (!pedidos.length) throw new Error("No hay pedidos válidos para cargar.");
       const total: Resultado = { total: 0, nuevos: 0, actualizados: 0, sin_cambios: 0, sin_chopper: 0, asignados_por: {}, codigos_sin_chopper: [] };
+      const lotes = Math.ceil(pedidos.length / LOTE);
+      setProgreso({ hechos: 0, total: lotes, guardados: 0 });
       for (let i = 0; i < pedidos.length; i += LOTE) {
-        const { data, error } = await supabase.rpc("importar_pedidos_json", { _pedidos: pedidos.slice(i, i + LOTE) as never });
-        if (error) throw new Error(error.message.includes("permiso") ? "No tienes permiso para cargar pedidos." : `No se pudo cargar (lote ${i / LOTE + 1}): ${error.message}`);
+        const numero = i / LOTE + 1;
+        let respuesta = await supabase.rpc("importar_pedidos_json", { _pedidos: pedidos.slice(i, i + LOTE) as never });
+        // Un corte de conexión (sin código de error de la base) se reintenta; un dato rechazado por la base, no.
+        for (let intento = 1; respuesta.error && !respuesta.error.code && intento < REINTENTOS; intento++) {
+          await espera(1500 * intento);
+          respuesta = await supabase.rpc("importar_pedidos_json", { _pedidos: pedidos.slice(i, i + LOTE) as never });
+        }
+        const { data, error } = respuesta;
+        if (error) {
+          const motivo = error.message.includes("permiso") ? "No tienes permiso para cargar pedidos." : `No se pudo cargar el lote ${numero} de ${lotes} (pedidos ${i + 1} a ${Math.min(i + LOTE, pedidos.length)}): ${error.message}`;
+          throw new CargaInterrumpida(i ? `${motivo} Los lotes anteriores quedaron guardados; puedes volver a cargar el mismo JSON sin duplicar nada.` : motivo, total);
+        }
         const r = data as unknown as Resultado;
         total.total += r.total; total.nuevos += r.nuevos; total.actualizados += r.actualizados; total.sin_cambios += r.sin_cambios; total.sin_chopper += r.sin_chopper;
         for (const [via, n] of Object.entries(r.asignados_por ?? {})) total.asignados_por[via] = (total.asignados_por[via] ?? 0) + n;
         total.codigos_sin_chopper.push(...(r.codigos_sin_chopper ?? []));
+        setProgreso({ hechos: numero, total: lotes, guardados: total.total });
       }
       return total;
     },
+    onSettled: () => setProgreso(null),
     onSuccess: (r) => {
       setResultado(r);
       toast.success(`Carga lista: ${r.nuevos} nuevos, ${r.actualizados} actualizados`);
       qc.invalidateQueries({ queryKey: ["orders"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      if (e instanceof CargaInterrumpida && e.parcial.total) { setResultado(e.parcial); qc.invalidateQueries({ queryKey: ["orders"] }); }
+      toast.error(e.message, { duration: 15_000 });
+    },
   });
 
   const vincular = useMutation({
@@ -120,7 +165,7 @@ function Tiempos() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const limpiar = () => { setTexto(""); setRegistros(null); setClaves([]); setMapeo({}); setResultado(null); };
+  const limpiar = () => { setTexto(""); textoGrande.current = ""; setGrande(null); setRegistros(null); setClaves([]); setMapeo({}); setResultado(null); };
 
   return (
     <AppLayout titulo="Tiempos" breadcrumbs={["Inicio", "Tiempos"]}>
@@ -140,15 +185,27 @@ function Tiempos() {
               </Button>
             ) : null}
           </div>
-          <Textarea className="min-h-48 font-mono text-xs" placeholder='[{ "codigo_pedido": "P-1001", "cedula": "12345678", "creado_at": "2026-09-30T14:02:00-04:00", … }]'
-            value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="JSON de pedidos" spellCheck={false} />
+          {grande ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed bg-muted/40 p-4 text-sm">
+              <FileJson className="h-5 w-5 text-primary" />
+              <span className="min-w-0 flex-1"><b>{grande.nombre}</b> · {formatoMB(grande.bytes)}{registros ? ` · ${registros.length.toLocaleString("es-VE")} pedidos` : ""}</span>
+              <Button size="sm" variant="ghost" onClick={quitarGrande} disabled={cargar.isPending}><X className="mr-1 h-4 w-4" />Quitar</Button>
+            </div>
+          ) : (
+            <Textarea className="min-h-48 font-mono text-xs" placeholder='[{ "codigo_pedido": "P-1001", "cedula": "12345678", "creado_at": "2026-09-30T14:02:00-04:00", … }]'
+              value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="JSON de pedidos" spellCheck={false}
+              onPaste={(e) => {
+                const pegado = e.clipboardData.getData("text");
+                if (pegado.length > TEXTO_GRANDE) { e.preventDefault(); usarGrande(pegado, "JSON pegado", new Blob([pegado]).size); }
+              }} />
+          )}
           <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={() => analizar()} disabled={!texto.trim()}><Braces className="mr-1 h-4 w-4" />Analizar JSON</Button>
+            <Button onClick={() => analizar()} disabled={!grande && !texto.trim()}><Braces className="mr-1 h-4 w-4" />Analizar JSON</Button>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent">
               <Upload className="size-4" />Subir archivo .json
               <input className="sr-only" type="file" accept=".json,.ndjson,.txt,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void leerArchivo(f); e.target.value = ""; }} />
             </label>
-            <Button variant="ghost" onClick={() => { setTexto(EJEMPLO_JSON); analizar(EJEMPLO_JSON); }}>Ver un ejemplo</Button>
+            <Button variant="ghost" onClick={() => { textoGrande.current = ""; setGrande(null); setTexto(EJEMPLO_JSON); analizar(EJEMPLO_JSON); }}>Ver un ejemplo</Button>
             {registros && <Button variant="ghost" onClick={limpiar}><RotateCcw className="mr-1 h-4 w-4" />Empezar de nuevo</Button>}
           </div>
         </Card>
@@ -201,6 +258,14 @@ function Tiempos() {
                 <Timer className="mr-1 h-4 w-4" />{cargar.isPending ? "Cargando…" : `Cargar ${cargables.length} pedidos`}
               </Button>
             </div>
+            {progreso && (
+              <div className="space-y-1 rounded-lg border p-3">
+                <Progress value={(progreso.hechos / progreso.total) * 100} />
+                <p className="text-sm text-muted-foreground">
+                  Lote {Math.min(progreso.hechos + 1, progreso.total)} de {progreso.total} · {progreso.guardados.toLocaleString("es-VE")} pedidos procesados · no cierres esta pestaña
+                </p>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               {([["todos", `Todos (${filas.length})`], ["sin_chopper", `Sin chopper (${conteo.sin_chopper})`], ["avisos", `Con avisos (${conteo.avisos})`], ["errores", `No se cargan (${conteo.errores})`]] as const).map(([v, t]) => (
                 <Button key={v} size="sm" variant={filtro === v ? "default" : "outline"} onClick={() => setFiltro(v)}>{t}</Button>
