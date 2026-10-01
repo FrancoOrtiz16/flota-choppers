@@ -1277,6 +1277,18 @@ export type Database = {
       }
     }
     Views: {
+      candidato_etapas_detalle: {
+        Row: {
+          cambiado_por_nombre: string | null
+          candidato_id: string | null
+          etapa_anterior: string | null
+          etapa_nueva: string | null
+          fecha: string | null
+          id: string | null
+          origen: string | null
+        }
+        Relationships: []
+      }
       pedidos_cancelados: {
         Row: {
           chopper_codigo: string | null

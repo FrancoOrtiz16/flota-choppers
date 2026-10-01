@@ -118,6 +118,18 @@ export function useRespuestasCandidato(id: string | null) {
   });
 }
 
+export function useHistorialEtapas(id: string | null) {
+  return useQuery({
+    queryKey: ["reclutamiento", "etapas", id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("candidato_etapas_detalle").select("*").eq("candidato_id", id!).order("fecha", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
 export function useFuenteReclutamiento() {
   return useQuery({
     queryKey: ["reclutamiento", "fuente"],

@@ -15,12 +15,13 @@ import { downloadCsv } from "@/lib/operaciones";
 import { CAMPO_TEXTO, enlaceDescarga } from "@/lib/reclutamiento-campos";
 import { sincronizarCandidatos } from "@/lib/reclutamiento.functions";
 import {
-  ARCHIVO_DIAS, ETAPAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, etapaAyuda, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, etapaClase, etapaTitulo, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useFuenteReclutamiento, useRespuestasCandidato,
+  ARCHIVO_DIAS, ETAPAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, etapaAyuda, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, etapaClase, etapaTitulo, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useFuenteReclutamiento, useHistorialEtapas, useRespuestasCandidato,
   type Candidato, type Etapa,
 } from "@/lib/reclutamiento";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -119,6 +120,46 @@ function Reclutamiento() {
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hayFuente]);
+
+  const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
+  const [etapaMasiva, setEtapaMasiva] = useState<Etapa>("Entrevista");
+  const seleccionar = (ids: string[], marcar: boolean) => setSeleccion((prev) => {
+    const nueva = new Set(prev);
+    for (const id of ids) { if (marcar) nueva.add(id); else nueva.delete(id); }
+    return nueva;
+  });
+
+  // Cambia la etapa de una o varias postulaciones; el aviso permite deshacer volviendo a la etapa que tenía cada una.
+  const cambiarEtapa = useMutation({
+    mutationFn: async ({ anteriores, etapa }: { anteriores: Record<string, string>; etapa: Etapa; deshacer?: boolean }) => {
+      const ids = Object.keys(anteriores);
+      for (let i = 0; i < ids.length; i += 200) {
+        const { error } = await supabase.from("candidatos").update({ etapa }).in("id", ids.slice(i, i + 200));
+        if (error) throw new Error(traducirErrorReclutamiento(error.message));
+      }
+      return ids.length;
+    },
+    onSuccess: (n, { anteriores, etapa, deshacer }) => {
+      refrescar();
+      if (deshacer) { toast.success("Cambio deshecho"); return; }
+      setSeleccion(new Set());
+      toast.success(n === 1 ? `Pasó a ${etapa}` : `${n} postulaciones pasaron a ${etapa}`, {
+        action: { label: "Deshacer", onClick: () => {
+          // Agrupa por la etapa que tenía cada una y la restaura.
+          const porEtapa = new Map<string, Record<string, string>>();
+          for (const [id, previa] of Object.entries(anteriores)) porEtapa.set(previa, { ...(porEtapa.get(previa) ?? {}), [id]: etapa });
+          for (const [previa, grupo] of porEtapa) cambiarEtapa.mutate({ anteriores: grupo, etapa: previa as Etapa, deshacer: true });
+        } },
+      });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const onEtapa: CambioEtapa = (c) => cambiarEtapa.mutate(c);
+  const aplicarMasivo = () => {
+    const anteriores = Object.fromEntries((candidatos ?? []).filter((c) => seleccion.has(c.id) && c.etapa !== etapaMasiva).map((c) => [c.id, c.etapa]));
+    if (!Object.keys(anteriores).length) { toast.info(`Las seleccionadas ya están en ${etapaMasiva}.`); return; }
+    cambiarEtapa.mutate({ anteriores, etapa: etapaMasiva });
+  };
 
   const guardarGestion = useMutation({
     mutationFn: async (f: FormGestion) => {
@@ -265,6 +306,18 @@ function Reclutamiento() {
             )}
           </div>
 
+          {seleccion.size > 0 && (
+            <div className="sticky top-16 z-20 flex flex-wrap items-center gap-3 rounded-xl border border-primary/40 bg-card p-3 shadow-sm">
+              <span className="text-sm font-medium">{seleccion.size === 1 ? "1 postulación seleccionada" : `${seleccion.size} postulaciones seleccionadas`}</span>
+              <span className="text-sm text-muted-foreground">Pasar a</span>
+              <Select value={etapaMasiva} onValueChange={(v) => setEtapaMasiva(v as Etapa)}>
+                <SelectTrigger className="h-9 w-40" aria-label="Nueva etapa"><SelectValue /></SelectTrigger>
+                <SelectContent>{ETAPAS.map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
+              </Select>
+              <Button size="sm" disabled={cambiarEtapa.isPending} onClick={aplicarMasivo}>{cambiarEtapa.isPending ? "Guardando…" : "Aplicar"}</Button>
+              <Button size="sm" variant="ghost" onClick={() => setSeleccion(new Set())}>Quitar selección</Button>
+            </div>
+          )}
           <Card className="overflow-x-auto">
             {isLoading ? <div className="space-y-2 p-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}</div>
               : !candidatos?.length ? (
@@ -293,7 +346,7 @@ function Reclutamiento() {
                             </span>
                           </AccordionTrigger>
                           <AccordionContent className="pb-0">
-                            <TablaCandidatos lista={lista} onVer={setVer} />
+                            <TablaCandidatos lista={lista} onVer={setVer} onEtapa={onEtapa} seleccion={seleccion} onSeleccion={seleccionar} />
                           </AccordionContent>
                         </AccordionItem>
                       ))}
@@ -305,7 +358,7 @@ function Reclutamiento() {
         </TabsContent>
 
         <TabsContent value="archivo">
-          <ArchivoCandidatos habilitado={pestana === "archivo"} onVer={setVer} />
+          <ArchivoCandidatos habilitado={pestana === "archivo"} onVer={setVer} onEtapa={onEtapa} />
         </TabsContent>
 
         <TabsContent value="zonas">
@@ -406,6 +459,7 @@ function Reclutamiento() {
               )}
             </section>
 
+            <HistorialEtapas id={ver.id} />
             <RespuestasHoja id={ver.id} fila={ver.fila_excel} />
             <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>
             <DialogFooter className="gap-2">
@@ -452,6 +506,26 @@ function Reclutamiento() {
   );
 }
 
+// Cada cambio de estatus: de qué etapa a cuál, quién y si fue desde la web o desde la hoja.
+function HistorialEtapas({ id }: { id: string }) {
+  const { data } = useHistorialEtapas(id);
+  if (!data?.length) return null;
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold">Historial de estatus</h3>
+      <ol className="space-y-1.5 border-l pl-4 text-sm">
+        {data.map((h) => (
+          <li key={h.id} className="relative">
+            <span className="absolute -left-[1.3rem] top-1.5 h-2 w-2 rounded-full bg-primary" />
+            {h.etapa_anterior ? <>{h.etapa_anterior} → <b>{h.etapa_nueva}</b></> : <>Entró como <b>{h.etapa_nueva}</b></>}
+            <span className="text-muted-foreground"> · {formatFechaHora(h.fecha)} · {h.origen === "Web" ? (h.cambiado_por_nombre ?? "Web") : "desde la hoja"}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 // Respuestas completas de la hoja: se piden solo al abrir la ficha.
 function RespuestasHoja({ id, fila }: { id: string; fila: number | null }) {
   const { data, isLoading } = useRespuestasCandidato(id);
@@ -468,7 +542,7 @@ function RespuestasHoja({ id, fila }: { id: string; fila: number | null }) {
 }
 
 // Postulaciones viejas: fuera de la vista principal, con búsqueda y por páginas.
-function ArchivoCandidatos({ habilitado, onVer }: { habilitado: boolean; onVer: (c: Candidato) => void }) {
+function ArchivoCandidatos({ habilitado, onVer, onEtapa }: { habilitado: boolean; onVer: (c: Candidato) => void; onEtapa: CambioEtapa }) {
   const [busqueda, setBusqueda] = useState("");
   const [pagina, setPagina] = useState(0);
   const [termino, setTermino] = useState("");
@@ -486,7 +560,7 @@ function ArchivoCandidatos({ habilitado, onVer }: { habilitado: boolean; onVer: 
       <Card className="overflow-x-auto">
         {isLoading ? <div className="space-y-2 p-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}</div>
           : !data?.filas.length ? <EstadoVacio icono={Archive} titulo={termino ? "Sin resultados" : "El archivo está vacío"} descripcion={termino ? "Ninguna postulación archivada coincide con la búsqueda." : `Aquí llegan las postulaciones de hace más de ${ARCHIVO_DIAS} días.`} />
-          : <div className={isFetching ? "opacity-60 transition-opacity" : ""}><TablaCandidatos lista={data.filas} onVer={onVer} /></div>}
+          : <div className={isFetching ? "opacity-60 transition-opacity" : ""}><TablaCandidatos lista={data.filas} onVer={onVer} onEtapa={onEtapa} /></div>}
       </Card>
       {data && data.total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -501,20 +575,38 @@ function ArchivoCandidatos({ habilitado, onVer }: { habilitado: boolean; onVer: 
   );
 }
 
-function TablaCandidatos({ lista, onVer }: { lista: Candidato[]; onVer: (c: Candidato) => void }) {
+type CambioEtapa = (cambio: { anteriores: Record<string, string>; etapa: Etapa }) => void;
+
+function TablaCandidatos({ lista, onVer, onEtapa, seleccion, onSeleccion }: {
+  lista: Candidato[]; onVer: (c: Candidato) => void; onEtapa?: CambioEtapa;
+  seleccion?: Set<string>; onSeleccion?: (ids: string[], marcar: boolean) => void;
+}) {
+  const todos = !!seleccion && lista.length > 0 && lista.every((c) => seleccion.has(c.id));
   return (
     <Table>
-      <TableHeader><TableRow><TableHead>Candidato</TableHead><TableHead>Zona</TableHead><TableHead>Contacto</TableHead><TableHead>Experiencia</TableHead><TableHead>Documentos</TableHead><TableHead>Registro</TableHead><TableHead>Etapa</TableHead><TableHead>Próxima cita</TableHead></TableRow></TableHeader>
+      <TableHeader><TableRow>
+        {onSeleccion && <TableHead className="w-10"><Checkbox checked={todos} onCheckedChange={(v) => onSeleccion(lista.map((c) => c.id), v === true)} aria-label="Seleccionar todos" /></TableHead>}
+        <TableHead>Candidato</TableHead><TableHead>Zona</TableHead><TableHead>Contacto</TableHead><TableHead>Experiencia</TableHead><TableHead>Documentos</TableHead><TableHead>Registro</TableHead><TableHead>Etapa</TableHead><TableHead>Próxima cita</TableHead>
+      </TableRow></TableHeader>
       <TableBody>
         {lista.map((c) => (
-          <TableRow key={c.id} className={`cursor-pointer ${c.en_excel ? "" : "opacity-60"}`} onClick={() => onVer(c)}>
+          <TableRow key={c.id} className={`cursor-pointer ${c.en_excel ? "" : "opacity-60"} ${seleccion?.has(c.id) ? "bg-primary/5" : ""}`} onClick={() => onVer(c)}>
+            {onSeleccion && <TableCell onClick={(e) => e.stopPropagation()}><Checkbox checked={!!seleccion?.has(c.id)} onCheckedChange={(v) => onSeleccion([c.id], v === true)} aria-label={`Seleccionar a ${c.nombre}`} /></TableCell>}
             <TableCell><p className="font-medium">{c.nombre}</p><p className="text-xs text-muted-foreground">{c.cedula ? `C.I. ${c.cedula}` : "Sin cédula"}{c.vehiculo ? ` · ${c.vehiculo}` : ""}</p></TableCell>
             <TableCell><span className={`inline-flex items-center gap-1 text-sm ${zonaCandidato(c) ? "" : "text-state-inactivo"}`}><MapPin className="h-3.5 w-3.5 text-muted-foreground" />{zonaDe(c)}</span>{c.direccion && <p className="max-w-56 truncate text-xs text-muted-foreground" title={c.direccion}>{c.direccion}</p>}</TableCell>
             <TableCell className="text-sm">{c.telefono || "—"}{c.correo && <p className="text-xs text-muted-foreground">{c.correo}</p>}</TableCell>
             <TableCell className="text-sm"><Experiencia c={c} /></TableCell>
             <TableCell><DocumentosEstado docs={c.documentos} /></TableCell>
             <TableCell className="whitespace-nowrap text-sm">{formatFechaHora(c.fecha_registro)}</TableCell>
-            <TableCell><EtiquetaBadge valor={c.etapa} clases={etapaClase} />{!c.en_excel && <p className="mt-1 text-xs text-muted-foreground">Fuera del Excel</p>}</TableCell>
+            <TableCell onClick={(e) => onEtapa && e.stopPropagation()}>
+              {onEtapa ? (
+                <Select value={c.etapa} onValueChange={(v) => v !== c.etapa && onEtapa({ anteriores: { [c.id]: c.etapa }, etapa: v as Etapa })}>
+                  <SelectTrigger className={`h-8 w-36 border text-xs font-medium ${etapaClase[c.etapa] ?? ""}`} aria-label={`Etapa de ${c.nombre}`}><SelectValue /></SelectTrigger>
+                  <SelectContent>{ETAPAS.map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
+                </Select>
+              ) : <EtiquetaBadge valor={c.etapa} clases={etapaClase} />}
+              {!c.en_excel && <p className="mt-1 text-xs text-muted-foreground">Fuera del Excel</p>}
+            </TableCell>
             <TableCell className="whitespace-nowrap text-sm">{proximaCita(c)}</TableCell>
           </TableRow>
         ))}
