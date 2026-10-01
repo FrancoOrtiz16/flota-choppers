@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { formatHora12 } from "@/lib/format";
 
 export type Turno = Database["public"]["Tables"]["turnos"]["Row"];
 export type Chopper = Database["public"]["Views"]["choppers_resumen"]["Row"];
@@ -26,11 +27,6 @@ export const DIAS = [
 ] as const;
 export type DiaCampo = (typeof DIAS)[number]["campo"];
 
-const h = (t: string | null) => {
-  if (!t) return "";
-  const [hh, mm] = t.split(":");
-  return mm === "00" ? String(Number(hh)) : `${Number(hh)}:${mm}`;
-};
 
 export function turnoTexto(codigo: string | null | undefined, turnos: Turno[] | undefined): string {
   if (!codigo) return "Sin asignar";
@@ -38,8 +34,8 @@ export function turnoTexto(codigo: string | null | undefined, turnos: Turno[] | 
   if (codigo === "NC") return "Por confirmar";
   const t = turnos?.find((x) => x.codigo === codigo);
   if (!t || !t.hora_inicio) return t?.nombre ?? codigo;
-  const brk = t.break_inicio ? ` (break ${h(t.break_inicio)}h)` : "";
-  return `${codigo} · ${h(t.hora_inicio)}–${h(t.hora_fin)}h${brk}`;
+  const brk = t.break_inicio ? ` (break ${formatHora12(t.break_inicio)})` : "";
+  return `${codigo} · ${formatHora12(t.hora_inicio)}–${formatHora12(t.hora_fin)}${brk}`;
 }
 
 export function useTurnos() {
