@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AlertTriangle, Archive, ArrowDownUp, CalendarClock, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, GraduationCap, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, Archive, ArrowDownUp, CalendarCheck, CalendarClock, CalendarX, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, GraduationCap, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge } from "@/components/flota/Badges";
@@ -14,10 +14,10 @@ import { formatFecha, formatFechaHora, inputLocalAIso, isoAInputLocal } from "@/
 import { downloadCsv } from "@/lib/operaciones";
 import { CAMPO_TEXTO, enlaceDescarga } from "@/lib/reclutamiento-campos";
 import { sincronizarCandidatos } from "@/lib/reclutamiento.functions";
-import { MINUTOS_CITA, sincronizarCitaCalendar, type TipoCita } from "@/lib/google-calendar.functions";
+import { MINUTOS_CITA, calendarConectado, sincronizarCitaCalendar, verificarCitaCalendar, type TipoCita } from "@/lib/google-calendar.functions";
 import { EtapasReclutamiento } from "@/components/reclutamiento/EtapasReclutamiento";
 import {
-  ARCHIVO_DIAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useEtapas, useFuenteReclutamiento, useHistorialEtapas, useRespuestasCandidato,
+  ARCHIVO_DIAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useEtapas, useFuenteReclutamiento, useEventosCalendar, useHistorialEtapas, useRespuestasCandidato,
   type Candidato, type Etapa,
 } from "@/lib/reclutamiento";
 import { Badge } from "@/components/ui/badge";
@@ -238,7 +238,9 @@ function Reclutamiento() {
       if (r.estado === "agendado") toast.success(`${titulo} agendada en Google Calendar`, { action: { label: "Ver", onClick: () => window.open(r.enlace, "_blank", "noopener") } });
       else if (r.estado === "eliminado") toast.info(`${titulo} quitada de Google Calendar`);
       else if (r.estado === "sin_configurar" && avisarSinConexion) toast.warning("Google Calendar no está conectado: la cita no se agendó.");
-    }, (e: Error) => toast.error(`No se pudo agendar en Google Calendar. ${e.message}`));
+    }, (e: Error) => toast.error(`No se pudo agendar en Google Calendar. ${e.message}`))
+      // La ficha y la agenda vuelven a revisar el calendario.
+      .finally(() => qc.invalidateQueries({ queryKey: ["reclutamiento", "calendar"] }));
   // Citas vigentes de todos los candidatos activos, de la más próxima a la más lejana: arman la agenda y avisan de choques.
   const agenda = useMemo<CitaAgenda[]>(() => (candidatos ?? []).flatMap((c) => TIPOS_CITA.flatMap((tipo) => {
     const iso = c[CITAS[tipo].campo];
@@ -564,8 +566,12 @@ function Reclutamiento() {
               <Dato titulo="Experiencia en entregas" valor={ver.experiencia == null ? "No respondió" : ver.experiencia ? "Sí" : "No"} />
               {ver.experiencia && <div className="sm:col-span-2"><Dato titulo="Dónde y cuánto tiempo" valor={ver.experiencia_detalle || "No lo indicó"} /></div>}
               <Dato titulo="Registro" valor={formatFechaHora(ver.fecha_registro)} />
-              <Dato titulo="Entrevista" valor={formatFechaHora(ver.fecha_entrevista)} />
-              <Dato titulo="Capacitación" valor={formatFechaHora(ver.fecha_capacitacion)} />
+              {TIPOS_CITA.map((t) => (
+                <div key={t}>
+                  <Dato titulo={CITAS[t].titulo} valor={formatFechaHora(ver[CITAS[t].campo])} />
+                  {ver[CITAS[t].campo] && <EstadoCalendar candidatoId={ver.id} tipo={t} fecha={ver[CITAS[t].campo]!} onAgendar={() => agendar(ver.id, t)} />}
+                </div>
+              ))}
             </div>
             {ver.notas && <p className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm">{ver.notas}</p>}
 
@@ -779,11 +785,14 @@ function AgendaCitas({ agenda, sinFecha, onVer }: { agenda: CitaAgenda[]; sinFec
   const ahora = Date.now();
   const limite = sumarDias(hoyCaracas(), 7);
   const pasadas = agenda.filter((a) => Date.parse(a.iso) < ahora);
+  const proximas = agenda.filter((a) => Date.parse(a.iso) >= ahora && diaCaracas(a.iso) < limite);
   const dias = new Map<string, CitaAgenda[]>();
-  for (const a of agenda) {
-    const dia = diaCaracas(a.iso);
-    if (Date.parse(a.iso) >= ahora && dia < limite) dias.set(dia, [...(dias.get(dia) ?? []), a]);
-  }
+  for (const a of proximas) dias.set(diaCaracas(a.iso), [...(dias.get(diaCaracas(a.iso)) ?? []), a]);
+  // Con Google Calendar conectado, se marcan las próximas citas que no tienen evento (no se agendaron o falló).
+  const conectadoFn = useServerFn(calendarConectado);
+  const { data: conectado } = useQuery({ queryKey: ["reclutamiento", "calendar", "conectado"], staleTime: 10 * 60_000, queryFn: () => conectadoFn() });
+  const { data: eventos } = useEventosCalendar(conectado ? [...new Set(proximas.map((a) => a.c.id))].sort() : []);
+  const sinEvento = (a: CitaAgenda) => !!eventos && !eventos[a.c.id]?.[a.tipo];
   if (!dias.size && !pasadas.length && !sinFecha.length) return null;
   return (
     <Card className="space-y-3 p-4">
@@ -801,6 +810,7 @@ function AgendaCitas({ agenda, sinFecha, onVer }: { agenda: CitaAgenda[]; sinFec
                       <button type="button" className="flex w-full min-w-0 items-center gap-1.5 text-left hover:text-primary" onClick={() => onVer(a.c)} title={`${CITAS[a.tipo].titulo} · ${a.c.nombre}`}>
                         <span className="shrink-0 tabular-nums text-muted-foreground">{fechaYHora(a.iso).hora}</span>
                         <Icono className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /><span className="truncate">{a.c.nombre}</span>
+                        {sinEvento(a) && <CalendarX className="h-3.5 w-3.5 shrink-0 text-state-error" aria-label="No está en Google Calendar" />}
                       </button>
                     </li>
                   );
@@ -825,6 +835,32 @@ function ListaNombres({ tono, titulo, lista, onVer }: { tono: string; titulo: st
       {lista.length > MAX && <span className="text-muted-foreground"> y {lista.length - MAX} más</span>}
     </p>
   );
+}
+
+// Estado real de la cita en Google Calendar (se consulta a Google al abrir la ficha), con el arreglo a mano si falta o no coincide.
+function EstadoCalendar({ candidatoId, tipo, fecha, onAgendar }: { candidatoId: string; tipo: TipoCita; fecha: string; onAgendar: () => Promise<unknown> }) {
+  const verificarFn = useServerFn(verificarCitaCalendar);
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["reclutamiento", "calendar", "cita", candidatoId, tipo, fecha],
+    staleTime: 60_000,
+    retry: false,
+    queryFn: () => verificarFn({ data: { candidatoId, tipo } }),
+  });
+  const [agendando, setAgendando] = useState(false);
+  const arreglar = (texto: string) => (
+    <button type="button" className="font-medium text-primary hover:underline disabled:opacity-50" disabled={agendando}
+      onClick={() => { setAgendando(true); void onAgendar().finally(() => setAgendando(false)); }}>{agendando ? "Agendando…" : texto}</button>
+  );
+  const ver = (enlace: string) => <a href={enlace} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">Ver evento</a>;
+  const clase = "mt-0.5 flex flex-wrap items-center gap-1 text-xs";
+  if (isLoading) return <p className={`${clase} text-muted-foreground`}><RefreshCw className="h-3 w-3 animate-spin" />Revisando Google Calendar…</p>;
+  if (error) return <p className={`${clase} text-state-error`}><AlertTriangle className="h-3 w-3" />No se pudo revisar Google Calendar: {error.message} · {arreglar("Reintentar")}</p>;
+  if (!data || data.estado === "sin_fecha") return null;
+  if (data.estado === "sin_configurar") return <p className={`${clase} text-muted-foreground`}><CalendarX className="h-3 w-3" />Google Calendar no está conectado</p>;
+  if (data.estado === "falta") return <p className={`${clase} text-state-error`}><CalendarX className="h-3 w-3" />No está en Google Calendar · {arreglar("Agendar ahora")}</p>;
+  if (data.estado === "otra_hora") return <p className={`${clase} text-state-inactivo`}><AlertTriangle className="h-3 w-3" />En Google Calendar figura el {formatFechaHora(data.inicio)} · {arreglar("Corregir")} · {ver(data.enlace)}</p>;
+  if (data.estado === "ok") return <p className={`${clase} text-state-activo`}><CalendarCheck className="h-3 w-3" />Guardada en Google Calendar · {ver(data.enlace)}</p>;
+  return null;
 }
 
 // Formulario para citar o reprogramar: atajos de día y hora, agenda del día elegido y avisos antes de confirmar.

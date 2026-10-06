@@ -75,3 +75,15 @@ export async function borrarEvento(eventoId: string) {
   const res = await llamar(cfg, "DELETE", `/events/${encodeURIComponent(eventoId)}?sendUpdates=all`);
   if (!res.ok && res.status !== 404 && res.status !== 410) throw await errorDe(res);
 }
+
+// Lee el evento tal como está en Google; null si no existe o lo borraron (Google lo deja como «cancelled»).
+export async function leerEvento(eventoId: string): Promise<{ inicio: string; enlace: string } | null> {
+  const cfg = leerConfig();
+  if (!cfg) return null;
+  const res = await llamar(cfg, "GET", `/events/${encodeURIComponent(eventoId)}`);
+  if (res.status === 404 || res.status === 410) return null;
+  if (!res.ok) throw await errorDe(res);
+  const ev = (await res.json()) as { status?: string; start?: { dateTime?: string }; htmlLink: string };
+  if (ev.status === "cancelled" || !ev.start?.dateTime) return null;
+  return { inicio: ev.start.dateTime, enlace: ev.htmlLink };
+}

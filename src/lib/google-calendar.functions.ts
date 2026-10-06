@@ -62,3 +62,36 @@ export const sincronizarCitaCalendar = createServerFn({ method: "POST" })
     await guardarId(ev.id);
     return { estado: "agendado", enlace: ev.enlace };
   });
+
+// Si el servidor tiene los secretos de Google Calendar (no llama a Google).
+export const calendarConectado = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const { calendarConfigurado } = await import("@/lib/google-calendar.server");
+    return calendarConfigurado();
+  });
+
+export type EstadoCitaCalendar =
+  | { estado: "sin_configurar" | "sin_fecha" | "falta" }
+  | { estado: "ok"; enlace: string }
+  | { estado: "otra_hora"; enlace: string; inicio: string };
+
+// Comprueba en Google que la cita de la ficha está en el calendario y a la misma hora.
+export const verificarCitaCalendar = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ candidatoId: z.string().uuid(), tipo: z.enum(["entrevista", "capacitacion"]) }).parse(input))
+  .handler(async ({ data, context }): Promise<EstadoCitaCalendar> => {
+    const { calendarConfigurado, leerEvento } = await import("@/lib/google-calendar.server");
+    if (!calendarConfigurado()) return { estado: "sin_configurar" };
+    const cita = CITAS[data.tipo];
+    const { data: c, error } = await context.supabase.from("candidatos")
+      .select("fecha_entrevista, fecha_capacitacion, evento_entrevista, evento_capacitacion").eq("id", data.candidatoId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!c) throw new Error("No se encontró el candidato.");
+    const fecha = c[cita.fecha];
+    const eventoId = c[cita.evento];
+    if (!fecha) return { estado: "sin_fecha" };
+    const ev = eventoId ? await leerEvento(eventoId) : null;
+    if (!ev) return { estado: "falta" };
+    return Date.parse(ev.inicio) === Date.parse(fecha) ? { estado: "ok", enlace: ev.enlace } : { estado: "otra_hora", enlace: ev.enlace, inicio: ev.inicio };
+  });

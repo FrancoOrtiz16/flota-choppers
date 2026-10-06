@@ -124,6 +124,19 @@ export function useRespuestasCandidato(id: string | null) {
   });
 }
 
+// IDs de los eventos de Google Calendar de unos candidatos (la vista de la lista no los trae): la agenda marca las citas sin evento.
+export function useEventosCalendar(ids: string[]) {
+  return useQuery({
+    queryKey: ["reclutamiento", "calendar", "eventos", ids],
+    enabled: ids.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("candidatos").select("id, evento_entrevista, evento_capacitacion").in("id", ids);
+      if (error) throw error;
+      return Object.fromEntries(data.map((c) => [c.id, { entrevista: c.evento_entrevista, capacitacion: c.evento_capacitacion }]));
+    },
+  });
+}
+
 export function useHistorialEtapas(id: string | null) {
   return useQuery({
     queryKey: ["reclutamiento", "etapas", id],
