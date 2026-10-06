@@ -132,7 +132,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
             <TableBody>
               {lista.map((o) => (
                 <TableRow key={o.id} className="cursor-pointer" onClick={() => setForm({ abierto: true, id: o.id })}>
-                  <TableCell className="font-mono font-semibold">{o.codigo_pedido}<p className="font-sans text-xs font-normal text-muted-foreground">{o.comercio}{o.cancelado && <span className="text-destructive"> · Cancelado</span>}</p></TableCell>
+                  <TableCell className="font-mono font-semibold">{o.codigo_pedido}<p className="font-sans text-xs font-normal text-muted-foreground">{o.comercio}{o.tipo_programacion === "programmed" && " · Programado"}{o.cancelado && <span className="text-destructive"> · Cancelado</span>}</p></TableCell>
                   <TableCell className="whitespace-nowrap text-sm">{formatFechaHora(o.creado_at)}</TableCell>
                   {STAGES.map((s) => {
                     const v = o[s.key];
