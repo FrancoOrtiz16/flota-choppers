@@ -50,6 +50,7 @@ const TODAS = "todas";
 const SIN_ZONA = "Sin zona";
 const ZONA_HOJA = "hoja";
 type FormGestion = { id: string; etapa: Etapa; zona_asignada: string; zona_hoja: string; fecha_entrevista: string; fecha_capacitacion: string; notas: string };
+const ETAPA_CAPACITACION = "Capacitación";
 const zonaDe = (c: Candidato) => zonaCandidato(c) || SIN_ZONA;
 // Fecha y hora de una cita (hora de Caracas) para los mensajes: «martes 7 de octubre» y «9:00 a. m.».
 const fechaYHora = (iso: string) => ({
@@ -94,6 +95,8 @@ function Reclutamiento() {
   const [mesesAbiertos, setMesesAbiertos] = useState<string[] | null>(null);
   const [ver, setVer] = useState<Candidato | null>(null);
   const [gestion, setGestion] = useState<FormGestion | null>(null);
+  // Candidato al que se va a citar a la capacitación cuando todavía no tiene fecha cargada.
+  const [cita, setCita] = useState<{ c: Candidato; fecha: string } | null>(null);
   const [url, setUrl] = useState<string | null>(null);
 
   const refrescar = () => qc.invalidateQueries({ queryKey: ["reclutamiento"] });
@@ -178,7 +181,36 @@ function Reclutamiento() {
       }).eq("id", f.id);
       if (error) throw new Error(traducirErrorReclutamiento(error.message));
     },
-    onSuccess: () => { toast.success("Candidato actualizado"); setGestion(null); setVer(null); refrescar(); },
+    // La ficha queda abierta con los datos nuevos, así el botón de la capacitación aparece de una vez.
+    onSuccess: (_, f) => {
+      toast.success("Candidato actualizado");
+      setGestion(null);
+      setVer((v) => v && v.id === f.id ? {
+        ...v, etapa: f.etapa, notas: f.notas.trim(), zona_asignada: f.zona_asignada === ZONA_HOJA ? "" : f.zona_asignada,
+        fecha_entrevista: inputLocalAIso(f.fecha_entrevista), fecha_capacitacion: inputLocalAIso(f.fecha_capacitacion),
+      } : v);
+      refrescar();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const mensajeCapacitacion = (c: Candidato, iso: string) => enviarWhatsApp({ telefono: c.telefono, destinatario: c.nombre, plantilla: "capacitacion_candidato", variables: { nombre: c.nombre, zona: zonaDe(c), ...fechaYHora(iso) } });
+  // Con fecha cargada se envía directo; sin fecha, primero se pide (y se guarda) para armar el mensaje.
+  const citarCapacitacion = (c: Candidato) => c.fecha_capacitacion ? mensajeCapacitacion(c, c.fecha_capacitacion) : setCita({ c, fecha: "" });
+  const guardarCita = useMutation({
+    mutationFn: async ({ c, fecha }: { c: Candidato; fecha: string }) => {
+      const iso = inputLocalAIso(fecha);
+      if (!iso) throw new Error("Indica la fecha y hora de la capacitación.");
+      const { error } = await supabase.from("candidatos").update({ fecha_capacitacion: iso }).eq("id", c.id);
+      if (error) throw new Error(traducirErrorReclutamiento(error.message));
+      return { ...c, fecha_capacitacion: iso };
+    },
+    onSuccess: (c) => {
+      setCita(null);
+      setVer((v) => v && v.id === c.id ? c : v);
+      refrescar();
+      mensajeCapacitacion(c, c.fecha_capacitacion!);
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -364,7 +396,7 @@ function Reclutamiento() {
                             </span>
                           </AccordionTrigger>
                           <AccordionContent className="pb-0">
-                            <TablaCandidatos lista={lista} onVer={setVer} onEtapa={onEtapa} seleccion={seleccion} onSeleccion={seleccionar} />
+                            <TablaCandidatos lista={lista} onVer={setVer} onEtapa={onEtapa} onCitar={citarCapacitacion} seleccion={seleccion} onSeleccion={seleccionar} />
                           </AccordionContent>
                         </AccordionItem>
                       ))}
@@ -484,7 +516,7 @@ function Reclutamiento() {
             <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>
             <DialogFooter className="gap-2">
               {ver.telefono && <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: ver.telefono, destinatario: ver.nombre, plantilla: "contacto_candidato", variables: { nombre: ver.nombre, zona: zonaDe(ver), etapa: ver.etapa } })}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>}
-              {ver.telefono && ver.fecha_capacitacion && <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: ver.telefono, destinatario: ver.nombre, plantilla: "capacitacion_candidato", variables: { nombre: ver.nombre, zona: zonaDe(ver), ...fechaYHora(ver.fecha_capacitacion!) } })}><GraduationCap className="mr-1 h-4 w-4" />Citar a capacitación</Button>}
+              {ver.telefono && (ver.fecha_capacitacion || ver.etapa === ETAPA_CAPACITACION) && <Button variant="outline" onClick={() => citarCapacitacion(ver)}><GraduationCap className="mr-1 h-4 w-4" />Citar a capacitación</Button>}
               <Button onClick={() => abrirGestion(ver)}>Gestionar etapa</Button>
             </DialogFooter>
           </>}
@@ -519,6 +551,18 @@ function Reclutamiento() {
               </div>
               <div className="space-y-1"><Label htmlFor="f-notas">Notas</Label><Textarea id="f-notas" rows={4} placeholder="Resultado de la entrevista, documentos pendientes…" value={gestion.notas} onChange={(e) => setGestion({ ...gestion, notas: e.target.value })} /></div>
               <DialogFooter><Button type="button" variant="ghost" onClick={() => setGestion(null)}>Cancelar</Button><Button type="submit" disabled={guardarGestion.isPending}>{guardarGestion.isPending ? "Guardando…" : "Guardar"}</Button></DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!cita} onOpenChange={(o) => !o && setCita(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader><DialogTitle>Citar a capacitación</DialogTitle></DialogHeader>
+          {cita && (
+            <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); guardarCita.mutate(cita); }}>
+              <p className="text-sm text-muted-foreground">{cita.c.nombre} todavía no tiene fecha de capacitación. Se guarda en su ficha y se usa en el mensaje.</p>
+              <div className="space-y-1"><Label htmlFor="cita-fecha">Fecha y hora</Label><Input id="cita-fecha" type="datetime-local" required value={cita.fecha} onChange={(e) => setCita({ ...cita, fecha: e.target.value })} /></div>
+              <DialogFooter><Button type="button" variant="ghost" onClick={() => setCita(null)}>Cancelar</Button><Button type="submit" disabled={guardarCita.isPending}><MessageCircle className="mr-1 h-4 w-4" />{guardarCita.isPending ? "Guardando…" : "Continuar"}</Button></DialogFooter>
             </form>
           )}
         </DialogContent>
@@ -598,8 +642,8 @@ function ArchivoCandidatos({ habilitado, onVer, onEtapa }: { habilitado: boolean
 
 type CambioEtapa = (cambio: { anteriores: Record<string, string>; etapa: Etapa }) => void;
 
-function TablaCandidatos({ lista, onVer, onEtapa, seleccion, onSeleccion }: {
-  lista: Candidato[]; onVer: (c: Candidato) => void; onEtapa?: CambioEtapa;
+function TablaCandidatos({ lista, onVer, onEtapa, onCitar, seleccion, onSeleccion }: {
+  lista: Candidato[]; onVer: (c: Candidato) => void; onEtapa?: CambioEtapa; onCitar?: (c: Candidato) => void;
   seleccion?: Set<string>; onSeleccion?: (ids: string[], marcar: boolean) => void;
 }) {
   const { nombres: ETAPAS, clases: etapaClase } = useEtapas();
@@ -629,7 +673,12 @@ function TablaCandidatos({ lista, onVer, onEtapa, seleccion, onSeleccion }: {
               ) : <EtiquetaBadge valor={c.etapa} clases={etapaClase} />}
               {!c.en_excel && <p className="mt-1 text-xs text-muted-foreground">Fuera del Excel</p>}
             </TableCell>
-            <TableCell className="whitespace-nowrap text-sm">{proximaCita(c)}</TableCell>
+            <TableCell className="whitespace-nowrap text-sm">
+              {proximaCita(c)}
+              {onCitar && c.telefono && c.etapa === ETAPA_CAPACITACION && (
+                <Button variant="outline" size="sm" className="mt-1 flex h-7 text-xs" onClick={(e) => { e.stopPropagation(); onCitar(c); }}><GraduationCap className="mr-1 h-3.5 w-3.5" />Citar a capacitación</Button>
+              )}
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -639,7 +688,7 @@ function TablaCandidatos({ lista, onVer, onEtapa, seleccion, onSeleccion }: {
 
 function proximaCita(c: Candidato) {
   if (c.etapa === "Entrevista" && c.fecha_entrevista) return `Entrevista ${formatFechaHora(c.fecha_entrevista)}`;
-  if (c.etapa === "Capacitación" && c.fecha_capacitacion) return `Capacitación ${formatFechaHora(c.fecha_capacitacion)}`;
+  if (c.etapa === ETAPA_CAPACITACION && c.fecha_capacitacion) return `Capacitación ${formatFechaHora(c.fecha_capacitacion)}`;
   return <span className="text-muted-foreground">—</span>;
 }
 
