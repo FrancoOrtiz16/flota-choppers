@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AlertTriangle, Archive, ArrowDownUp, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, GraduationCap, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, Archive, ArrowDownUp, CalendarClock, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, GraduationCap, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge } from "@/components/flota/Badges";
@@ -14,6 +14,7 @@ import { formatFecha, formatFechaHora, inputLocalAIso, isoAInputLocal } from "@/
 import { downloadCsv } from "@/lib/operaciones";
 import { CAMPO_TEXTO, enlaceDescarga } from "@/lib/reclutamiento-campos";
 import { sincronizarCandidatos } from "@/lib/reclutamiento.functions";
+import { sincronizarCitaCalendar, type TipoCita } from "@/lib/google-calendar.functions";
 import { EtapasReclutamiento } from "@/components/reclutamiento/EtapasReclutamiento";
 import {
   ARCHIVO_DIAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useEtapas, useFuenteReclutamiento, useHistorialEtapas, useRespuestasCandidato,
@@ -49,10 +50,20 @@ export const Route = createFileRoute("/_authenticated/reclutamiento")({
 const TODAS = "todas";
 const SIN_ZONA = "Sin zona";
 const ZONA_HOJA = "hoja";
-type FormGestion = { id: string; etapa: Etapa; zona_asignada: string; zona_hoja: string; fecha_entrevista: string; fecha_capacitacion: string; notas: string };
+type FormGestion = {
+  id: string; etapa: Etapa; zona_asignada: string; zona_hoja: string; fecha_entrevista: string; fecha_capacitacion: string; notas: string;
+  // Fechas al abrir el formulario: si cambian se actualiza Google Calendar.
+  antes: Pick<Candidato, "fecha_entrevista" | "fecha_capacitacion">;
+};
 // Las etapas se renombran en la pestaña Etapas («Convocado a Capacitación»…): se reconocen por la palabra clave.
 const etapaEs = (etapa: string, clave: string) => etapa.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(clave);
 const enCapacitacion = (c: Candidato) => etapaEs(c.etapa, "capacitacion");
+const enEntrevista = (c: Candidato) => etapaEs(c.etapa, "entrevista");
+// Cada cita: campo de fecha, plantilla de WhatsApp y textos.
+const CITAS = {
+  entrevista: { campo: "fecha_entrevista", plantilla: "entrevista_candidato", titulo: "Entrevista", nombre: "la entrevista" },
+  capacitacion: { campo: "fecha_capacitacion", plantilla: "capacitacion_candidato", titulo: "Capacitación", nombre: "la capacitación" },
+} as const satisfies Record<TipoCita, object>;
 const zonaDe = (c: Candidato) => zonaCandidato(c) || SIN_ZONA;
 // Fecha y hora de una cita (hora de Caracas) para los mensajes: «martes 7 de octubre» y «9:00 a. m.».
 const fechaYHora = (iso: string) => ({
@@ -83,6 +94,7 @@ function Reclutamiento() {
   const { data: fuente } = useFuenteReclutamiento();
   const { data: zonas } = useCandidatosPorZona();
   const sincronizarFn = useServerFn(sincronizarCandidatos);
+  const agendarFn = useServerFn(sincronizarCitaCalendar);
   const enviarWhatsApp = useEnviarWhatsApp();
   // Etapas configuradas en la pestaña Etapas (nombre, color y descripción).
   const { nombres: ETAPAS, clases: etapaClase, ayuda: etapaAyuda } = useEtapas();
@@ -97,8 +109,8 @@ function Reclutamiento() {
   const [mesesAbiertos, setMesesAbiertos] = useState<string[] | null>(null);
   const [ver, setVer] = useState<Candidato | null>(null);
   const [gestion, setGestion] = useState<FormGestion | null>(null);
-  // Candidato al que se va a citar a la capacitación cuando todavía no tiene fecha cargada.
-  const [cita, setCita] = useState<{ c: Candidato; fecha: string } | null>(null);
+  // Candidato al que se va a citar (entrevista o capacitación) cuando todavía no tiene fecha cargada.
+  const [cita, setCita] = useState<{ c: Candidato; tipo: TipoCita; fecha: string } | null>(null);
   const [url, setUrl] = useState<string | null>(null);
 
   const refrescar = () => qc.invalidateQueries({ queryKey: ["reclutamiento"] });
@@ -192,26 +204,44 @@ function Reclutamiento() {
         fecha_entrevista: inputLocalAIso(f.fecha_entrevista), fecha_capacitacion: inputLocalAIso(f.fecha_capacitacion),
       } : v);
       refrescar();
+      for (const tipo of ["entrevista", "capacitacion"] as const) {
+        const campo = CITAS[tipo].campo;
+        if (inputLocalAIso(f[campo]) !== f.antes[campo]) agendar(f.id, tipo, false);
+      }
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const mensajeCapacitacion = (c: Candidato, iso: string) => enviarWhatsApp({ telefono: c.telefono, destinatario: c.nombre, plantilla: "capacitacion_candidato", variables: { nombre: c.nombre, zona: zonaDe(c), ...fechaYHora(iso) } });
-  // Con fecha cargada se envía directo; sin fecha, primero se pide (y se guarda) para armar el mensaje.
-  const citarCapacitacion = (c: Candidato) => c.fecha_capacitacion ? mensajeCapacitacion(c, c.fecha_capacitacion) : setCita({ c, fecha: "" });
+  // Google Calendar se actualiza en segundo plano: si falla, el aviso por WhatsApp sale igual.
+  const agendar = (candidatoId: string, tipo: TipoCita, avisarSinConexion = true) =>
+    agendarFn({ data: { candidatoId, tipo } }).then((r) => {
+      const { titulo } = CITAS[tipo];
+      if (r.estado === "agendado") toast.success(`${titulo} agendada en Google Calendar`, { action: { label: "Ver", onClick: () => window.open(r.enlace, "_blank", "noopener") } });
+      else if (r.estado === "eliminado") toast.info(`${titulo} quitada de Google Calendar`);
+      else if (r.estado === "sin_configurar" && avisarSinConexion) toast.warning("Google Calendar no está conectado: la cita no se agendó.");
+    }, (e: Error) => toast.error(`No se pudo agendar en Google Calendar. ${e.message}`));
+  const avisarCita = (c: Candidato, tipo: TipoCita, iso: string) => {
+    enviarWhatsApp({ telefono: c.telefono, destinatario: c.nombre, plantilla: CITAS[tipo].plantilla, variables: { nombre: c.nombre, zona: zonaDe(c), ...fechaYHora(iso) } });
+    agendar(c.id, tipo);
+  };
+  // Con fecha cargada se avisa directo; sin fecha, primero se pide (y se guarda) para armar el mensaje y el evento.
+  const citar = (c: Candidato, tipo: TipoCita) => {
+    const iso = c[CITAS[tipo].campo];
+    if (iso) avisarCita(c, tipo, iso); else setCita({ c, tipo, fecha: "" });
+  };
   const guardarCita = useMutation({
-    mutationFn: async ({ c, fecha }: { c: Candidato; fecha: string }) => {
+    mutationFn: async ({ c, tipo, fecha }: { c: Candidato; tipo: TipoCita; fecha: string }) => {
       const iso = inputLocalAIso(fecha);
-      if (!iso) throw new Error("Indica la fecha y hora de la capacitación.");
-      const { error } = await supabase.from("candidatos").update({ fecha_capacitacion: iso }).eq("id", c.id);
+      if (!iso) throw new Error(`Indica la fecha y hora de ${CITAS[tipo].nombre}.`);
+      const { error } = await supabase.from("candidatos").update(tipo === "entrevista" ? { fecha_entrevista: iso } : { fecha_capacitacion: iso }).eq("id", c.id);
       if (error) throw new Error(traducirErrorReclutamiento(error.message));
-      return { ...c, fecha_capacitacion: iso };
+      return { c: { ...c, [CITAS[tipo].campo]: iso }, tipo, iso };
     },
-    onSuccess: (c) => {
+    onSuccess: ({ c, tipo, iso }) => {
       setCita(null);
       setVer((v) => v && v.id === c.id ? c : v);
       refrescar();
-      mensajeCapacitacion(c, c.fecha_capacitacion!);
+      avisarCita(c, tipo, iso);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -288,6 +318,7 @@ function Reclutamiento() {
   const abrirGestion = (c: Candidato) => setGestion({
     id: c.id, etapa: c.etapa as Etapa, notas: c.notas, zona_asignada: c.zona_asignada || ZONA_HOJA, zona_hoja: c.zona,
     fecha_entrevista: isoAInputLocal(c.fecha_entrevista), fecha_capacitacion: isoAInputLocal(c.fecha_capacitacion),
+    antes: { fecha_entrevista: c.fecha_entrevista, fecha_capacitacion: c.fecha_capacitacion },
   });
   const exportar = () => downloadCsv("candidatos.csv", filtrados.map((c) => ({
     nombre: c.nombre, cedula: c.cedula, telefono: c.telefono, correo: c.correo, zona: zonaDe(c), direccion: c.direccion, vehiculo: c.vehiculo, experiencia: c.experiencia == null ? "" : c.experiencia ? "Sí" : "No", experiencia_detalle: c.experiencia_detalle, etapa: c.etapa,
@@ -398,7 +429,7 @@ function Reclutamiento() {
                             </span>
                           </AccordionTrigger>
                           <AccordionContent className="pb-0">
-                            <TablaCandidatos lista={lista} onVer={setVer} onEtapa={onEtapa} onCitar={citarCapacitacion} seleccion={seleccion} onSeleccion={seleccionar} />
+                            <TablaCandidatos lista={lista} onVer={setVer} onEtapa={onEtapa} onCitar={citar} seleccion={seleccion} onSeleccion={seleccionar} />
                           </AccordionContent>
                         </AccordionItem>
                       ))}
@@ -518,7 +549,8 @@ function Reclutamiento() {
             <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>
             <DialogFooter className="gap-2">
               {ver.telefono && <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: ver.telefono, destinatario: ver.nombre, plantilla: "contacto_candidato", variables: { nombre: ver.nombre, zona: zonaDe(ver), etapa: ver.etapa } })}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>}
-              {ver.telefono && (ver.fecha_capacitacion || enCapacitacion(ver)) && <Button variant="outline" onClick={() => citarCapacitacion(ver)}><GraduationCap className="mr-1 h-4 w-4" />Citar a capacitación</Button>}
+              {ver.telefono && (ver.fecha_entrevista || enEntrevista(ver)) && <Button variant="outline" onClick={() => citar(ver, "entrevista")}><CalendarClock className="mr-1 h-4 w-4" />Citar a entrevista</Button>}
+              {ver.telefono && (ver.fecha_capacitacion || enCapacitacion(ver)) && <Button variant="outline" onClick={() => citar(ver, "capacitacion")}><GraduationCap className="mr-1 h-4 w-4" />Citar a capacitación</Button>}
               <Button onClick={() => abrirGestion(ver)}>Gestionar etapa</Button>
             </DialogFooter>
           </>}
@@ -559,10 +591,10 @@ function Reclutamiento() {
       </Dialog>
       <Dialog open={!!cita} onOpenChange={(o) => !o && setCita(null)}>
         <DialogContent className="sm:max-w-sm">
-          <DialogHeader><DialogTitle>Citar a capacitación</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Citar a {cita ? CITAS[cita.tipo].nombre : ""}</DialogTitle></DialogHeader>
           {cita && (
             <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); guardarCita.mutate(cita); }}>
-              <p className="text-sm text-muted-foreground">{cita.c.nombre} todavía no tiene fecha de capacitación. Se guarda en su ficha y se usa en el mensaje.</p>
+              <p className="text-sm text-muted-foreground">{cita.c.nombre} todavía no tiene fecha de {CITAS[cita.tipo].titulo.toLowerCase()}. Se guarda en su ficha, se usa en el mensaje y se agenda en Google Calendar.</p>
               <div className="space-y-1"><Label htmlFor="cita-fecha">Fecha y hora</Label><Input id="cita-fecha" type="datetime-local" required value={cita.fecha} onChange={(e) => setCita({ ...cita, fecha: e.target.value })} /></div>
               <DialogFooter><Button type="button" variant="ghost" onClick={() => setCita(null)}>Cancelar</Button><Button type="submit" disabled={guardarCita.isPending}><MessageCircle className="mr-1 h-4 w-4" />{guardarCita.isPending ? "Guardando…" : "Continuar"}</Button></DialogFooter>
             </form>
@@ -645,7 +677,7 @@ function ArchivoCandidatos({ habilitado, onVer, onEtapa }: { habilitado: boolean
 type CambioEtapa = (cambio: { anteriores: Record<string, string>; etapa: Etapa }) => void;
 
 function TablaCandidatos({ lista, onVer, onEtapa, onCitar, seleccion, onSeleccion }: {
-  lista: Candidato[]; onVer: (c: Candidato) => void; onEtapa?: CambioEtapa; onCitar?: (c: Candidato) => void;
+  lista: Candidato[]; onVer: (c: Candidato) => void; onEtapa?: CambioEtapa; onCitar?: (c: Candidato, tipo: TipoCita) => void;
   seleccion?: Set<string>; onSeleccion?: (ids: string[], marcar: boolean) => void;
 }) {
   const { nombres: ETAPAS, clases: etapaClase } = useEtapas();
@@ -677,8 +709,11 @@ function TablaCandidatos({ lista, onVer, onEtapa, onCitar, seleccion, onSeleccio
             </TableCell>
             <TableCell className="whitespace-nowrap text-sm">
               {proximaCita(c)}
+              {onCitar && c.telefono && enEntrevista(c) && (
+                <Button variant="outline" size="sm" className="mt-1 flex h-7 text-xs" onClick={(e) => { e.stopPropagation(); onCitar(c, "entrevista"); }}><CalendarClock className="mr-1 h-3.5 w-3.5" />Citar a entrevista</Button>
+              )}
               {onCitar && c.telefono && enCapacitacion(c) && (
-                <Button variant="outline" size="sm" className="mt-1 flex h-7 text-xs" onClick={(e) => { e.stopPropagation(); onCitar(c); }}><GraduationCap className="mr-1 h-3.5 w-3.5" />Citar a capacitación</Button>
+                <Button variant="outline" size="sm" className="mt-1 flex h-7 text-xs" onClick={(e) => { e.stopPropagation(); onCitar(c, "capacitacion"); }}><GraduationCap className="mr-1 h-3.5 w-3.5" />Citar a capacitación</Button>
               )}
             </TableCell>
           </TableRow>
@@ -689,7 +724,7 @@ function TablaCandidatos({ lista, onVer, onEtapa, onCitar, seleccion, onSeleccio
 }
 
 function proximaCita(c: Candidato) {
-  if (etapaEs(c.etapa, "entrevista") && c.fecha_entrevista) return `Entrevista ${formatFechaHora(c.fecha_entrevista)}`;
+  if (enEntrevista(c) && c.fecha_entrevista) return `Entrevista ${formatFechaHora(c.fecha_entrevista)}`;
   if (enCapacitacion(c) && c.fecha_capacitacion) return `Capacitación ${formatFechaHora(c.fecha_capacitacion)}`;
   return <span className="text-muted-foreground">—</span>;
 }

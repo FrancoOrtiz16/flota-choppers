@@ -14,7 +14,7 @@ export type Candidato = Omit<Database["public"]["Tables"]["candidatos"]["Row"], 
 };
 export type Etapa = string;
 export type EtapaReclutamiento = Database["public"]["Tables"]["reclutamiento_etapas"]["Row"];
-const COLUMNAS_LISTA = "id, clave, origen, en_excel, fila_excel, nombre, cedula, telefono, correo, zona, zona_asignada, direccion, vehiculo, experiencia, experiencia_detalle, documentos, fecha_registro, etapa, etapa_excel, fecha_entrevista, fecha_capacitacion, notas, created_at, updated_at";
+const COLUMNAS_LISTA = "id, clave, origen, en_excel, fila_excel, nombre, cedula, telefono, correo, zona, zona_asignada, direccion, vehiculo, experiencia, experiencia_detalle, documentos, fecha_registro, etapa, etapa_excel, fecha_entrevista, fecha_capacitacion, evento_entrevista, evento_capacitacion, notas, created_at, updated_at";
 
 // Postulaciones con más de 60 días pasan al Archivo, salvo las que están en una etapa marcada «en proceso».
 export const ARCHIVO_DIAS = 60;
