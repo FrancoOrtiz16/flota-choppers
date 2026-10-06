@@ -2,10 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-// Duración del evento en el calendario según la cita.
+// Duración de cada cita: la usa el evento del calendario y la web para avisar de choques de horario.
+export const MINUTOS_CITA = { entrevista: 30, capacitacion: 120 } as const;
 const CITAS = {
-  entrevista: { titulo: "Entrevista", minutos: 30, fecha: "fecha_entrevista", evento: "evento_entrevista" },
-  capacitacion: { titulo: "Capacitación", minutos: 120, fecha: "fecha_capacitacion", evento: "evento_capacitacion" },
+  entrevista: { titulo: "Entrevista", minutos: MINUTOS_CITA.entrevista, fecha: "fecha_entrevista", evento: "evento_entrevista" },
+  capacitacion: { titulo: "Capacitación", minutos: MINUTOS_CITA.capacitacion, fecha: "fecha_capacitacion", evento: "evento_capacitacion" },
 } as const;
 export type TipoCita = keyof typeof CITAS;
 

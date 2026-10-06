@@ -24,7 +24,7 @@ export const PLANTILLAS = [
     variables: { nombre: "José Rodríguez", zona: "Caracas", etapa: "Entrevista" },
   },
   {
-    clave: "entrevista_candidato", titulo: "Invitación a la entrevista", donde: "Reclutamiento → ficha del candidato (al citarlo a la entrevista)",
+    clave: "entrevista_candidato", titulo: "Invitación a la entrevista", donde: "Reclutamiento → lista o ficha del candidato (al citarlo a la entrevista, también desde Propuesta)",
     variables: { nombre: "José Rodríguez", zona: "Caracas", fecha: "lunes 6 de octubre", hora: "10:00 a. m." },
   },
   {

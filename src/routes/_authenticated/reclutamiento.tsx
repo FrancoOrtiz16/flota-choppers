@@ -14,7 +14,7 @@ import { formatFecha, formatFechaHora, inputLocalAIso, isoAInputLocal } from "@/
 import { downloadCsv } from "@/lib/operaciones";
 import { CAMPO_TEXTO, enlaceDescarga } from "@/lib/reclutamiento-campos";
 import { sincronizarCandidatos } from "@/lib/reclutamiento.functions";
-import { sincronizarCitaCalendar, type TipoCita } from "@/lib/google-calendar.functions";
+import { MINUTOS_CITA, sincronizarCitaCalendar, type TipoCita } from "@/lib/google-calendar.functions";
 import { EtapasReclutamiento } from "@/components/reclutamiento/EtapasReclutamiento";
 import {
   ARCHIVO_DIAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useEtapas, useFuenteReclutamiento, useHistorialEtapas, useRespuestasCandidato,
@@ -57,13 +57,29 @@ type FormGestion = {
 };
 // Las etapas se renombran en la pestaña Etapas («Convocado a Capacitación»…): se reconocen por la palabra clave.
 const etapaEs = (etapa: string, clave: string) => etapa.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(clave);
-const enCapacitacion = (c: Candidato) => etapaEs(c.etapa, "capacitacion");
-const enEntrevista = (c: Candidato) => etapaEs(c.etapa, "entrevista");
 // Cada cita: campo de fecha, plantilla de WhatsApp y textos.
 const CITAS = {
-  entrevista: { campo: "fecha_entrevista", plantilla: "entrevista_candidato", titulo: "Entrevista", nombre: "la entrevista" },
-  capacitacion: { campo: "fecha_capacitacion", plantilla: "capacitacion_candidato", titulo: "Capacitación", nombre: "la capacitación" },
+  entrevista: { campo: "fecha_entrevista", plantilla: "entrevista_candidato", titulo: "Entrevista", nombre: "la entrevista", icono: CalendarClock },
+  capacitacion: { campo: "fecha_capacitacion", plantilla: "capacitacion_candidato", titulo: "Capacitación", nombre: "la capacitación", icono: GraduationCap },
 } as const satisfies Record<TipoCita, object>;
+const TIPOS_CITA = ["entrevista", "capacitacion"] as const;
+// A entrevista se cita desde la etapa inicial («Propuesta») o ya en entrevista; a capacitación, en su etapa.
+const citasPosibles = (c: Candidato, inicial: string | undefined): TipoCita[] =>
+  TIPOS_CITA.filter((t) => etapaEs(c.etapa, t) || (t === "entrevista" && c.etapa === inicial));
+// Cita vigente de un candidato: la del tipo de la etapa en la que está.
+type CitaAgenda = { c: Candidato; tipo: TipoCita; iso: string };
+type CitaForm = { c: Candidato; tipo: TipoCita; dia: string; hora: string; whatsapp: boolean };
+// Horarios que se ofrecen como atajo al citar (hora de Caracas).
+const HORAS_CITA = ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00"];
+const sumarDias = (dia: string, n: number) => new Date(Date.parse(`${dia}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const esDomingo = (dia: string) => new Date(`${dia}T12:00:00Z`).getUTCDay() === 0;
+const hoyCaracas = () => diaCaracas(new Date().toISOString());
+// Citas de la agenda que se pisan con una nueva (cada una dura lo que dura su tipo); no cuenta la misma cita del candidato.
+function cruces(agenda: CitaAgenda[], iso: string, tipo: TipoCita, candidatoId: string) {
+  const inicio = Date.parse(iso);
+  const fin = inicio + MINUTOS_CITA[tipo] * 60_000;
+  return agenda.filter((a) => !(a.c.id === candidatoId && a.tipo === tipo) && Date.parse(a.iso) < fin && Date.parse(a.iso) + MINUTOS_CITA[a.tipo] * 60_000 > inicio);
+}
 const zonaDe = (c: Candidato) => zonaCandidato(c) || SIN_ZONA;
 // Fecha y hora de una cita (hora de Caracas) para los mensajes: «martes 7 de octubre» y «9:00 a. m.».
 const fechaYHora = (iso: string) => ({
@@ -97,7 +113,10 @@ function Reclutamiento() {
   const agendarFn = useServerFn(sincronizarCitaCalendar);
   const enviarWhatsApp = useEnviarWhatsApp();
   // Etapas configuradas en la pestaña Etapas (nombre, color y descripción).
-  const { nombres: ETAPAS, clases: etapaClase, ayuda: etapaAyuda } = useEtapas();
+  const { etapas, nombres: ETAPAS, clases: etapaClase, ayuda: etapaAyuda } = useEtapas();
+  const etapaInicial = etapas.find((e) => e.inicial)?.nombre;
+  // Etapa a la que pasa quien se cita: la primera cuyo nombre lleva la palabra («Convocado a entrevista»…).
+  const etapaDeCita = (tipo: TipoCita) => etapas.find((e) => etapaEs(e.nombre, tipo))?.nombre ?? null;
   const [busqueda, setBusqueda] = useState("");
   const [filtroEtapa, setFiltroEtapa] = useState<string>(TODAS);
   const [filtroZona, setFiltroZona] = useState(TODAS);
@@ -109,8 +128,8 @@ function Reclutamiento() {
   const [mesesAbiertos, setMesesAbiertos] = useState<string[] | null>(null);
   const [ver, setVer] = useState<Candidato | null>(null);
   const [gestion, setGestion] = useState<FormGestion | null>(null);
-  // Candidato al que se va a citar (entrevista o capacitación) cuando todavía no tiene fecha cargada.
-  const [cita, setCita] = useState<{ c: Candidato; tipo: TipoCita; fecha: string } | null>(null);
+  // Candidato al que se va a citar (o reprogramar) a entrevista o capacitación.
+  const [cita, setCita] = useState<CitaForm | null>(null);
   const [url, setUrl] = useState<string | null>(null);
 
   const refrescar = () => qc.invalidateQueries({ queryKey: ["reclutamiento"] });
@@ -220,28 +239,46 @@ function Reclutamiento() {
       else if (r.estado === "eliminado") toast.info(`${titulo} quitada de Google Calendar`);
       else if (r.estado === "sin_configurar" && avisarSinConexion) toast.warning("Google Calendar no está conectado: la cita no se agendó.");
     }, (e: Error) => toast.error(`No se pudo agendar en Google Calendar. ${e.message}`));
-  const avisarCita = (c: Candidato, tipo: TipoCita, iso: string) => {
-    enviarWhatsApp({ telefono: c.telefono, destinatario: c.nombre, plantilla: CITAS[tipo].plantilla, variables: { nombre: c.nombre, zona: zonaDe(c), ...fechaYHora(iso) } });
-    agendar(c.id, tipo);
-  };
-  // Con fecha cargada se avisa directo; sin fecha, primero se pide (y se guarda) para armar el mensaje y el evento.
-  const citar = (c: Candidato, tipo: TipoCita) => {
+  // Citas vigentes de todos los candidatos activos, de la más próxima a la más lejana: arman la agenda y avisan de choques.
+  const agenda = useMemo<CitaAgenda[]>(() => (candidatos ?? []).flatMap((c) => TIPOS_CITA.flatMap((tipo) => {
     const iso = c[CITAS[tipo].campo];
-    if (iso) avisarCita(c, tipo, iso); else setCita({ c, tipo, fecha: "" });
+    return iso && etapaEs(c.etapa, tipo) ? [{ c, tipo, iso }] : [];
+  })).sort((a, b) => Date.parse(a.iso) - Date.parse(b.iso)), [candidatos]);
+  const sinFecha = useMemo(() => (candidatos ?? []).filter((c) => TIPOS_CITA.some((t) => etapaEs(c.etapa, t) && !c[CITAS[t].campo])), [candidatos]);
+
+  // Siempre se abre el formulario: con la cita que ya tenga (para reprogramar o reenviar) o con el primer horario libre.
+  const citar = (c: Candidato, tipo: TipoCita) => {
+    const whatsapp = !!c.telefono;
+    const actual = c[CITAS[tipo].campo];
+    if (actual && Date.parse(actual) > Date.now()) { setCita({ c, tipo, dia: diaCaracas(actual), hora: isoAInputLocal(actual).slice(11), whatsapp }); return; }
+    // A la capacitación se suma a la próxima que ya esté convocada (son grupales).
+    const grupo = tipo === "capacitacion" ? agenda.find((a) => a.tipo === "capacitacion" && Date.parse(a.iso) > Date.now()) : undefined;
+    if (grupo) { setCita({ c, tipo, dia: diaCaracas(grupo.iso), hora: isoAInputLocal(grupo.iso).slice(11), whatsapp }); return; }
+    let dia = sumarDias(hoyCaracas(), 1);
+    if (esDomingo(dia)) dia = sumarDias(dia, 1);
+    const hora = HORAS_CITA.find((h) => !cruces(agenda, inputLocalAIso(`${dia}T${h}`)!, tipo, c.id).length) ?? "";
+    setCita({ c, tipo, dia, hora, whatsapp });
   };
   const guardarCita = useMutation({
-    mutationFn: async ({ c, tipo, fecha }: { c: Candidato; tipo: TipoCita; fecha: string }) => {
-      const iso = inputLocalAIso(fecha);
-      if (!iso) throw new Error(`Indica la fecha y hora de ${CITAS[tipo].nombre}.`);
-      const { error } = await supabase.from("candidatos").update(tipo === "entrevista" ? { fecha_entrevista: iso } : { fecha_capacitacion: iso }).eq("id", c.id);
+    mutationFn: async ({ c, tipo, dia, hora, whatsapp }: CitaForm) => {
+      const iso = dia && hora ? inputLocalAIso(`${dia}T${hora}`) : null;
+      if (!iso) throw new Error(`Indica el día y la hora de ${CITAS[tipo].nombre}.`);
+      if (Date.parse(iso) <= Date.now()) throw new Error("Ese día y hora ya pasaron: elige uno próximo.");
+      // Desde «Propuesta» (u otra etapa) pasa sola a la etapa de la cita.
+      const etapa = etapaEs(c.etapa, tipo) ? null : etapaDeCita(tipo);
+      const fecha = tipo === "entrevista" ? { fecha_entrevista: iso } : { fecha_capacitacion: iso };
+      const { error } = await supabase.from("candidatos").update(etapa ? { ...fecha, etapa } : fecha).eq("id", c.id);
       if (error) throw new Error(traducirErrorReclutamiento(error.message));
-      return { c: { ...c, [CITAS[tipo].campo]: iso }, tipo, iso };
+      return { c: { ...c, ...fecha, ...(etapa ? { etapa } : {}) }, tipo, iso, etapa, whatsapp };
     },
-    onSuccess: ({ c, tipo, iso }) => {
+    onSuccess: ({ c, tipo, iso, etapa, whatsapp }) => {
       setCita(null);
       setVer((v) => v && v.id === c.id ? c : v);
       refrescar();
-      avisarCita(c, tipo, iso);
+      const { fecha, hora } = fechaYHora(iso);
+      toast.success(`${CITAS[tipo].titulo} de ${c.nombre}: ${fecha}, ${hora}`, { description: etapa ? `Pasó a ${etapa}.` : undefined });
+      if (whatsapp && c.telefono) enviarWhatsApp({ telefono: c.telefono, destinatario: c.nombre, plantilla: CITAS[tipo].plantilla, variables: { nombre: c.nombre, zona: zonaDe(c), fecha, hora } });
+      agendar(c.id, tipo);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -349,6 +386,8 @@ function Reclutamiento() {
               </button>
             ))}
           </div>
+
+          <AgendaCitas agenda={agenda} sinFecha={sinFecha} onVer={setVer} />
 
           <div className="flex flex-wrap items-center gap-3">
             <Input className="w-full sm:w-64" placeholder="Buscar nombre, cédula, teléfono…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar candidato" />
@@ -549,8 +588,10 @@ function Reclutamiento() {
             <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>
             <DialogFooter className="gap-2">
               {ver.telefono && <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: ver.telefono, destinatario: ver.nombre, plantilla: "contacto_candidato", variables: { nombre: ver.nombre, zona: zonaDe(ver), etapa: ver.etapa } })}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>}
-              {ver.telefono && (ver.fecha_entrevista || enEntrevista(ver)) && <Button variant="outline" onClick={() => citar(ver, "entrevista")}><CalendarClock className="mr-1 h-4 w-4" />Citar a entrevista</Button>}
-              {ver.telefono && (ver.fecha_capacitacion || enCapacitacion(ver)) && <Button variant="outline" onClick={() => citar(ver, "capacitacion")}><GraduationCap className="mr-1 h-4 w-4" />Citar a capacitación</Button>}
+              {TIPOS_CITA.filter((t) => ver[CITAS[t].campo] || citasPosibles(ver, etapaInicial).includes(t)).map((t) => {
+                const Icono = CITAS[t].icono;
+                return <Button key={t} variant="outline" onClick={() => citar(ver, t)}><Icono className="mr-1 h-4 w-4" />Citar a {CITAS[t].titulo.toLowerCase()}</Button>;
+              })}
               <Button onClick={() => abrirGestion(ver)}>Gestionar etapa</Button>
             </DialogFooter>
           </>}
@@ -590,15 +631,9 @@ function Reclutamiento() {
         </DialogContent>
       </Dialog>
       <Dialog open={!!cita} onOpenChange={(o) => !o && setCita(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader><DialogTitle>Citar a {cita ? CITAS[cita.tipo].nombre : ""}</DialogTitle></DialogHeader>
-          {cita && (
-            <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); guardarCita.mutate(cita); }}>
-              <p className="text-sm text-muted-foreground">{cita.c.nombre} todavía no tiene fecha de {CITAS[cita.tipo].titulo.toLowerCase()}. Se guarda en su ficha, se usa en el mensaje y se agenda en Google Calendar.</p>
-              <div className="space-y-1"><Label htmlFor="cita-fecha">Fecha y hora</Label><Input id="cita-fecha" type="datetime-local" required value={cita.fecha} onChange={(e) => setCita({ ...cita, fecha: e.target.value })} /></div>
-              <DialogFooter><Button type="button" variant="ghost" onClick={() => setCita(null)}>Cancelar</Button><Button type="submit" disabled={guardarCita.isPending}><MessageCircle className="mr-1 h-4 w-4" />{guardarCita.isPending ? "Guardando…" : "Continuar"}</Button></DialogFooter>
-            </form>
-          )}
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          {cita && <FormCita cita={cita} onCambio={setCita} agenda={agenda} etapaDestino={etapaEs(cita.c.etapa, cita.tipo) ? null : etapaDeCita(cita.tipo)}
+            guardando={guardarCita.isPending} onGuardar={() => guardarCita.mutate(cita)} onCancelar={() => setCita(null)} />}
         </DialogContent>
       </Dialog>
     </AppLayout>
@@ -680,8 +715,9 @@ function TablaCandidatos({ lista, onVer, onEtapa, onCitar, seleccion, onSeleccio
   lista: Candidato[]; onVer: (c: Candidato) => void; onEtapa?: CambioEtapa; onCitar?: (c: Candidato, tipo: TipoCita) => void;
   seleccion?: Set<string>; onSeleccion?: (ids: string[], marcar: boolean) => void;
 }) {
-  const { nombres: ETAPAS, clases: etapaClase } = useEtapas();
-  const todos = !!seleccion && lista.length > 0 && lista.every((c) => seleccion.has(c.id));
+  const { etapas, nombres: ETAPAS, clases: etapaClase } = useEtapas();
+  const etapaInicial = etapas.find((e) => e.inicial)?.nombre;
+  const todos =!!seleccion && lista.length > 0 && lista.every((c) => seleccion.has(c.id));
   return (
     <Table>
       <TableHeader><TableRow>
@@ -709,12 +745,10 @@ function TablaCandidatos({ lista, onVer, onEtapa, onCitar, seleccion, onSeleccio
             </TableCell>
             <TableCell className="whitespace-nowrap text-sm">
               {proximaCita(c)}
-              {onCitar && c.telefono && enEntrevista(c) && (
-                <Button variant="outline" size="sm" className="mt-1 flex h-7 text-xs" onClick={(e) => { e.stopPropagation(); onCitar(c, "entrevista"); }}><CalendarClock className="mr-1 h-3.5 w-3.5" />Citar a entrevista</Button>
-              )}
-              {onCitar && c.telefono && enCapacitacion(c) && (
-                <Button variant="outline" size="sm" className="mt-1 flex h-7 text-xs" onClick={(e) => { e.stopPropagation(); onCitar(c, "capacitacion"); }}><GraduationCap className="mr-1 h-3.5 w-3.5" />Citar a capacitación</Button>
-              )}
+              {onCitar && citasPosibles(c, etapaInicial).map((t) => {
+                const Icono = CITAS[t].icono;
+                return <Button key={t} variant="outline" size="sm" className="mt-1 flex h-7 text-xs" onClick={(e) => { e.stopPropagation(); onCitar(c, t); }}><Icono className="mr-1 h-3.5 w-3.5" />Citar a {CITAS[t].titulo.toLowerCase()}</Button>;
+              })}
             </TableCell>
           </TableRow>
         ))}
@@ -723,10 +757,176 @@ function TablaCandidatos({ lista, onVer, onEtapa, onCitar, seleccion, onSeleccio
   );
 }
 
+// La cita de su etapa; si ya pasó y sigue en la misma etapa, se marca para registrar el resultado.
 function proximaCita(c: Candidato) {
-  if (enEntrevista(c) && c.fecha_entrevista) return `Entrevista ${formatFechaHora(c.fecha_entrevista)}`;
-  if (enCapacitacion(c) && c.fecha_capacitacion) return `Capacitación ${formatFechaHora(c.fecha_capacitacion)}`;
-  return <span className="text-muted-foreground">—</span>;
+  const tipo = TIPOS_CITA.find((t) => etapaEs(c.etapa, t) && c[CITAS[t].campo]);
+  const iso = tipo && c[CITAS[tipo].campo];
+  if (!tipo || !iso) return <span className="text-muted-foreground">—</span>;
+  const paso = Date.parse(iso) < Date.now();
+  return <span className={paso ? "text-state-error" : ""} title={paso ? "La cita ya pasó: registra si asistió cambiando su etapa" : undefined}>{CITAS[tipo].titulo} {formatFechaHora(iso)}{paso ? " · pasó" : ""}</span>;
+}
+
+// Día en palabras para la agenda: «Hoy», «Mañana» o «jueves 8 de octubre».
+function nombreDia(dia: string) {
+  const hoy = hoyCaracas();
+  if (dia === hoy) return "Hoy";
+  if (dia === sumarDias(hoy, 1)) return "Mañana";
+  return new Date(`${dia}T12:00:00Z`).toLocaleDateString("es-VE", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+}
+
+// Agenda de reclutamiento: citas de los próximos 7 días, las que ya pasaron sin registrar resultado y los convocados sin fecha.
+function AgendaCitas({ agenda, sinFecha, onVer }: { agenda: CitaAgenda[]; sinFecha: Candidato[]; onVer: (c: Candidato) => void }) {
+  const ahora = Date.now();
+  const limite = sumarDias(hoyCaracas(), 7);
+  const pasadas = agenda.filter((a) => Date.parse(a.iso) < ahora);
+  const dias = new Map<string, CitaAgenda[]>();
+  for (const a of agenda) {
+    const dia = diaCaracas(a.iso);
+    if (Date.parse(a.iso) >= ahora && dia < limite) dias.set(dia, [...(dias.get(dia) ?? []), a]);
+  }
+  if (!dias.size && !pasadas.length && !sinFecha.length) return null;
+  return (
+    <Card className="space-y-3 p-4">
+      <h2 className="flex items-center gap-2 font-semibold"><CalendarClock className="h-4 w-4 text-primary" />Agenda de citas</h2>
+      {!dias.size ? <p className="text-sm text-muted-foreground">No hay citas en los próximos 7 días.</p> : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[...dias].map(([dia, citas]) => (
+            <div key={dia} className="min-w-0">
+              <p className="text-sm font-medium first-letter:uppercase">{nombreDia(dia)} <span className="font-normal text-muted-foreground">· {citas.length}</span></p>
+              <ul className="mt-1 space-y-1 text-sm">
+                {citas.map((a) => {
+                  const Icono = CITAS[a.tipo].icono;
+                  return (
+                    <li key={`${a.c.id}-${a.tipo}`}>
+                      <button type="button" className="flex w-full min-w-0 items-center gap-1.5 text-left hover:text-primary" onClick={() => onVer(a.c)} title={`${CITAS[a.tipo].titulo} · ${a.c.nombre}`}>
+                        <span className="shrink-0 tabular-nums text-muted-foreground">{fechaYHora(a.iso).hora}</span>
+                        <Icono className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /><span className="truncate">{a.c.nombre}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+      {pasadas.length > 0 && <ListaNombres tono="text-state-error" titulo="Ya pasaron y siguen en la misma etapa (registra si asistieron):" lista={pasadas.map((a) => a.c)} onVer={onVer} />}
+      {sinFecha.length > 0 && <ListaNombres tono="text-state-inactivo" titulo="Convocados sin día ni hora:" lista={sinFecha} onVer={onVer} />}
+    </Card>
+  );
+}
+
+function ListaNombres({ tono, titulo, lista, onVer }: { tono: string; titulo: string; lista: Candidato[]; onVer: (c: Candidato) => void }) {
+  const MAX = 8;
+  return (
+    <p className="text-sm">
+      <span className={`font-medium ${tono}`}>{titulo}</span>{" "}
+      {lista.slice(0, MAX).map((c, i) => <span key={c.id}>{i > 0 && ", "}<button type="button" className="hover:text-primary hover:underline" onClick={() => onVer(c)}>{c.nombre}</button></span>)}
+      {lista.length > MAX && <span className="text-muted-foreground"> y {lista.length - MAX} más</span>}
+    </p>
+  );
+}
+
+// Formulario para citar o reprogramar: atajos de día y hora, agenda del día elegido y avisos antes de confirmar.
+function FormCita({ cita, onCambio, agenda, etapaDestino, guardando, onGuardar, onCancelar }: {
+  cita: CitaForm; onCambio: (c: CitaForm) => void; agenda: CitaAgenda[]; etapaDestino: string | null;
+  guardando: boolean; onGuardar: () => void; onCancelar: () => void;
+}) {
+  const { c, tipo, dia, hora } = cita;
+  const { titulo, nombre, campo } = CITAS[tipo];
+  const hoy = hoyCaracas();
+  const ahora = Date.now();
+  const iso = dia && hora ? inputLocalAIso(`${dia}T${hora}`) : null;
+  const anterior = c[campo];
+  const pasada = !!iso && Date.parse(iso) <= ahora;
+  const choques = iso ? cruces(agenda, iso, tipo, c.id) : [];
+  // Dos capacitaciones a la misma hora son el mismo grupo; cualquier otro cruce es un choque.
+  const grupo = tipo === "capacitacion" ? choques.filter((a) => a.tipo === "capacitacion") : [];
+  const conflictos = choques.filter((a) => !grupo.includes(a));
+  const delDia = agenda.filter((a) => diaCaracas(a.iso) === dia && !(a.c.id === c.id && a.tipo === tipo));
+  const faltan = documentosFaltantes(c.documentos);
+  const minutoDelDia = hora ? Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5)) : null;
+  // Próximos 6 días hábiles (sin domingos) con cuántas citas tiene cada uno.
+  const diasRapidos: string[] = [];
+  for (let d = hoy; diasRapidos.length < 6; d = sumarDias(d, 1)) if (!esDomingo(d)) diasRapidos.push(d);
+
+  const avisos: { texto: string; tono: string }[] = [];
+  if (pasada) avisos.push({ tono: "text-state-error", texto: "Ese día y hora ya pasaron: elige uno próximo." });
+  if (conflictos.length) avisos.push({ tono: "text-state-inactivo", texto: `Choca con: ${conflictos.map((a) => `${CITAS[a.tipo].titulo.toLowerCase()} de ${a.c.nombre} (${fechaYHora(a.iso).hora})`).join(", ")}.` });
+  if (grupo.length) avisos.push({ tono: "text-muted-foreground", texto: `Se suma al grupo de capacitación con ${grupo.length === 1 ? "1 convocado" : `${grupo.length} convocados`}: ${grupo.map((a) => a.c.nombre).join(", ")}.` });
+  if (dia && esDomingo(dia)) avisos.push({ tono: "text-state-inactivo", texto: "Es domingo." });
+  if (minutoDelDia != null && (minutoDelDia < 7 * 60 || minutoDelDia + MINUTOS_CITA[tipo] > 18 * 60)) avisos.push({ tono: "text-state-inactivo", texto: "Queda fuera del horario habitual (7:00 a. m. a 6:00 p. m.)." });
+  if (!c.telefono) avisos.push({ tono: "text-state-inactivo", texto: "No tiene teléfono: se agenda, pero no se le puede escribir por WhatsApp." });
+  if (tipo === "entrevista" && faltan.length) avisos.push({ tono: "text-muted-foreground", texto: `Le faltan documentos (${faltan.join(", ")}): pídele que los traiga.` });
+  if (etapaDestino) avisos.push({ tono: "text-muted-foreground", texto: `Pasará de «${c.etapa}» a «${etapaDestino}».` });
+  if (anterior && iso && anterior !== iso) avisos.push({ tono: "text-muted-foreground", texto: `Se reprograma: estaba para el ${formatFechaHora(anterior)}. Google Calendar se actualiza${cita.whatsapp ? " y se le envía el nuevo horario" : ""}.` });
+  if (anterior && iso && anterior === iso) avisos.push({ tono: "text-muted-foreground", texto: "Es la misma cita que ya tenía: se reenvía la invitación." });
+
+  return (
+    <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); onGuardar(); }}>
+      <DialogHeader><DialogTitle>{anterior && Date.parse(anterior) > ahora ? `Reprogramar ${nombre}` : `Citar a ${nombre}`}</DialogTitle></DialogHeader>
+      <p className="text-sm text-muted-foreground"><b className="text-foreground">{c.nombre}</b> · {zonaDe(c)}{c.telefono ? ` · ${c.telefono}` : ""}. Se guarda en su ficha, va en el mensaje y se agenda en Google Calendar.</p>
+
+      <div className="space-y-2">
+        <Label>Día</Label>
+        <div className="flex flex-wrap gap-1.5">
+          {diasRapidos.map((d) => {
+            const n = agenda.filter((a) => diaCaracas(a.iso) === d).length;
+            return (
+              <Button key={d} type="button" size="sm" variant={d === dia ? "default" : "outline"} className="h-8 text-xs" onClick={() => onCambio({ ...cita, dia: d })}>
+                {d === hoy ? "Hoy" : new Date(`${d}T12:00:00Z`).toLocaleDateString("es-VE", { timeZone: "UTC", weekday: "short", day: "numeric" })}{n ? ` · ${n}` : ""}
+              </Button>
+            );
+          })}
+        </div>
+        <Input id="cita-dia" type="date" aria-label="Día de la cita" required min={hoy} value={dia} onChange={(e) => onCambio({ ...cita, dia: e.target.value })} />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="cita-hora">Hora</Label>
+        <div className="flex flex-wrap gap-1.5">
+          {HORAS_CITA.map((h) => {
+            const isoH = dia ? inputLocalAIso(`${dia}T${h}`) : null;
+            const otros = isoH ? cruces(agenda, isoH, tipo, c.id) : [];
+            const ocupado = otros.some((a) => !(tipo === "capacitacion" && a.tipo === "capacitacion"));
+            return (
+              <Button key={h} type="button" size="sm" variant={h === hora ? "default" : "outline"} disabled={!isoH || Date.parse(isoH) <= ahora}
+                className={`h-8 text-xs ${ocupado && h !== hora ? "text-muted-foreground line-through" : ""}`}
+                title={otros.length ? `Ya hay: ${otros.map((a) => a.c.nombre).join(", ")}` : "Libre"} onClick={() => onCambio({ ...cita, hora: h })}>
+                {isoH ? fechaYHora(isoH).hora : h}{otros.length && !ocupado ? ` · ${otros.length}` : ""}
+              </Button>
+            );
+          })}
+        </div>
+        <Input id="cita-hora" type="time" step={900} required value={hora} onChange={(e) => onCambio({ ...cita, hora: e.target.value })} />
+      </div>
+
+      {dia && (
+        <div className="rounded-lg border p-3 text-sm">
+          <p className="font-medium first-letter:uppercase">{nombreDia(dia)}</p>
+          {!delDia.length ? <p className="text-muted-foreground">Sin otras citas ese día.</p> : (
+            <ul className="mt-1 space-y-0.5">
+              {delDia.map((a) => <li key={`${a.c.id}-${a.tipo}`} className={choques.includes(a) ? "font-medium" : "text-muted-foreground"}><span className="tabular-nums">{fechaYHora(a.iso).hora}</span> · {CITAS[a.tipo].titulo} · {a.c.nombre}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {avisos.length > 0 && <ul className="space-y-1 text-sm">{avisos.map((a) => <li key={a.texto} className={`flex gap-1.5 ${a.tono}`}><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{a.texto}</li>)}</ul>}
+
+      <label className="flex items-center gap-2 text-sm">
+        <Switch checked={cita.whatsapp && !!c.telefono} disabled={!c.telefono} onCheckedChange={(v) => onCambio({ ...cita, whatsapp: v })} />Enviar la invitación por WhatsApp
+      </label>
+
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onCancelar}>Cancelar</Button>
+        <Button type="submit" disabled={guardando || !iso || pasada}>
+          {cita.whatsapp && c.telefono ? <MessageCircle className="mr-1 h-4 w-4" /> : <CalendarClock className="mr-1 h-4 w-4" />}
+          {guardando ? "Guardando…" : anterior && iso !== anterior ? `Reprogramar ${titulo.toLowerCase()}` : `Citar a ${titulo.toLowerCase()}`}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
 }
 
 function Experiencia({ c }: { c: Candidato }) {
