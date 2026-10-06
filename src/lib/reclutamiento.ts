@@ -7,14 +7,14 @@ import type { Documento } from "@/lib/reclutamiento-campos";
 export { ZONAS, documentosFaltantes, type Documento } from "@/lib/reclutamiento-campos";
 
 // Las respuestas completas de la hoja (datos_extra) no viajan en las listas: se piden al abrir la ficha.
-export type Candidato = Omit<Database["public"]["Tables"]["candidatos"]["Row"], "documentos" | "datos_extra" | "hash_excel"> & {
+export type Candidato = Omit<Database["public"]["Tables"]["candidatos"]["Row"], "documentos" | "datos_extra" | "hash_excel" | "evento_entrevista" | "evento_capacitacion"> & {
   documentos: Documento[];
   // De su etapa: si está en proceso no pasa al Archivo.
   en_proceso?: boolean | null;
 };
 export type Etapa = string;
 export type EtapaReclutamiento = Database["public"]["Tables"]["reclutamiento_etapas"]["Row"];
-const COLUMNAS_LISTA = "id, clave, origen, en_excel, fila_excel, nombre, cedula, telefono, correo, zona, zona_asignada, direccion, vehiculo, experiencia, experiencia_detalle, documentos, fecha_registro, etapa, etapa_excel, fecha_entrevista, fecha_capacitacion, evento_entrevista, evento_capacitacion, notas, created_at, updated_at";
+const COLUMNAS_LISTA = "id, clave, origen, en_excel, fila_excel, nombre, cedula, telefono, correo, zona, zona_asignada, direccion, vehiculo, experiencia, experiencia_detalle, documentos, fecha_registro, etapa, etapa_excel, fecha_entrevista, fecha_capacitacion, notas, created_at, updated_at";
 
 // Postulaciones con más de 60 días pasan al Archivo, salvo las que están en una etapa marcada «en proceso».
 export const ARCHIVO_DIAS = 60;
