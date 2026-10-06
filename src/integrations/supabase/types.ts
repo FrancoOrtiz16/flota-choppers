@@ -50,6 +50,51 @@ export type Database = {
         }
         Relationships: []
       }
+      candidato_etapas: {
+        Row: {
+          cambiado_por: string | null
+          candidato_id: string
+          etapa_anterior: string | null
+          etapa_nueva: string
+          fecha: string
+          id: string
+          origen: string
+        }
+        Insert: {
+          cambiado_por?: string | null
+          candidato_id: string
+          etapa_anterior?: string | null
+          etapa_nueva: string
+          fecha?: string
+          id?: string
+          origen: string
+        }
+        Update: {
+          cambiado_por?: string | null
+          candidato_id?: string
+          etapa_anterior?: string | null
+          etapa_nueva?: string
+          fecha?: string
+          id?: string
+          origen?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "candidato_etapas_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: false
+            referencedRelation: "candidatos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "candidato_etapas_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: false
+            referencedRelation: "candidatos_lista"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       candidatos: {
         Row: {
           cedula: string
@@ -90,7 +135,7 @@ export type Database = {
           direccion?: string
           documentos?: Json
           en_excel?: boolean
-          etapa?: string
+          etapa: string
           etapa_excel?: string | null
           evento_capacitacion?: string | null
           evento_entrevista?: string | null
@@ -141,7 +186,22 @@ export type Database = {
           zona?: string
           zona_asignada?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "candidatos_etapa_excel_fk"
+            columns: ["etapa_excel"]
+            isOneToOne: false
+            referencedRelation: "reclutamiento_etapas"
+            referencedColumns: ["nombre"]
+          },
+          {
+            foreignKeyName: "candidatos_etapa_fk"
+            columns: ["etapa"]
+            isOneToOne: false
+            referencedRelation: "reclutamiento_etapas"
+            referencedColumns: ["nombre"]
+          },
+        ]
       }
       choppers: {
         Row: {
@@ -559,8 +619,8 @@ export type Database = {
           entregado_at: string | null
           estado_origen: string | null
           id: string
-          inicio_picking_at: string | null
           id_chopper_sistema: string | null
+          inicio_picking_at: string | null
           motivo_cancelacion: string | null
           picking_at: string | null
           productos_eliminados: number | null
@@ -588,8 +648,8 @@ export type Database = {
           entregado_at?: string | null
           estado_origen?: string | null
           id?: string
-          inicio_picking_at?: string | null
           id_chopper_sistema?: string | null
+          inicio_picking_at?: string | null
           motivo_cancelacion?: string | null
           picking_at?: string | null
           productos_eliminados?: number | null
@@ -617,8 +677,8 @@ export type Database = {
           entregado_at?: string | null
           estado_origen?: string | null
           id?: string
-          inicio_picking_at?: string | null
           id_chopper_sistema?: string | null
+          inicio_picking_at?: string | null
           motivo_cancelacion?: string | null
           picking_at?: string | null
           productos_eliminados?: number | null
@@ -746,6 +806,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_cancelados"
             referencedColumns: ["id"]
           },
           {
@@ -1325,49 +1392,6 @@ export type Database = {
       }
     }
     Views: {
-      resumen_cancelaciones_mensual: {
-        Row: {
-          cancelados: number | null
-          mes: string | null
-          pedidos: number | null
-          porcentaje_cancelados: number | null
-          tipo_programacion: string | null
-        }
-        Relationships: []
-      }
-      resumen_entregas_mensual: {
-        Row: {
-          con_otro_estado: number | null
-          entregados: number | null
-          mediana_min: number | null
-          mes: string | null
-          promedio_min: number | null
-          sin_estado_origen: number | null
-          sin_tiempo_valido: number | null
-          tipo_programacion: string | null
-        }
-        Relationships: []
-      }
-      resumen_estados_excluidos_mensual: {
-        Row: {
-          estado_origen: string | null
-          mes: string | null
-          pedidos: number | null
-        }
-        Relationships: []
-      }
-      resumen_etapas_mensual: {
-        Row: {
-          caja_pago: number | null
-          entrega_cliente: number | null
-          espera_asignacion: number | null
-          llegada_comercio: number | null
-          mes: string | null
-          min_por_producto: number | null
-          seleccion_productos: number | null
-        }
-        Relationships: []
-      }
       candidato_etapas_detalle: {
         Row: {
           cambiado_por_nombre: string | null
@@ -1378,51 +1402,22 @@ export type Database = {
           id: string | null
           origen: string | null
         }
-        Relationships: []
-      }
-      pedidos_cancelados: {
-        Row: {
-          chopper_codigo: string | null
-          chopper_id: string | null
-          chopper_nombre: string | null
-          codigo_pedido: string | null
-          comercio: string | null
-          fecha: string | null
-          flota: string | null
-          id: string | null
-          motivo: string | null
-          tipo_programacion: string | null
-          mes: string | null
-        }
-        Relationships: []
-      }
-      resumen_cancelaciones: {
-        Row: {
-          cancelados: number | null
-          pedidos: number | null
-          porcentaje_cancelados: number | null
-          tipo_programacion: string | null
-        }
-        Relationships: []
-      }
-      resumen_entregas: {
-        Row: {
-          con_otro_estado: number | null
-          entregados: number | null
-          mediana_min: number | null
-          promedio_min: number | null
-          sin_estado_origen: number | null
-          sin_tiempo_valido: number | null
-          tipo_programacion: string | null
-        }
-        Relationships: []
-      }
-      resumen_estados_excluidos: {
-        Row: {
-          estado_origen: string | null
-          pedidos: number | null
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "candidato_etapas_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: false
+            referencedRelation: "candidatos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "candidato_etapas_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: false
+            referencedRelation: "candidatos_lista"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       candidatos_lista: {
         Row: {
@@ -1455,7 +1450,22 @@ export type Database = {
           zona: string | null
           zona_asignada: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "candidatos_etapa_excel_fk"
+            columns: ["etapa_excel"]
+            isOneToOne: false
+            referencedRelation: "reclutamiento_etapas"
+            referencedColumns: ["nombre"]
+          },
+          {
+            foreignKeyName: "candidatos_etapa_fk"
+            columns: ["etapa"]
+            isOneToOne: false
+            referencedRelation: "reclutamiento_etapas"
+            referencedColumns: ["nombre"]
+          },
+        ]
       }
       candidatos_por_zona: {
         Row: {
@@ -1463,7 +1473,15 @@ export type Database = {
           total: number | null
           zona: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "candidatos_etapa_fk"
+            columns: ["etapa"]
+            isOneToOne: false
+            referencedRelation: "reclutamiento_etapas"
+            referencedColumns: ["nombre"]
+          },
+        ]
       }
       choppers_resumen: {
         Row: {
@@ -1701,8 +1719,8 @@ export type Database = {
           fill_rate: number | null
           flota: string | null
           id: string | null
-          inicio_picking_at: string | null
           id_chopper_sistema: string | null
+          inicio_picking_at: string | null
           llegada_comercio: number | null
           min_por_producto: number | null
           motivo_cancelacion: string | null
@@ -1742,6 +1760,115 @@ export type Database = {
             referencedColumns: ["chopper_id"]
           },
         ]
+      }
+      pedidos_cancelados: {
+        Row: {
+          chopper_codigo: string | null
+          chopper_id: string | null
+          chopper_nombre: string | null
+          codigo_pedido: string | null
+          comercio: string | null
+          fecha: string | null
+          flota: string | null
+          id: string | null
+          mes: string | null
+          motivo: string | null
+          tipo_programacion: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
+      }
+      resumen_cancelaciones: {
+        Row: {
+          cancelados: number | null
+          pedidos: number | null
+          porcentaje_cancelados: number | null
+          tipo_programacion: string | null
+        }
+        Relationships: []
+      }
+      resumen_cancelaciones_mensual: {
+        Row: {
+          cancelados: number | null
+          mes: string | null
+          pedidos: number | null
+          porcentaje_cancelados: number | null
+          tipo_programacion: string | null
+        }
+        Relationships: []
+      }
+      resumen_entregas: {
+        Row: {
+          con_otro_estado: number | null
+          entregados: number | null
+          mediana_min: number | null
+          promedio_min: number | null
+          sin_estado_origen: number | null
+          sin_tiempo_valido: number | null
+          tipo_programacion: string | null
+        }
+        Relationships: []
+      }
+      resumen_entregas_mensual: {
+        Row: {
+          con_otro_estado: number | null
+          entregados: number | null
+          mediana_min: number | null
+          mes: string | null
+          promedio_min: number | null
+          sin_estado_origen: number | null
+          sin_tiempo_valido: number | null
+          tipo_programacion: string | null
+        }
+        Relationships: []
+      }
+      resumen_estados_excluidos: {
+        Row: {
+          estado_origen: string | null
+          pedidos: number | null
+        }
+        Relationships: []
+      }
+      resumen_estados_excluidos_mensual: {
+        Row: {
+          estado_origen: string | null
+          mes: string | null
+          pedidos: number | null
+        }
+        Relationships: []
+      }
+      resumen_etapas_mensual: {
+        Row: {
+          caja_pago: number | null
+          entrega_cliente: number | null
+          espera_asignacion: number | null
+          llegada_comercio: number | null
+          mes: string | null
+          min_por_producto: number | null
+          seleccion_productos: number | null
+        }
+        Relationships: []
       }
       stock_choppers: {
         Row: {
@@ -1803,11 +1930,14 @@ export type Database = {
     }
     Functions: {
       cron_token_valido: { Args: { _token: string }; Returns: boolean }
+      eliminar_etapa_reclutamiento: {
+        Args: { _id: string; _mover_a: string }
+        Returns: number
+      }
       ensure_profile: { Args: { _nombre?: string }; Returns: undefined }
-      eliminar_etapa_reclutamiento: { Args: { _id: string; _mover_a: string }; Returns: number }
       es_staff: { Args: never; Returns: boolean }
-      etapa_desde_texto: { Args: { _t: string }; Returns: string }
       estado_no_completado: { Args: { _estado: string }; Returns: boolean }
+      etapa_desde_texto: { Args: { _t: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1815,12 +1945,16 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_active_staff: { Args: never; Returns: boolean }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
+      is_active_staff: { Args: never; Returns: boolean }
       marcar_etapa_inicial: { Args: { _id: string }; Returns: undefined }
       mes_caracas: { Args: { _t: string }; Returns: string }
       normalizar_telefono_ve: { Args: { _t: string }; Returns: string }
-      pedido_cancelado: { Args: { _cancelado: boolean; _estado: string }; Returns: boolean }
+      normalizar_texto_etapa: { Args: { _t: string }; Returns: string }
+      pedido_cancelado: {
+        Args: { _cancelado: boolean; _estado: string }
+        Returns: boolean
+      }
       registrar_error_sincronizacion: {
         Args: { _mensaje: string }
         Returns: undefined
