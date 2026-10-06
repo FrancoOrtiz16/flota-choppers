@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AlertTriangle, Archive, ArrowDownUp, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, Archive, ArrowDownUp, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, GraduationCap, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge } from "@/components/flota/Badges";
@@ -51,6 +51,11 @@ const SIN_ZONA = "Sin zona";
 const ZONA_HOJA = "hoja";
 type FormGestion = { id: string; etapa: Etapa; zona_asignada: string; zona_hoja: string; fecha_entrevista: string; fecha_capacitacion: string; notas: string };
 const zonaDe = (c: Candidato) => zonaCandidato(c) || SIN_ZONA;
+// Fecha y hora de una cita (hora de Caracas) para los mensajes: «martes 7 de octubre» y «9:00 a. m.».
+const fechaYHora = (iso: string) => ({
+  fecha: new Date(iso).toLocaleDateString("es-VE", { timeZone: "America/Caracas", weekday: "long", day: "numeric", month: "long" }),
+  hora: new Date(iso).toLocaleTimeString("es-VE", { timeZone: "America/Caracas", hour: "numeric", minute: "2-digit", hour12: true }),
+});
 
 // Atajos del filtro de fechas; «personalizado» usa los campos Desde / Hasta.
 const PERIODOS = [
@@ -479,6 +484,7 @@ function Reclutamiento() {
             <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>
             <DialogFooter className="gap-2">
               {ver.telefono && <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: ver.telefono, destinatario: ver.nombre, plantilla: "contacto_candidato", variables: { nombre: ver.nombre, zona: zonaDe(ver), etapa: ver.etapa } })}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>}
+              {ver.telefono && ver.fecha_capacitacion && <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: ver.telefono, destinatario: ver.nombre, plantilla: "capacitacion_candidato", variables: { nombre: ver.nombre, zona: zonaDe(ver), ...fechaYHora(ver.fecha_capacitacion!) } })}><GraduationCap className="mr-1 h-4 w-4" />Citar a capacitación</Button>}
               <Button onClick={() => abrirGestion(ver)}>Gestionar etapa</Button>
             </DialogFooter>
           </>}

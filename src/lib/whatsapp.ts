@@ -24,6 +24,10 @@ export const PLANTILLAS = [
     variables: { nombre: "José Rodríguez", zona: "Caracas", etapa: "Entrevista" },
   },
   {
+    clave: "capacitacion_candidato", titulo: "Invitación a la capacitación", donde: "Reclutamiento → ficha del candidato (cuando tiene fecha de capacitación)",
+    variables: { nombre: "José Rodríguez", zona: "Caracas", fecha: "martes 7 de octubre", hora: "9:00 a. m." },
+  },
+  {
     clave: "contacto_proveedor", titulo: "Contactar a un proveedor", donde: "Uniformes → Proveedores",
     variables: { contacto: "Carlos", proveedor: "Textiles Caracas" },
   },
