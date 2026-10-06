@@ -6,6 +6,7 @@ import { ESTANDAR_POR_PRODUCTO, STAGES, average, colorEntrega, colorTiempo } fro
 import { diaCaracas, formatFechaHora, formatHoraExacta, mesCaracas, nombreMes } from "@/lib/format";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { PedidoForm } from "@/components/pedidos/PedidoForm";
+import { EnviarSlack } from "@/components/pedidos/EnviarSlack";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -86,7 +87,10 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
           })}
           <Card className="p-3"><p className="text-xs text-muted-foreground">Tiempo por producto</p><p className={`metric-value text-xl ${colorTiempo(porProducto, estandar(ESTANDAR_POR_PRODUCTO.key))}`}>{porProducto == null ? "—" : `${porProducto.toFixed(2)} min`}</p></Card>
         </div>
-        <Button onClick={() => setForm({ abierto: true, id: null })}><Plus className="mr-1 h-4 w-4" />Cargar pedido</Button>
+        <div className="flex flex-wrap gap-2">
+          <EnviarSlack chopperId={chopperId} />
+          <Button onClick={() => setForm({ abierto: true, id: null })}><Plus className="mr-1 h-4 w-4" />Cargar pedido</Button>
+        </div>
       </div>
 
       {!pedidos?.length ? (
