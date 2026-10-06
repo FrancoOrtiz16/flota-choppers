@@ -3,8 +3,9 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { STAGES, average } from "@/lib/operaciones";
 
-// Envía a Slack los tiempos por etapa de los pedidos entregados hoy (hora de Caracas): un bloque por chopper con
-// cada pedido (su ID) y el promedio del chopper al final. Con chopperId, solo los de ese chopper. Lee la vista orders_tiempos con la sesión del usuario (RLS).
+// Envía a Slack los tiempos por etapa de los pedidos entregados entre «desde» y «hasta» (días de Caracas, por defecto hoy):
+// un bloque por chopper con cada pedido (su ID) y el promedio del chopper al final. Con chopperId, solo los de ese chopper;
+// con pedidoIds, solo esos pedidos del rango. Lee la vista orders_tiempos con la sesión del usuario (RLS).
 // El canal se define con el secreto SLACK_WEBHOOK_URL (Incoming Webhook de Slack).
 
 const ABREV: Record<(typeof STAGES)[number]["key"], string> = {
@@ -18,6 +19,26 @@ const PAGINA = 1000;
 const MAX_TEXTO = 2900; // Slack corta cada bloque de texto en 3000 caracteres.
 const MAX_BLOQUES = 45; // Slack acepta 50 bloques por mensaje; si hay muchos choppers se manda en varios mensajes.
 
+const diaHoy = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Caracas" });
+const diaSiguiente = (dia: string) =>
+  new Date(Date.parse(`${dia}T00:00:00-04:00`) + 86_400_000).toLocaleDateString("en-CA", {
+    timeZone: "America/Caracas",
+  });
+const textoDia = (dia: string, conSemana = true) =>
+  new Date(`${dia}T12:00:00-04:00`).toLocaleDateString("es-VE", {
+    timeZone: "America/Caracas",
+    ...(conSemana ? { weekday: "long" } : {}),
+    day: "numeric",
+    month: "long",
+  });
+const diaCorto = (iso: string | null) =>
+  iso
+    ? new Date(iso).toLocaleDateString("es-VE", {
+        timeZone: "America/Caracas",
+        day: "2-digit",
+        month: "2-digit",
+      })
+    : "";
 const num = (v: number | null | undefined, d = 1) => (v == null ? "—" : Number(v).toFixed(d));
 const col = (s: string, n: number, derecha = false) => {
   const t = s.length > n ? `${s.slice(0, n - 1)}…` : s;
@@ -54,22 +75,35 @@ function bloquesTabla(titulo: string, encabezado: string, filas: string[]) {
   return bloques;
 }
 
-export const enviarTiemposHoySlack = createServerFn({ method: "POST" })
+const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+export const enviarTiemposSlack = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ chopperId: z.string().uuid().optional() }).parse(input ?? {}),
+    z
+      .object({
+        chopperId: z.string().uuid().optional(),
+        desde: dia.optional(),
+        hasta: dia.optional(),
+        pedidoIds: z.array(z.string().uuid()).max(5000).optional(),
+      })
+      .refine((d) => !d.desde || !d.hasta || d.desde <= d.hasta, {
+        message: "La fecha «desde» no puede ser posterior a «hasta».",
+      })
+      .parse(input ?? {}),
   )
   .handler(async ({ data, context }) => {
     const webhook = process.env["SLACK_WEBHOOK_URL"];
     if (!webhook)
       throw new Error("Falta configurar el webhook de Slack (secreto SLACK_WEBHOOK_URL).");
 
-    const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Caracas" });
-    const manana = new Date(Date.parse(`${hoy}T00:00:00-04:00`) + 86_400_000).toLocaleDateString(
-      "en-CA",
-      { timeZone: "America/Caracas" },
-    );
+    const hoy = diaHoy();
+    const desde = data.desde ?? data.hasta ?? hoy;
+    const hasta = data.hasta ?? desde;
+    const variosDias = desde !== hasta;
+    const elegidos = data.pedidoIds ? new Set(data.pedidoIds) : null;
     type Fila = {
+      id: string | null;
       codigo_pedido: string | null;
       chopper_id: string | null;
       chopper_nombre: string | null;
@@ -79,30 +113,34 @@ export const enviarTiemposHoySlack = createServerFn({ method: "POST" })
       tipo_programacion: string | null;
     } & Record<(typeof STAGES)[number]["key"], number | null>;
     const pedidos: Fila[] = [];
-    for (let desde = 0; ; desde += PAGINA) {
+    for (let pag = 0; ; pag += PAGINA) {
       let q = context.supabase
         .from("orders_tiempos")
         .select(
-          `codigo_pedido, chopper_id, chopper_nombre, entregado_at, tiempo_total, min_por_producto, tipo_programacion, ${STAGES.map((s) => s.key).join(", ")}`,
+          `id, codigo_pedido, chopper_id, chopper_nombre, entregado_at, tiempo_total, min_por_producto, tipo_programacion, ${STAGES.map((s) => s.key).join(", ")}`,
         )
-        .gte("entregado_at", `${hoy}T00:00:00-04:00`)
-        .lt("entregado_at", `${manana}T00:00:00-04:00`)
+        .gte("entregado_at", `${desde}T00:00:00-04:00`)
+        .lt("entregado_at", `${diaSiguiente(hasta)}T00:00:00-04:00`)
         .or("cancelado.is.null,cancelado.eq.false")
         .order("entregado_at")
-        .range(desde, desde + PAGINA - 1);
+        .range(pag, pag + PAGINA - 1);
       if (data.chopperId) q = q.eq("chopper_id", data.chopperId);
       const { data: lote, error } = await q;
       if (error) throw new Error(error.message);
-      pedidos.push(...(lote as unknown as Fila[]));
+      pedidos.push(
+        ...(lote as unknown as Fila[]).filter((o) => !elegidos || (o.id && elegidos.has(o.id))),
+      );
       if (lote.length < PAGINA) break;
     }
 
-    const fecha = new Date(`${hoy}T12:00:00-04:00`).toLocaleDateString("es-VE", {
-      timeZone: "America/Caracas",
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    });
+    const fecha = variosDias
+      ? `Del ${textoDia(desde, false)} al ${textoDia(hasta, false)}`
+      : textoDia(desde);
+    const periodo = variosDias
+      ? "del período"
+      : desde === hoy
+        ? "de hoy"
+        : `del ${textoDia(desde, false)}`;
     let nombreChopper: string | null = null;
     if (data.chopperId) {
       const { data: c } = await context.supabase
@@ -113,10 +151,14 @@ export const enviarTiemposHoySlack = createServerFn({ method: "POST" })
       nombreChopper = c?.nombre ?? pedidos[0]?.chopper_nombre ?? "Chopper";
     }
     const titulo = nombreChopper
-      ? `Tiempos de hoy · ${nombreChopper}`
-      : "Tiempos de los pedidos entregados hoy";
+      ? `Tiempos ${periodo} · ${nombreChopper}`
+      : `Tiempos de los pedidos entregados ${periodo}`;
+    // Con varios días, la columna de entrega lleva también el día (dd/mm).
+    const anchoEntregado = variosDias ? 17 : 11;
+    const entregado = (iso: string | null) =>
+      variosDias && iso ? `${diaCorto(iso)} ${hora(iso)}` : hora(iso);
     const encabezado =
-      `${col("Pedido", 12)} ${col("Entregado", 11)} ` +
+      `${col("Pedido", 12)} ${col("Entregado", anchoEntregado)} ` +
       STAGES.map(
         (s) =>
           col(ABREV[s.key], 5, true) +
@@ -124,8 +166,8 @@ export const enviarTiemposHoySlack = createServerFn({ method: "POST" })
       ).join(" ") +
       " " +
       col("Total", 5, true);
-    const fila = (pedido: string, entregado: string, lista: Fila[]) =>
-      `${col(pedido, 12)} ${col(entregado, 11)} ` +
+    const fila = (pedido: string, entrega: string, lista: Fila[]) =>
+      `${col(pedido, 12)} ${col(entrega, anchoEntregado)} ` +
       STAGES.map((s) =>
         // Un programado no tiene espera de asignación: se marca «Prog» en vez de «—».
         s.key === "espera_asignacion" &&
@@ -151,7 +193,7 @@ export const enviarTiemposHoySlack = createServerFn({ method: "POST" })
     ].sort((a, b) => (a[0]!.chopper_nombre ?? "").localeCompare(b[0]!.chopper_nombre ?? ""));
     const cuerpo = porChopper.flatMap((lista) => {
       const nombre = lista[0]!.chopper_id ? (lista[0]!.chopper_nombre ?? "—") : "Sin chopper";
-      const filas = lista.map((o) => fila(o.codigo_pedido ?? "—", hora(o.entregado_at), [o]));
+      const filas = lista.map((o) => fila(o.codigo_pedido ?? "—", entregado(o.entregado_at), [o]));
       return [
         ...bloquesTabla(
           `*${nombre}* · ${lista.length} ${lista.length === 1 ? "pedido" : "pedidos"}`,
@@ -169,7 +211,7 @@ export const enviarTiemposHoySlack = createServerFn({ method: "POST" })
         elements: [
           {
             type: "mrkdwn",
-            text: `${fecha.charAt(0).toUpperCase()}${fecha.slice(1)} · ${pedidos.length} ${pedidos.length === 1 ? "pedido entregado" : "pedidos entregados"} · minutos por etapa`,
+            text: `${fecha.charAt(0).toUpperCase()}${fecha.slice(1)} · ${pedidos.length} ${pedidos.length === 1 ? "pedido entregado" : "pedidos entregados"}${elegidos ? " seleccionados" : ""} · minutos por etapa`,
           },
         ],
       },
@@ -189,7 +231,14 @@ export const enviarTiemposHoySlack = createServerFn({ method: "POST" })
           ...inicio,
           {
             type: "section",
-            text: { type: "mrkdwn", text: "Todavía no hay pedidos entregados hoy." },
+            text: {
+              type: "mrkdwn",
+              text: elegidos
+                ? "Ninguno de los pedidos elegidos está entregado en el período."
+                : desde === hoy && !variosDias
+                  ? "Todavía no hay pedidos entregados hoy."
+                  : "No hay pedidos entregados en el período.",
+            },
           },
         ];
 
