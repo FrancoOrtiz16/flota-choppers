@@ -117,7 +117,11 @@ export const enviarTiemposHoySlack = createServerFn({ method: "POST" })
       : "Tiempos de los pedidos entregados hoy";
     const encabezado =
       `${col("Pedido", 12)} ${col("Entregado", 11)} ` +
-      STAGES.map((s) => col(ABREV[s.key], 5, true)).join(" ") +
+      STAGES.map(
+        (s) =>
+          col(ABREV[s.key], 5, true) +
+          (s.key === "seleccion_productos" ? ` ${col("Prod", 5, true)}` : ""),
+      ).join(" ") +
       " " +
       col("Total", 5, true);
     const fila = (pedido: string, entregado: string, lista: Fila[]) =>
@@ -128,7 +132,11 @@ export const enviarTiemposHoySlack = createServerFn({ method: "POST" })
         lista.length === 1 &&
         lista[0]!.tipo_programacion === "programmed"
           ? col("Prog", 5, true)
-          : col(num(average(lista.map((o) => o[s.key]))), 5, true),
+          : col(num(average(lista.map((o) => o[s.key]))), 5, true) +
+            // Minutos por producto, justo después de la selección.
+            (s.key === "seleccion_productos"
+              ? ` ${col(num(average(lista.map((o) => o.min_por_producto)), 2), 5, true)}`
+              : ""),
       ).join(" ") +
       " " +
       col(num(average(lista.map((o) => o.tiempo_total))), 5, true);
@@ -171,7 +179,7 @@ export const enviarTiemposHoySlack = createServerFn({ method: "POST" })
       elements: [
         {
           type: "mrkdwn",
-          text: `Etapas: ${STAGES.map((s) => `${ABREV[s.key]} = ${s.name}`).join(" · ")}. Prog = pedido programado: su total se cuenta desde la asignación al chopper. Sin pedidos cancelados.`,
+          text: `Etapas: ${STAGES.map((s) => `${ABREV[s.key]} = ${s.name}`).join(" · ")}. Prod = minutos por producto. Prog = pedido programado: su total se cuenta desde la asignación al chopper. Sin pedidos cancelados.`,
         },
       ],
     };
