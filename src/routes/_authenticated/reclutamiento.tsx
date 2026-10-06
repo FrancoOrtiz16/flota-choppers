@@ -50,7 +50,9 @@ const TODAS = "todas";
 const SIN_ZONA = "Sin zona";
 const ZONA_HOJA = "hoja";
 type FormGestion = { id: string; etapa: Etapa; zona_asignada: string; zona_hoja: string; fecha_entrevista: string; fecha_capacitacion: string; notas: string };
-const ETAPA_CAPACITACION = "Capacitación";
+// Las etapas se renombran en la pestaña Etapas («Convocado a Capacitación»…): se reconocen por la palabra clave.
+const etapaEs = (etapa: string, clave: string) => etapa.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(clave);
+const enCapacitacion = (c: Candidato) => etapaEs(c.etapa, "capacitacion");
 const zonaDe = (c: Candidato) => zonaCandidato(c) || SIN_ZONA;
 // Fecha y hora de una cita (hora de Caracas) para los mensajes: «martes 7 de octubre» y «9:00 a. m.».
 const fechaYHora = (iso: string) => ({
@@ -516,7 +518,7 @@ function Reclutamiento() {
             <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>
             <DialogFooter className="gap-2">
               {ver.telefono && <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: ver.telefono, destinatario: ver.nombre, plantilla: "contacto_candidato", variables: { nombre: ver.nombre, zona: zonaDe(ver), etapa: ver.etapa } })}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>}
-              {ver.telefono && (ver.fecha_capacitacion || ver.etapa === ETAPA_CAPACITACION) && <Button variant="outline" onClick={() => citarCapacitacion(ver)}><GraduationCap className="mr-1 h-4 w-4" />Citar a capacitación</Button>}
+              {ver.telefono && (ver.fecha_capacitacion || enCapacitacion(ver)) && <Button variant="outline" onClick={() => citarCapacitacion(ver)}><GraduationCap className="mr-1 h-4 w-4" />Citar a capacitación</Button>}
               <Button onClick={() => abrirGestion(ver)}>Gestionar etapa</Button>
             </DialogFooter>
           </>}
@@ -675,7 +677,7 @@ function TablaCandidatos({ lista, onVer, onEtapa, onCitar, seleccion, onSeleccio
             </TableCell>
             <TableCell className="whitespace-nowrap text-sm">
               {proximaCita(c)}
-              {onCitar && c.telefono && c.etapa === ETAPA_CAPACITACION && (
+              {onCitar && c.telefono && enCapacitacion(c) && (
                 <Button variant="outline" size="sm" className="mt-1 flex h-7 text-xs" onClick={(e) => { e.stopPropagation(); onCitar(c); }}><GraduationCap className="mr-1 h-3.5 w-3.5" />Citar a capacitación</Button>
               )}
             </TableCell>
@@ -687,8 +689,8 @@ function TablaCandidatos({ lista, onVer, onEtapa, onCitar, seleccion, onSeleccio
 }
 
 function proximaCita(c: Candidato) {
-  if (c.etapa === "Entrevista" && c.fecha_entrevista) return `Entrevista ${formatFechaHora(c.fecha_entrevista)}`;
-  if (c.etapa === ETAPA_CAPACITACION && c.fecha_capacitacion) return `Capacitación ${formatFechaHora(c.fecha_capacitacion)}`;
+  if (etapaEs(c.etapa, "entrevista") && c.fecha_entrevista) return `Entrevista ${formatFechaHora(c.fecha_entrevista)}`;
+  if (enCapacitacion(c) && c.fecha_capacitacion) return `Capacitación ${formatFechaHora(c.fecha_capacitacion)}`;
   return <span className="text-muted-foreground">—</span>;
 }
 
