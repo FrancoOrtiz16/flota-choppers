@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Users, Plus, MessageCircle, ArrowUpDown, AlertTriangle, Download } from "lucide-react";
+import { Users, Plus, MessageCircle, ArrowUpDown, AlertTriangle, Download, UserCheck } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { ChopperForm } from "@/components/flota/ChopperForm";
@@ -10,6 +10,8 @@ import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { supabase } from "@/integrations/supabase/client";
 import { DIAS, FLOTAS, useTurnos, type Chopper } from "@/lib/flota";
 import { downloadCsv } from "@/lib/operaciones";
+import { datosChopperDeCandidato, flotaSugerida, soloDigitos, useCandidatosAprobados, zonaCandidato, type Candidato } from "@/lib/reclutamiento";
+import { formatFecha } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -43,6 +45,7 @@ function Flota() {
   const [tipo, setTipo] = useState("todos");
   const [orden, setOrden] = useState<{ c: Orden; asc: boolean }>({ c: "codigo", asc: true });
   const [nuevo, setNuevo] = useState(false);
+  const [registrar, setRegistrar] = useState<Candidato | null>(null);
   const { data: turnos } = useTurnos();
 
   const { data, isLoading } = useQuery({
@@ -66,6 +69,14 @@ function Flota() {
     });
   }, [data, tab, busca, estado, tipo, orden]);
 
+  // Aprobados en Reclutamiento que todavía no están en la flota (se cruzan por cédula).
+  const { data: aprobados, isLoading: cargandoAprobados } = useCandidatosAprobados();
+  const porRegistrar = useMemo(() => {
+    const cedulas = new Set((data ?? []).map((c) => soloDigitos(c.cedula)));
+    return (aprobados ?? []).filter((c) => !cedulas.has(soloDigitos(c.cedula)));
+  }, [aprobados, data]);
+  const inicial = useMemo(() => (registrar ? datosChopperDeCandidato(registrar) : undefined), [registrar]);
+
   const cab = (c: Orden, l: string, cls = "") => (
     <TableHead className={cls}><button className="inline-flex items-center gap-1" onClick={() => setOrden((o) => ({ c, asc: o.c === c ? !o.asc : true }))}>{l}<ArrowUpDown className="h-3 w-3" /></button></TableHead>
   );
@@ -83,9 +94,38 @@ function Flota() {
                 <span className={`h-2.5 w-2.5 rounded-full ${f.clase}`} />{f.nombre} ({data?.filter((c) => c.flota === f.codigo).length ?? 0})
               </TabsTrigger>
             ))}
+            <TabsTrigger value="aprobados" className="gap-2">
+              <UserCheck className="h-3.5 w-3.5" />Aprobados por registrar ({porRegistrar.length})
+            </TabsTrigger>
           </TabsList>
         </Tabs>
 
+        {tab === "aprobados" ? (
+          <Card className="overflow-x-auto">
+            {cargandoAprobados ? <div className="space-y-2 p-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}</div>
+            : !porRegistrar.length ? <EstadoVacio icono={UserCheck} titulo="No hay aprobados pendientes" descripcion="Cuando un candidato quede en «Aprobado» en Reclutamiento aparecerá aquí para registrarlo en la flota." />
+            : (
+              <Table>
+                <TableHeader><TableRow>
+                  <TableHead>Nombre</TableHead><TableHead>Teléfono</TableHead><TableHead>Zona</TableHead><TableHead>Vehículo</TableHead><TableHead>Flota sugerida</TableHead><TableHead>Postulación</TableHead><TableHead />
+                </TableRow></TableHeader>
+                <TableBody>
+                  {porRegistrar.map((c) => (
+                    <TableRow key={c.id}>
+                      <TableCell className="font-medium">{c.nombre}<p className="text-xs text-muted-foreground">{c.cedula ? `V-${c.cedula}` : "Sin cédula"}{c.correo ? ` · ${c.correo}` : ""}</p></TableCell>
+                      <TableCell>{c.telefono || "—"}</TableCell>
+                      <TableCell>{zonaCandidato(c) || "—"}</TableCell>
+                      <TableCell>{c.vehiculo || "—"}</TableCell>
+                      <TableCell>{flotaSugerida(c) ? <FlotaBadge flota={flotaSugerida(c)!.codigo} /> : "—"}</TableCell>
+                      <TableCell className="whitespace-nowrap">{formatFecha(c.fecha_registro)}</TableCell>
+                      <TableCell className="text-right"><Button size="sm" onClick={() => setRegistrar(c)}><Plus className="mr-1 h-4 w-4" />Registrar en flota</Button></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </Card>
+        ) : (<>
         <Card className="flex flex-wrap gap-3 p-4">
           <Input placeholder="Buscar por nombre, cédula o ID…" value={busca} onChange={(e) => setBusca(e.target.value)} className="max-w-xs" />
           <Select value={estado} onValueChange={setEstado}>
@@ -143,8 +183,10 @@ function Flota() {
           )}
         </Card>
         <p className="text-xs text-muted-foreground">Mostrando {filas.length} de {data?.length ?? 0} choppers. <Link to="/turnos" className="underline">Ver catálogo de turnos</Link></p>
+        </>)}
       </div>
       <ChopperForm abierto={nuevo} onCerrar={() => setNuevo(false)} />
+      <ChopperForm abierto={!!registrar} onCerrar={() => setRegistrar(null)} inicial={inicial} />
     </AppLayout>
   );
 }

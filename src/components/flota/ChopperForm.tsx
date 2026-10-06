@@ -40,7 +40,8 @@ const porDefecto: Valores = {
   lun: SIN, mar: SIN, mie: SIN, jue: SIN, vie: SIN, sab: SIN, dom: SIN,
 };
 
-export function ChopperForm({ abierto, onCerrar, chopper }: { abierto: boolean; onCerrar: () => void; chopper?: Chopper | null }) {
+// Con «inicial» (sin chopper) el formulario de alta llega ya rellenado, p. ej. con los datos de un candidato aprobado.
+export function ChopperForm({ abierto, onCerrar, chopper, inicial }: { abierto: boolean; onCerrar: () => void; chopper?: Chopper | null; inicial?: Partial<Valores> | undefined }) {
   const qc = useQueryClient();
   const { data: turnos } = useTurnos();
   const { register, handleSubmit, control, reset, watch, formState: { errors } } = useForm<Valores>({ resolver: zodResolver(esquema), defaultValues: porDefecto });
@@ -55,8 +56,8 @@ export function ChopperForm({ abierto, onCerrar, chopper }: { abierto: boolean; 
         comentarios: chopper.comentarios ?? "", id_sistema: chopper.id_sistema ?? "",
         lun: chopper.lun ?? SIN, mar: chopper.mar ?? SIN, mie: chopper.mie ?? SIN, jue: chopper.jue ?? SIN, vie: chopper.vie ?? SIN, sab: chopper.sab ?? SIN, dom: chopper.dom ?? SIN,
       });
-    } else reset(porDefecto);
-  }, [abierto, chopper, reset]);
+    } else reset({ ...porDefecto, ...inicial });
+  }, [abierto, chopper, inicial, reset]);
 
   const guardar = useMutation({
     mutationFn: async (v: Valores) => {

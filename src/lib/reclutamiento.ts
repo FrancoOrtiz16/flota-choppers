@@ -166,3 +166,38 @@ export function traducirErrorReclutamiento(msg: string): string {
   if (msg.includes("reclutamiento_etapas_nombre_check")) return "El nombre de la etapa debe tener entre 2 y 40 caracteres.";
   return msg || "No se pudo guardar. Revisa los datos e intenta de nuevo.";
 }
+
+// Candidatos aprobados (de cualquier fecha, también los del Archivo): Flota los muestra hasta que se registran como chopper.
+export const ETAPA_APROBADO = "Aprobado";
+export function useCandidatosAprobados() {
+  return useQuery({
+    queryKey: ["reclutamiento", "aprobados"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("candidatos_lista").select(COLUMNAS_LISTA)
+        .eq("etapa", ETAPA_APROBADO).order("updated_at", { ascending: false }).limit(1000);
+      if (error) throw error;
+      return data as unknown as Candidato[];
+    },
+  });
+}
+
+export const soloDigitos = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "");
+
+// Datos de la hoja llevados al formulario de chopper: cédula y WhatsApp normalizados (58414… → 0414…), vehículo y flota sugerida.
+export function datosChopperDeCandidato(c: Candidato) {
+  const tel = soloDigitos(c.telefono);
+  const whatsapp = tel.startsWith("58") ? `0${tel.slice(2)}` : tel.length === 10 && tel.startsWith("4") ? `0${tel}` : tel;
+  const v = c.vehiculo.toLowerCase();
+  const tieneMoto = v.includes("moto");
+  const tieneCarro = v.includes("carro") || v.includes("auto");
+  const correo = c.correo.trim();
+  return {
+    nombre: c.nombre.trim(),
+    cedula: soloDigitos(c.cedula),
+    correo: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo) ? correo : "",
+    whatsapp,
+    ...(tieneMoto || tieneCarro ? { vehiculo: (tieneMoto && tieneCarro ? "Ambos" : tieneMoto ? "Moto" : "Carro") as "Carro" | "Moto" | "Ambos" } : {}),
+    ...(flotaSugerida(c) ? { flota: flotaSugerida(c)!.codigo } : {}),
+    comentarios: `Ingresó por reclutamiento${zonaCandidato(c) ? ` (zona ${zonaCandidato(c)})` : ""}.`,
+  };
+}
