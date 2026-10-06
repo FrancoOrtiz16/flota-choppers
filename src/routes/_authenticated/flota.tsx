@@ -57,17 +57,20 @@ function Flota() {
     },
   });
 
+  // Los retirados van en su propia pestaña: no cuentan ni se mezclan con los activos e inactivos.
+  const vigentes = useMemo(() => (data ?? []).filter((c) => c.estado !== "Retirado"), [data]);
+  const retirados = useMemo(() => (data ?? []).filter((c) => c.estado === "Retirado"), [data]);
   const filas = useMemo(() => {
     const t = (busca || "").toLowerCase().trim();
-    const r = (data ?? []).filter((c) =>
-      (tab === "todas" || c.flota === tab) && (estado === "todos" || c.estado === estado) && (tipo === "todos" || c.tipo === tipo) &&
+    const r = (tab === "retirados" ? retirados : vigentes).filter((c) =>
+      (tab === "todas" || tab === "retirados" || c.flota === tab) && (tab === "retirados" || estado === "todos" || c.estado === estado) && (tipo === "todos" || c.tipo === tipo) &&
       (!t || [c.nombre, c.cedula, c.codigo, c.id_sistema].some((x) => x?.toLowerCase().includes(t))));
     return r.sort((a, b) => {
       const va = a[orden.c] ?? "", vb = b[orden.c] ?? "";
       const cmp = typeof va === "number" ? (va as number) - (vb as number) : String(va).localeCompare(String(vb), "es");
       return orden.asc ? cmp : -cmp;
     });
-  }, [data, tab, busca, estado, tipo, orden]);
+  }, [vigentes, retirados, tab, busca, estado, tipo, orden]);
 
   // Aprobados en Reclutamiento que todavía no están en la flota (se cruzan por cédula).
   const { data: aprobados, isLoading: cargandoAprobados } = useCandidatosAprobados();
@@ -88,12 +91,13 @@ function Flota() {
       <div className="space-y-4">
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex-wrap h-auto">
-            <TabsTrigger value="todas">Todas ({data?.length ?? 0})</TabsTrigger>
+            <TabsTrigger value="todas">Todas ({vigentes.length})</TabsTrigger>
             {FLOTAS.map((f) => (
               <TabsTrigger key={f.codigo} value={f.codigo} className="gap-2">
-                <span className={`h-2.5 w-2.5 rounded-full ${f.clase}`} />{f.nombre} ({data?.filter((c) => c.flota === f.codigo).length ?? 0})
+                <span className={`h-2.5 w-2.5 rounded-full ${f.clase}`} />{f.nombre} ({vigentes.filter((c) => c.flota === f.codigo).length})
               </TabsTrigger>
             ))}
+            <TabsTrigger value="retirados">Retirados ({retirados.length})</TabsTrigger>
             <TabsTrigger value="aprobados" className="gap-2">
               <UserCheck className="h-3.5 w-3.5" />Aprobados por registrar ({porRegistrar.length})
             </TabsTrigger>
@@ -128,10 +132,12 @@ function Flota() {
         ) : (<>
         <Card className="flex flex-wrap gap-3 p-4">
           <Input placeholder="Buscar por nombre, cédula o ID…" value={busca} onChange={(e) => setBusca(e.target.value)} className="max-w-xs" />
-          <Select value={estado} onValueChange={setEstado}>
-            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="todos">Todos los estados</SelectItem>{["Activo", "Inactivo", "Retirado"].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
-          </Select>
+          {tab !== "retirados" && (
+            <Select value={estado} onValueChange={setEstado}>
+              <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="todos">Activos e inactivos</SelectItem>{["Activo", "Inactivo"].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+            </Select>
+          )}
           <Select value={tipo} onValueChange={setTipo}>
             <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="todos">Todos los tipos</SelectItem><SelectItem value="Fijo">Fijo</SelectItem><SelectItem value="Regular">Regular</SelectItem></SelectContent>
@@ -141,6 +147,7 @@ function Flota() {
         <Card className="overflow-x-auto">
           {isLoading ? <div className="space-y-2 p-4">{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10" />)}</div>
           : !data?.length ? <EstadoVacio icono={Users} titulo="Aún no hay choppers registrados" descripcion="Registra el primero para empezar a armar la flota." accion="Agregar el primero" onAccion={() => setNuevo(true)} />
+          : tab === "retirados" && !retirados.length ? <EstadoVacio titulo="No hay choppers retirados" descripcion="Cuando marques a un chopper como Retirado pasará a esta pestaña." />
           : !filas.length ? <EstadoVacio titulo="Sin resultados" descripcion="Ningún chopper coincide con los filtros." />
           : (
             <Table>
@@ -182,7 +189,7 @@ function Flota() {
             </Table>
           )}
         </Card>
-        <p className="text-xs text-muted-foreground">Mostrando {filas.length} de {data?.length ?? 0} choppers. <Link to="/turnos" className="underline">Ver catálogo de turnos</Link></p>
+        <p className="text-xs text-muted-foreground">Mostrando {filas.length} de {tab === "retirados" ? retirados.length : vigentes.length} {tab === "retirados" ? "choppers retirados" : "choppers activos e inactivos"}. <Link to="/turnos" className="underline">Ver catálogo de turnos</Link></p>
         </>)}
       </div>
       <ChopperForm abierto={nuevo} onCerrar={() => setNuevo(false)} />
