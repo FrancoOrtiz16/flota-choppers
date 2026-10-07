@@ -34,8 +34,11 @@ export const Route = createFileRoute("/_authenticated/stock")({
   component: Stock,
 });
 
-type FormProducto = { id?: string; codigo: string; nombre: string; unidad: string; consumo_por_pedido: string; stock_minimo: string; activo: boolean };
-const productoVacio: FormProducto = { codigo: "", nombre: "", unidad: "unidad", consumo_por_pedido: "0", stock_minimo: "0", activo: true };
+type FormProducto = { id?: string; codigo: string; nombre: string; unidad: string; consumo_por_pedido: string; tope_fijo: string; tope_regular: string; minimo_pct: string; activo: boolean };
+const productoVacio: FormProducto = { codigo: "", nombre: "", unidad: "unidad", consumo_por_pedido: "0", tope_fijo: "30", tope_regular: "15", minimo_pct: "20", activo: true };
+const entero = (v: string, max = Number.MAX_SAFE_INTEGER) => Math.min(max, Math.max(0, Math.trunc(Number(v) || 0)));
+// Unidades en las que salta la alerta: el % del tope, redondeado hacia arriba (igual que la vista stock_choppers).
+const minimoDe = (tope: string, pct: string) => Math.ceil((entero(tope) * entero(pct, 100)) / 100);
 
 function Stock() {
   const navigate = useNavigate();
@@ -58,7 +61,7 @@ function Stock() {
 
   const guardar = useMutation({
     mutationFn: async (f: FormProducto) => {
-      const fila = { codigo: f.codigo.trim().toUpperCase(), nombre: f.nombre.trim(), unidad: f.unidad.trim() || "unidad", consumo_por_pedido: Math.max(0, Math.trunc(Number(f.consumo_por_pedido) || 0)), stock_minimo: Math.max(0, Math.trunc(Number(f.stock_minimo) || 0)), activo: f.activo };
+      const fila = { codigo: f.codigo.trim().toUpperCase(), nombre: f.nombre.trim(), unidad: f.unidad.trim() || "unidad", consumo_por_pedido: entero(f.consumo_por_pedido), tope_fijo: entero(f.tope_fijo), tope_regular: entero(f.tope_regular), minimo_pct: entero(f.minimo_pct, 100), activo: f.activo };
       const { error } = f.id ? await supabase.from("productos").update(fila).eq("id", f.id) : await supabase.from("productos").insert(fila);
       if (error) throw new Error(traducirErrorStock(error.message));
     },
@@ -66,7 +69,7 @@ function Stock() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const editar = (p: Producto) => setForm({ id: p.id, codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, consumo_por_pedido: String(p.consumo_por_pedido), stock_minimo: String(p.stock_minimo), activo: p.activo });
+  const editar = (p: Producto) => setForm({ id: p.id, codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, consumo_por_pedido: String(p.consumo_por_pedido), tope_fijo: String(p.tope_fijo), tope_regular: String(p.tope_regular), minimo_pct: String(p.minimo_pct), activo: p.activo });
   const cuenta = (e: string) => (stock ?? []).filter((s) => s.estado_stock === e).length;
 
   return (
@@ -105,7 +108,7 @@ function Stock() {
                 <TableHeader><TableRow>
                   <TableHead>Chopper</TableHead><TableHead>Flota</TableHead><TableHead>Producto</TableHead>
                   <TableHead className="text-right">Cargado</TableHead><TableHead className="text-right">Devuelto</TableHead><TableHead className="text-right">Ajustes</TableHead>
-                  <TableHead className="text-right">Usado en pedidos</TableHead><TableHead className="text-right">Disponible</TableHead><TableHead>Estado</TableHead>
+                  <TableHead className="text-right">Usado en pedidos</TableHead><TableHead className="text-right">Disponible</TableHead><TableHead className="text-right">Tope</TableHead><TableHead>Estado</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>
                   {filas.map((s) => (
@@ -117,7 +120,8 @@ function Stock() {
                       <TableCell className="text-right tabular-nums">{s.devuelto}</TableCell>
                       <TableCell className="text-right tabular-nums">{s.ajustes}</TableCell>
                       <TableCell className="text-right tabular-nums">{s.consumido}</TableCell>
-                      <TableCell className={`text-right text-lg font-bold tabular-nums ${s.estado_stock === "Negativo" ? "text-state-error" : ""}`}>{s.disponible}</TableCell>
+                      <TableCell className={`text-right text-lg font-bold tabular-nums ${s.estado_stock === "Negativo" ? "text-state-error" : ""}`}>{s.disponible}{s.porcentaje != null && <span className="block text-xs font-normal text-muted-foreground">{s.porcentaje}%</span>}</TableCell>
+                      <TableCell className="text-right tabular-nums" title={`${s.chopper_tipo}: alerta en ${s.minimo} (${s.minimo_pct}% del tope)`}>{s.tope}{!!s.para_tope && <span className="block text-xs text-muted-foreground">faltan {s.para_tope}</span>}</TableCell>
                       <TableCell><EtiquetaBadge valor={s.estado_stock} clases={estadoStockClase} /></TableCell>
                     </TableRow>
                   ))}
@@ -136,7 +140,7 @@ function Stock() {
             {!productos?.length ? <EstadoVacio icono={Package} titulo="Sin productos" descripcion={esAdmin ? "Crea los productos que los choppers llevan encima (bolsas, termos, stickers…)." : "Administración debe crear el catálogo de productos."} {...(esAdmin ? { accion: "Crear el primero", onAccion: () => setForm(productoVacio) } : {})} />
             : (
               <Table>
-                <TableHeader><TableRow><TableHead>Código</TableHead><TableHead>Producto</TableHead><TableHead>Unidad</TableHead><TableHead className="text-right">Consumo por pedido</TableHead><TableHead className="text-right">Stock mínimo</TableHead><TableHead>Estado</TableHead><TableHead /></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Código</TableHead><TableHead>Producto</TableHead><TableHead>Unidad</TableHead><TableHead className="text-right">Consumo por pedido</TableHead><TableHead className="text-right">Tope Fijo</TableHead><TableHead className="text-right">Tope Regular</TableHead><TableHead className="text-right">Alerta</TableHead><TableHead>Estado</TableHead><TableHead /></TableRow></TableHeader>
                 <TableBody>
                   {productos.map((p) => (
                     <TableRow key={p.id}>
@@ -144,7 +148,9 @@ function Stock() {
                       <TableCell>{p.nombre}</TableCell>
                       <TableCell>{p.unidad}</TableCell>
                       <TableCell className="text-right tabular-nums">{p.consumo_por_pedido}</TableCell>
-                      <TableCell className="text-right tabular-nums">{p.stock_minimo}</TableCell>
+                      <TableCell className="text-right tabular-nums">{p.tope_fijo}</TableCell>
+                      <TableCell className="text-right tabular-nums">{p.tope_regular}</TableCell>
+                      <TableCell className="text-right tabular-nums" title={`Fijo: ${minimoDe(String(p.tope_fijo), String(p.minimo_pct))} o menos · Regular: ${minimoDe(String(p.tope_regular), String(p.minimo_pct))} o menos`}>{p.minimo_pct}%</TableCell>
                       <TableCell>{p.activo ? "Activo" : <span className="text-muted-foreground">Inactivo</span>}</TableCell>
                       <TableCell>{esAdmin && <Button size="icon" variant="ghost" aria-label="Editar" onClick={() => editar(p)}><Pencil className="h-4 w-4" /></Button>}</TableCell>
                     </TableRow>
@@ -166,7 +172,10 @@ function Stock() {
                 <div className="space-y-1"><Label>Unidad</Label><Input value={form.unidad} onChange={(e) => setForm({ ...form, unidad: e.target.value })} /></div>
                 <div className="col-span-2 space-y-1"><Label>Nombre</Label><Input required minLength={2} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></div>
                 <div className="space-y-1"><Label>Consumo por pedido</Label><Input type="number" min="0" step="1" value={form.consumo_por_pedido} onChange={(e) => setForm({ ...form, consumo_por_pedido: e.target.value })} /></div>
-                <div className="space-y-1"><Label>Stock mínimo (alerta)</Label><Input type="number" min="0" step="1" value={form.stock_minimo} onChange={(e) => setForm({ ...form, stock_minimo: e.target.value })} /></div>
+                <div className="space-y-1"><Label>Alerta de stock bajo (% del tope)</Label><Input type="number" min="0" max="100" step="1" value={form.minimo_pct} onChange={(e) => setForm({ ...form, minimo_pct: e.target.value })} /></div>
+                <div className="space-y-1"><Label>Tope chopper Fijo</Label><Input type="number" min="0" step="1" value={form.tope_fijo} onChange={(e) => setForm({ ...form, tope_fijo: e.target.value })} /></div>
+                <div className="space-y-1"><Label>Tope chopper Regular</Label><Input type="number" min="0" step="1" value={form.tope_regular} onChange={(e) => setForm({ ...form, tope_regular: e.target.value })} /></div>
+                <p className="col-span-2 text-xs text-muted-foreground">El tope es lo que debe llevar cada chopper. Pasa a «Bajo» con {minimoDe(form.tope_fijo, form.minimo_pct)} o menos si es Fijo y con {minimoDe(form.tope_regular, form.minimo_pct)} o menos si es Regular.</p>
                 <div className="col-span-2 flex items-center gap-2"><Switch checked={form.activo} onCheckedChange={(v) => setForm({ ...form, activo: v })} /><Label>Activo</Label></div>
               </div>
               <DialogFooter><Button type="button" variant="outline" onClick={() => setForm(null)}>Cancelar</Button><Button type="submit" disabled={guardar.isPending}>Guardar</Button></DialogFooter>

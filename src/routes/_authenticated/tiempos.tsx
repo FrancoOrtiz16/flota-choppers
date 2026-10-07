@@ -43,11 +43,11 @@ const REINTENTOS = 3;
 const formatoMB = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString("es-VE", { maximumFractionDigits: 1 })} MB`;
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 class CargaInterrumpida extends Error { constructor(mensaje: string, readonly parcial: Resultado) { super(mensaje); } }
-type Resultado = { total: number; nuevos: number; actualizados: number; sin_cambios: number; sin_chopper: number; asignados_por: Record<string, number>; codigos_sin_chopper: string[] };
+type Resultado = { total: number; nuevos: number; actualizados: number; sin_cambios: number; sin_chopper: number; asignados_por: Record<string, number>; codigos_sin_chopper: string[]; reasignados: number };
 type FiltroVista = "todos" | "avisos" | "sin_chopper" | "errores";
-// Etapas en el mismo orden que el resto de la app (Feedback, Resumen).
+// Etapas en el mismo orden que el resto de la app (Feedback, Resumen). La espera de asignación llega hasta la primera asignación.
 const ETAPAS: [string, string, string][] = [
-  ["Asignación", "creado_at", "asignado_at"], ["Llegada", "asignado_at", "picking_at"], ["Selección", "picking_at", "checkout_at"],
+  ["Asignación", "creado_at", "primera_asignacion_at"], ["Llegada", "asignado_at", "picking_at"], ["Selección", "picking_at", "checkout_at"],
   ["Caja", "checkout_at", "en_camino_at"], ["Entrega", "en_camino_at", "entregado_at"],
 ];
 
@@ -119,7 +119,7 @@ function Tiempos() {
       if (!mapeo["codigo_pedido"]) throw new Error("Elige qué dato del JSON es el código del pedido.");
       const pedidos = cargables.map((f) => f.pedido);
       if (!pedidos.length) throw new Error("No hay pedidos válidos para cargar.");
-      const total: Resultado = { total: 0, nuevos: 0, actualizados: 0, sin_cambios: 0, sin_chopper: 0, asignados_por: {}, codigos_sin_chopper: [] };
+      const total: Resultado = { total: 0, nuevos: 0, actualizados: 0, sin_cambios: 0, sin_chopper: 0, asignados_por: {}, codigos_sin_chopper: [], reasignados: 0 };
       const lotes = Math.ceil(pedidos.length / LOTE);
       setProgreso({ hechos: 0, total: lotes, guardados: 0 });
       for (let i = 0; i < pedidos.length; i += LOTE) {
@@ -136,7 +136,7 @@ function Tiempos() {
           throw new CargaInterrumpida(i ? `${motivo} Los lotes anteriores quedaron guardados; puedes volver a cargar el mismo JSON sin duplicar nada.` : motivo, total);
         }
         const r = data as unknown as Resultado;
-        total.total += r.total; total.nuevos += r.nuevos; total.actualizados += r.actualizados; total.sin_cambios += r.sin_cambios; total.sin_chopper += r.sin_chopper;
+        total.total += r.total; total.nuevos += r.nuevos; total.actualizados += r.actualizados; total.sin_cambios += r.sin_cambios; total.sin_chopper += r.sin_chopper; total.reasignados += r.reasignados ?? 0;
         for (const [via, n] of Object.entries(r.asignados_por ?? {})) total.asignados_por[via] = (total.asignados_por[via] ?? 0) + n;
         total.codigos_sin_chopper.push(...(r.codigos_sin_chopper ?? []));
         setProgreso({ hechos: numero, total: lotes, guardados: total.total });
@@ -281,11 +281,13 @@ function Tiempos() {
                   <TableBody>
                     {visibles.slice(0, MAX_VISTA).map(({ f, a, i }) => {
                       const p = f.pedido;
-                      const marca = (c: string) => p[c as keyof typeof p] as string | null;
+                      const marca = (c: string) => (c === "primera_asignacion_at" ? p.primera_asignacion_at ?? p.asignado_at : p[c as keyof typeof p] as string | null);
+                      const reasignado = !!p.reasignaciones || !!(p.primera_asignacion_at && p.asignado_at && p.primera_asignacion_at < p.asignado_at);
                       return (
                         <TableRow key={i} className={f.errores.length ? "bg-state-error/5" : ""}>
                           <TableCell className="font-medium">{p.codigo_pedido || "—"}{p.cancelado && <Badge variant="outline" className="ml-2 border-state-error/30 text-state-error">Cancelado</Badge>}
                             {p.tipo_programacion === "programmed" && <Badge variant="outline" className="ml-2">Programado</Badge>}
+                            {reasignado && <Badge variant="outline" className="ml-2" title="Las etapas se miden desde la última asignación">Reasignado</Badge>}
                             {p.estado && <p className="text-xs font-normal text-muted-foreground">{p.estado}</p>}</TableCell>
                           <TableCell className="text-sm">
                             {a ? <><p>{a.chopper.nombre}</p><p className="text-xs text-muted-foreground">{a.chopper.codigo} · por {a.via.toLowerCase()}</p></>
@@ -323,6 +325,9 @@ function Tiempos() {
             </div>
             {Object.keys(resultado.asignados_por).length > 0 && (
               <p className="text-sm text-muted-foreground">Asignados por: {Object.entries(resultado.asignados_por).map(([v, n]) => `${v.toLowerCase()} ${n}`).join(" · ")}</p>
+            )}
+            {resultado.reasignados > 0 && (
+              <p className="text-sm text-muted-foreground">{resultado.reasignados} pedidos reasignados: cada etapa cuenta solo para el chopper que la hizo y la espera de asignación llega hasta la primera asignación.</p>
             )}
             {resultado.codigos_sin_chopper.length > 0 && (
               <p className="text-sm text-state-inactivo">

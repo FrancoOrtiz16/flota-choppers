@@ -4,14 +4,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Clock, Info, PackageMinus } from "lucide-react";
+import { ArrowRight, Clock, Info, PackageMinus, Shuffle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useChoppers } from "@/lib/operaciones";
 import { useProductos } from "@/lib/stock";
-import { ahoraInputLocal, inputLocalAIso, isoAInputLocal } from "@/lib/format";
+import { ahoraInputLocal, formatFechaHora, inputLocalAIso, isoAInputLocal } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -45,9 +46,12 @@ const esquema = z.object({
   comentario_cliente: z.string(),
   cancelado: z.boolean(),
   motivo_cancelacion: z.string(),
+  // Pedido que pasó por otro chopper: el anterior pudo llegar al comercio antes de la última asignación.
+  reasignado: z.boolean(),
 }).superRefine((v, ctx) => {
   let previa: { nombre: string; valor: string } | null = null;
   for (const m of MARCAS) {
+    if (v.reasignado && m.campo === "asignado_at") continue;
     const valor = v[m.campo];
     if (!valor) continue;
     if (previa && valor < previa.valor) ctx.addIssue({ code: "custom", path: [m.campo], message: `No puede ser antes de "${previa.nombre}"` });
@@ -61,8 +65,9 @@ const vacio = (chopperId?: string): Valores => ({
   codigo_pedido: "", chopper_id: chopperId ?? SIN, comercio: "", tipo_programacion: "asap",
   creado_at: ahoraInputLocal(), asignado_at: "", picking_at: "", inicio_picking_at: "", checkout_at: "", en_camino_at: "", entregado_at: "",
   cantidad_productos_pedidos: "", cantidad_productos_surtidos: "", distancia_km: "", calificacion_cliente: SIN, comentario_cliente: "",
-  cancelado: false, motivo_cancelacion: "",
+  cancelado: false, motivo_cancelacion: "", reasignado: false,
 });
+type CambioChopper = "reasignacion" | "correccion";
 
 const minutos = (a: string, b: string) => (a && b && b >= a ? Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000) : null);
 const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
@@ -72,6 +77,7 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
   const { data: choppers } = useChoppers();
   const { data: productos } = useProductos();
   const [cantidades, setCantidades] = useState<Record<string, string>>({});
+  const [cambio, setCambio] = useState<CambioChopper>("reasignacion");
   const { register, handleSubmit, control, reset, watch, setValue, formState: { errors } } = useForm<Valores>({ resolver: zodResolver(esquema), defaultValues: vacio(chopperId) });
 
   const { data: existente } = useQuery({
@@ -85,6 +91,15 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
       if (error) throw error;
       if (e2) throw e2;
       return { o, items };
+    },
+  });
+  const { data: historial } = useQuery({
+    queryKey: ["orders", pedidoId, "asignaciones"],
+    enabled: abierto && !!pedidoId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("pedido_asignaciones").select("id,chopper_id,desde,hasta,actual,origen").eq("order_id", pedidoId!).order("actual").order("desde", { nullsFirst: true }).order("created_at");
+      if (error) throw error;
+      return data;
     },
   });
 
@@ -101,7 +116,9 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
         cantidad_productos_pedidos: o.cantidad_productos_pedidos?.toString() ?? "", cantidad_productos_surtidos: o.cantidad_productos_surtidos?.toString() ?? "",
         distancia_km: o.distancia_km?.toString() ?? "", calificacion_cliente: o.calificacion_cliente?.toString() ?? SIN, comentario_cliente: o.comentario_cliente ?? "",
         cancelado: o.cancelado, motivo_cancelacion: o.motivo_cancelacion ?? "",
+        reasignado: o.reasignaciones > 0 || !!(o.primera_asignacion_at && o.asignado_at && o.primera_asignacion_at < o.asignado_at),
       });
+      setCambio("reasignacion");
       setCantidades(Object.fromEntries(items.map((i) => [i.producto_id, String(i.cantidad)])));
     } else {
       reset(vacio(chopperId));
@@ -119,6 +136,11 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
         distancia_km: numOrNull(v.distancia_km), calificacion_cliente: v.calificacion_cliente === SIN ? null : Number(v.calificacion_cliente),
         comentario_cliente: v.comentario_cliente.trim() || null, cancelado: v.cancelado, motivo_cancelacion: v.cancelado ? v.motivo_cancelacion.trim() : null,
       };
+      // Una corrección cambia el chopper sin contarlo como reasignación; luego se guarda el resto igual que siempre.
+      if (pedidoId && cambiaChopper && cambio === "correccion") {
+        const { error: e0 } = await supabase.rpc("corregir_chopper_pedido", { _order_id: pedidoId, _chopper_id: fila.chopper_id! });
+        if (e0) throw new Error(e0.message.includes("permiso") ? "No tienes permiso para esta acción." : "No se pudo corregir el chopper.");
+      }
       const { data, error } = pedidoId
         ? await supabase.from("orders").update(fila).eq("id", pedidoId).select("id").single()
         : await supabase.from("orders").insert(fila).select("id").single();
@@ -141,6 +163,18 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
   const marcas = watch(MARCAS.map((m) => m.campo));
   const cancelado = watch("cancelado");
   const seleccionado = watch("chopper_id");
+  const anterior = existente?.o.chopper_id ?? null;
+  // Pasar de un chopper a otro (no de «sin asignar» a un chopper) puede ser una reasignación o una corrección.
+  const cambiaChopper = !!pedidoId && !!anterior && seleccionado !== SIN && seleccionado !== anterior;
+  const nombreChopper = (id: string | null) => { const c = choppers?.find((x) => x.id === id); return c ? `${c.nombre} · ${c.codigo}` : "Chopper"; };
+  const elegirCambio = (c: CambioChopper) => {
+    setCambio(c);
+    setValue("reasignado", c === "reasignacion" || (existente?.o.reasignaciones ?? 0) > 0, { shouldValidate: true });
+  };
+  useEffect(() => {
+    if (cambiaChopper) setValue("reasignado", cambio === "reasignacion" || (existente?.o.reasignaciones ?? 0) > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cambiaChopper]);
   const err = (k: keyof Valores) => errors[k] && <p className="text-xs text-destructive">{errors[k]?.message as string}</p>;
   // Solo muestra productos inactivos si el pedido ya los tenía registrados.
   const listaProductos = (productos ?? []).filter((p) => p.activo || cantidades[p.id] !== undefined);
@@ -173,6 +207,35 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
               )} />
             </div>
           </div>
+
+          {cambiaChopper && (
+            <Alert>
+              <Shuffle className="h-4 w-4" />
+              <AlertDescription className="space-y-2">
+                <p className="font-medium text-foreground">¿Por qué cambia el chopper?</p>
+                <RadioGroup value={cambio} onValueChange={(v) => elegirCambio(v as CambioChopper)} className="gap-2">
+                  <div className="flex items-start gap-2"><RadioGroupItem value="reasignacion" id="cambio-reasignacion" className="mt-0.5" /><Label htmlFor="cambio-reasignacion" className="font-normal">Reasignación: el pedido pasó de un chopper a otro. Pon en «Asignado al chopper» la hora en que lo recibió el nuevo; las etapas anteriores a esa hora no cuentan para ninguno.</Label></div>
+                  <div className="flex items-start gap-2"><RadioGroupItem value="correccion" id="cambio-correccion" className="mt-0.5" /><Label htmlFor="cambio-correccion" className="font-normal">Corrección: estaba cargado al chopper equivocado. Todos los tiempos pasan al nuevo, sin contar una reasignación.</Label></div>
+                </RadioGroup>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {historial && historial.length > 1 && (
+            <div className="space-y-1 text-sm">
+              <h3 className="flex items-center gap-2 font-semibold"><Shuffle className="h-4 w-4" />Reasignado {existente?.o.reasignaciones ? `${existente.o.reasignaciones} ${existente.o.reasignaciones === 1 ? "vez" : "veces"}` : ""}</h3>
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
+                {historial.map((h, i) => (
+                  <span key={h.id} className="flex items-center gap-2">
+                    {i > 0 && <ArrowRight className="h-3.5 w-3.5" />}
+                    <span className={h.actual ? "font-medium text-foreground" : ""}>{nombreChopper(h.chopper_id)}</span>
+                    <span className="text-xs">{h.desde ? `desde ${formatFechaHora(h.desde)}` : "hora desconocida"}</span>
+                  </span>
+                ))}
+              </p>
+              {existente?.o.primera_asignacion_at && <p className="text-xs text-muted-foreground">Primera asignación: {formatFechaHora(existente.o.primera_asignacion_at)}. La espera de asignación se mide hasta esa hora; la llegada al comercio, desde «Asignado al chopper».</p>}
+            </div>
+          )}
 
           <div className="space-y-3">
             <div>

@@ -19,7 +19,8 @@ export const CAMPOS: DefCampo[] = [
   { campo: "tipo_programacion", nombre: "Tipo (inmediato / programado)", tipo: "programacion", grupo: "Pedido", alias: ["tipoprogramacion", "programacion", "deliverytype", "tipoentrega", "scheduled", "isscheduled", "programado", "tipodepedido", "tipo", "type"] },
   { campo: "programado_para", nombre: "Hora programada de entrega", tipo: "fecha", grupo: "Pedido", alias: ["programadopara", "fechaprogramada", "horaprogramada", "scheduledfor", "scheduledat", "scheduledtime", "scheduleddate", "deliverywindowstart", "ventanaentrega", "ventanadeentrega", "entregaprogramada"], ayuda: "Si el pedido trae hora programada, se toma como programado aunque no haya un campo «tipo»." },
   { campo: "creado_at", nombre: "Creado", tipo: "fecha", grupo: "Tiempos", alias: ["creadoat", "creado", "fechacreacion", "fechadecreacion", "createdat", "created", "orderedat", "fechapedido", "placedat", "fecha"] },
-  { campo: "asignado_at", nombre: "Asignado al chopper", tipo: "fecha", grupo: "Tiempos", alias: ["asignadoat", "asignado", "fechaasignacion", "assignedat", "assigned", "acceptedat", "aceptadoat", "driverassignedat"] },
+  { campo: "primera_asignacion_at", nombre: "Primera asignación (si se reasignó)", tipo: "fecha", grupo: "Tiempos", alias: ["primeraasignacionat", "primeraasignacion", "asignacioninicial", "asignadoinicial", "primerasignado", "firstassignedat", "firstassigned", "firstassignmentat", "originalassignedat"], ayuda: "Solo si el pedido pasó por otro chopper: hora en que se asignó por primera vez." },
+  { campo: "asignado_at", nombre: "Asignado al chopper que entregó", tipo: "fecha", grupo: "Tiempos", alias: ["asignadoat", "asignado", "fechaasignacion", "assignedat", "assigned", "acceptedat", "aceptadoat", "driverassignedat", "ultimaasignacionat", "ultimaasignacion", "reasignadoat", "reassignedat", "lastassignedat"], ayuda: "Si hubo reasignación, la hora en que lo recibió el chopper final (la última asignación)." },
   { campo: "picking_at", nombre: "Llegó al comercio / inicia selección", tipo: "fecha", grupo: "Tiempos", alias: ["pickingat", "picking", "llegadacomercio", "llegadaalcomercio", "arrivedatstore", "arrivedstoreat", "storearrivalat", "atstoreat", "inicioseleccion"] },
   { campo: "inicio_picking_at", nombre: "Inició el picking (1.er producto confirmado)", tipo: "fecha", grupo: "Tiempos", alias: ["iniciopickingat", "iniciopicking", "iniciodelpicking", "inicioelpicking", "pickingstartedat", "startedpickingat", "pickingstart", "firstitemat", "firstproductat", "firstitempickedat", "primerproductoat", "primerproducto", "primerproductoconfirmado"], ayuda: "Hora en que se confirmó el primer producto del pedido." },
   { campo: "checkout_at", nombre: "Terminó selección / caja", tipo: "fecha", grupo: "Tiempos", alias: ["checkoutat", "checkout", "finseleccion", "pickingfinishedat", "pickingcompletedat", "pickedat", "cajaat", "readyat"] },
@@ -34,11 +35,14 @@ export const CAMPOS: DefCampo[] = [
   { campo: "calificacion_cliente", nombre: "Calificación (1 a 5)", tipo: "entero", grupo: "Cliente", alias: ["calificacioncliente", "calificacion", "rating", "customerrating", "estrellas", "stars", "score"] },
   { campo: "comentario_cliente", nombre: "Comentario del cliente", tipo: "texto", grupo: "Cliente", alias: ["comentariocliente", "comentario", "comment", "customercomment", "review"] },
   { campo: "cancelado", nombre: "Cancelado (sí / no)", tipo: "booleano", grupo: "Cancelación", alias: ["cancelado", "cancelled", "canceled", "iscancelled", "iscanceled"] },
+  { campo: "reasignaciones", nombre: "Veces reasignado", tipo: "entero", grupo: "Reasignación", alias: ["reasignaciones", "cantidadreasignaciones", "numreasignaciones", "vecesreasignado", "reassignments", "reassignmentcount", "reassigncount", "reasignado"], ayuda: "0 si nunca cambió de chopper." },
+  { campo: "id_chopper_anterior", nombre: "ID del chopper anterior", tipo: "texto", grupo: "Reasignación", alias: ["idchopperanterior", "chopperanteriorid", "chopperanterioridsistema", "idsistemachopperanterior", "previouschopperid", "previousdriverid", "previousriderid"], ayuda: "Quién tenía el pedido antes. Se busca solo por ID del sistema o cédula." },
+  { campo: "cedula_chopper_anterior", nombre: "Cédula del chopper anterior", tipo: "texto", grupo: "Reasignación", alias: ["cedulachopperanterior", "chopperanteriorcedula", "previouschoppercedula", "previousdrivercedula", "previousdriverdocument"] },
   { campo: "estado", nombre: "Estado del pedido", tipo: "estado", grupo: "Cancelación", alias: ["estado", "status", "orderstatus", "estatus", "estadopedido"], ayuda: "Si dice «cancelado», el pedido se marca como cancelado." },
   { campo: "motivo_cancelacion", nombre: "Motivo de cancelación", tipo: "texto", grupo: "Cancelación", alias: ["motivocancelacion", "cancelreason", "cancellationreason", "motivocancelado", "razoncancelacion"] },
 ];
 // Marcas de cada etapa del pedido, en orden.
-export const CAMPOS_FECHA = ["creado_at", "asignado_at", "picking_at", "inicio_picking_at", "checkout_at", "en_camino_at", "entregado_at"];
+export const CAMPOS_FECHA = ["creado_at", "primera_asignacion_at", "asignado_at", "picking_at", "inicio_picking_at", "checkout_at", "en_camino_at", "entregado_at"];
 
 // Estado de un historial → etapa. El orden importa: «no entregado» no debe leerse como «entregado».
 const ETAPA_DE_ESTADO: [RegExp, string][] = [
@@ -75,12 +79,18 @@ function aplanar(valor: unknown, ruta: string, destino: Plano) {
     };
     const eventos = objetos.map(evento);
     if (objetos.length && eventos.every(Boolean)) {
+      let asignaciones = 0;
       for (const e of eventos) {
         const est = n(e!.estado);
         const etapa = ETAPA_DE_ESTADO.find(([re]) => re.test(est))?.[1];
-        // Si un estado se repite, vale la primera vez que ocurrió.
-        if (etapa && destino[`${ruta} → ${etapa}`] === undefined) destino[`${ruta} → ${etapa}`] = e!.fecha;
+        // Si un estado se repite, vale la primera vez que ocurrió; salvo la asignación: si se repite es una
+        // reasignación, y cuenta la última (la del chopper que entregó). La primera queda aparte.
+        if (etapa === "asignado_at") {
+          if (!asignaciones++) destino[`${ruta} → primera_asignacion_at`] = e!.fecha;
+          destino[`${ruta} → asignado_at`] = e!.fecha;
+        } else if (etapa && destino[`${ruta} → ${etapa}`] === undefined) destino[`${ruta} → ${etapa}`] = e!.fecha;
       }
+      if (asignaciones) destino[`${ruta} → reasignaciones`] = asignaciones - 1;
       destino[`${ruta} → último estado`] = eventos[eventos.length - 1]!.estado;
       return;
     }
@@ -159,9 +169,11 @@ export function proponerMapeo(claves: ClaveJson[]): Mapeo {
       // Un «.id» anidado (cliente.id, comercio.id) no es el código del pedido; «pedido.id» sí (coincide completo).
       if (def.campo === "codigo_pedido" && i < 0 && fin === "id") continue;
       if (def.campo === "cedula_chopper" && j >= 0 && i < 0 && /cliente|customer|client|user/.test(completa)) continue;
+      // chopper_anterior.cedula no es la cédula del chopper que entregó.
+      if (!def.campo.endsWith("_anterior") && j >= 0 && i < 0 && /anterior|previous|previo/.test(completa)) continue;
       if (i >= 0) candidatos.push([i, clave]);
       else if (j >= 0) candidatos.push([100 + j, clave]);
-      else if (def.tipo === "fecha" && clave.endsWith(`→ ${def.campo}`)) candidatos.push([200, clave]);
+      else if ((def.tipo === "fecha" || def.campo === "reasignaciones") && clave.endsWith(`→ ${def.campo}`)) candidatos.push([200, clave]);
       else if (def.campo === "estado" && clave.endsWith("→ último estado")) candidatos.push([200, clave]);
     }
     candidatos.sort((a, b) => a[0] - b[0]);
@@ -244,11 +256,12 @@ export type PedidoJson = {
   orden: number; codigo_pedido: string;
   id_chopper_sistema: string | null; cedula_chopper: string | null; telefono_chopper: string | null; nombre_chopper: string | null;
   comercio: string | null; tipo_programacion: "asap" | "programmed" | null;
-  creado_at: string | null; asignado_at: string | null; picking_at: string | null; inicio_picking_at: string | null; checkout_at: string | null; en_camino_at: string | null; entregado_at: string | null;
+  creado_at: string | null; primera_asignacion_at: string | null; asignado_at: string | null; picking_at: string | null; inicio_picking_at: string | null; checkout_at: string | null; en_camino_at: string | null; entregado_at: string | null;
   cantidad_productos_pedidos: number | null; cantidad_productos_surtidos: number | null; productos_eliminados: number | null;
   reemplazos_ofrecidos: number | null; reemplazos_aceptados: number | null;
   distancia_km: number | null; calificacion_cliente: number | null; comentario_cliente: string | null;
   cancelado: boolean | null; motivo_cancelacion: string | null;
+  reasignaciones: number | null; id_chopper_anterior: string | null; cedula_chopper_anterior: string | null;
   // Estado tal como lo informa el sistema de origen (p. ej. «completed», «fallido»).
   estado: string | null;
 };
@@ -313,7 +326,7 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
       id_chopper_sistema: texto("id_chopper_sistema"), cedula_chopper: texto("cedula_chopper"),
       telefono_chopper: texto("telefono_chopper"), nombre_chopper: texto("nombre_chopper"),
       comercio: texto("comercio"), tipo_programacion: tipo,
-      creado_at: fecha("creado_at", "Creado"), asignado_at: fecha("asignado_at", "Asignado"), picking_at: fecha("picking_at", "Llegó al comercio"), inicio_picking_at: fecha("inicio_picking_at", "Inició el picking"),
+      creado_at: fecha("creado_at", "Creado"), primera_asignacion_at: fecha("primera_asignacion_at", "Primera asignación"), asignado_at: fecha("asignado_at", "Asignado"), picking_at: fecha("picking_at", "Llegó al comercio"), inicio_picking_at: fecha("inicio_picking_at", "Inició el picking"),
       checkout_at: fecha("checkout_at", "Terminó selección"), en_camino_at: fecha("en_camino_at", "En camino"), entregado_at: fecha("entregado_at", "Entregado"),
       cantidad_productos_pedidos: entero("cantidad_productos_pedidos", "Productos pedidos"),
       cantidad_productos_surtidos: entero("cantidad_productos_surtidos", "Productos surtidos"),
@@ -322,11 +335,18 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
       reemplazos_aceptados: entero("reemplazos_aceptados", "Reemplazos aceptados"),
       distancia_km: km, calificacion_cliente: entero("calificacion_cliente", "Calificación", 1, 5),
       comentario_cliente: texto("comentario_cliente"), cancelado, motivo_cancelacion: texto("motivo_cancelacion"),
+      // «reasignado: true/false» también vale (1 o 0 reasignaciones).
+      reasignaciones: typeof bruto("reasignaciones") === "boolean" ? Number(bruto("reasignaciones")) : entero("reasignaciones", "Veces reasignado", 0, 50),
+      id_chopper_anterior: texto("id_chopper_anterior"), cedula_chopper_anterior: texto("cedula_chopper_anterior"),
       estado,
     };
 
     // Las marcas deben ir en orden; si no, los tiempos por etapa saldrían negativos.
-    const secuencia = CAMPOS_FECHA.map((c) => [c, pedido[c as keyof PedidoJson] as string | null] as const).filter(([, v]) => v);
+    // En un pedido reasignado, el chopper anterior pudo llegar al comercio antes de la última asignación: eso no es un error.
+    const reasignado = !!pedido.reasignaciones || (!!pedido.primera_asignacion_at && !!pedido.asignado_at && pedido.primera_asignacion_at < pedido.asignado_at);
+    const previas = reasignado && pedido.asignado_at ? CAMPOS_FECHA.filter((c) => c !== "asignado_at" && CAMPOS_FECHA.indexOf(c) > CAMPOS_FECHA.indexOf("asignado_at") && (pedido[c as keyof PedidoJson] as string | null ?? "9") < pedido.asignado_at!) : [];
+    if (previas.length) avisos.push(`Reasignado después de «${CAMPOS.find((d) => d.campo === previas[0])?.nombre}»: esa etapa la hizo el chopper anterior y no cuenta para ninguno.`);
+    const secuencia = CAMPOS_FECHA.filter((c) => !(reasignado && c === "asignado_at")).map((c) => [c, pedido[c as keyof PedidoJson] as string | null] as const).filter(([, v]) => v);
     for (let i = 1; i < secuencia.length; i++) {
       if (secuencia[i]![1]! < secuencia[i - 1]![1]!) {
         const nom = (c: string) => CAMPOS.find((d) => d.campo === c)?.nombre ?? c;
@@ -388,5 +408,24 @@ export const EJEMPLO_JSON = `[
     "distancia_km": 3.4,
     "calificacion": 5,
     "comentario": "Muy amable"
+  },
+  {
+    "codigo_pedido": "P-10459",
+    "chopper": { "id_sistema": "8841", "cedula": "V-24.567.890", "nombre": "María Pérez" },
+    "chopper_anterior": { "id_sistema": "7710", "cedula": "V-19.876.543" },
+    "comercio": "Farmatodo Los Palos Grandes",
+    "tipo": "asap",
+    "reasignaciones": 1,
+    "tiempos": {
+      "creado": "2026-09-30T15:00:05-04:00",
+      "primera_asignacion": "2026-09-30T15:01:30-04:00",
+      "asignado": "2026-09-30T15:12:10-04:00",
+      "llegada_comercio": "2026-09-30T15:24:00-04:00",
+      "checkout": "2026-09-30T15:35:40-04:00",
+      "en_camino": "2026-09-30T15:39:00-04:00",
+      "entregado": "2026-09-30T15:55:20-04:00"
+    },
+    "productos": { "pedidos": 6, "surtidos": 6, "eliminados": 0 },
+    "distancia_km": 2.1
   }
 ]`;

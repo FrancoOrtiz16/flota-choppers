@@ -623,7 +623,9 @@ export type Database = {
           inicio_picking_at: string | null
           motivo_cancelacion: string | null
           picking_at: string | null
+          primera_asignacion_at: string | null
           productos_eliminados: number | null
+          reasignaciones: number
           reemplazos_aceptados: number | null
           reemplazos_ofrecidos: number | null
           tipo_programacion: string
@@ -652,7 +654,9 @@ export type Database = {
           inicio_picking_at?: string | null
           motivo_cancelacion?: string | null
           picking_at?: string | null
+          primera_asignacion_at?: string | null
           productos_eliminados?: number | null
+          reasignaciones?: number
           reemplazos_aceptados?: number | null
           reemplazos_ofrecidos?: number | null
           tipo_programacion: string
@@ -681,7 +685,9 @@ export type Database = {
           inicio_picking_at?: string | null
           motivo_cancelacion?: string | null
           picking_at?: string | null
+          primera_asignacion_at?: string | null
           productos_eliminados?: number | null
+          reasignaciones?: number
           reemplazos_aceptados?: number | null
           reemplazos_ofrecidos?: number | null
           tipo_programacion?: string
@@ -771,6 +777,61 @@ export type Database = {
           },
         ]
       }
+      pedido_asignaciones: {
+        Row: {
+          actual: boolean
+          chopper_id: string
+          created_at: string
+          desde: string | null
+          hasta: string | null
+          id: string
+          order_id: string
+          origen: string
+        }
+        Insert: {
+          actual?: boolean
+          chopper_id: string
+          created_at?: string
+          desde?: string | null
+          hasta?: string | null
+          id?: string
+          order_id: string
+          origen?: string
+        }
+        Update: {
+          actual?: boolean
+          chopper_id?: string
+          created_at?: string
+          desde?: string | null
+          hasta?: string | null
+          id?: string
+          order_id?: string
+          origen?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedido_asignaciones_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pedido_productos: {
         Row: {
           cantidad: number
@@ -839,7 +900,9 @@ export type Database = {
           created_at: string
           id: string
           nombre: string
-          stock_minimo: number
+          minimo_pct: number
+          tope_fijo: number
+          tope_regular: number
           unidad: string
           updated_at: string
         }
@@ -850,7 +913,9 @@ export type Database = {
           created_at?: string
           id?: string
           nombre: string
-          stock_minimo?: number
+          minimo_pct?: number
+          tope_fijo?: number
+          tope_regular?: number
           unidad?: string
           updated_at?: string
         }
@@ -861,7 +926,9 @@ export type Database = {
           created_at?: string
           id?: string
           nombre?: string
-          stock_minimo?: number
+          minimo_pct?: number
+          tope_fijo?: number
+          tope_regular?: number
           unidad?: string
           updated_at?: string
         }
@@ -1725,12 +1792,16 @@ export type Database = {
           min_por_producto: number | null
           motivo_cancelacion: string | null
           picking_at: string | null
+          primera_asignacion_at: string | null
           productos_eliminados: number | null
           productos_recogidos: number | null
+          reasignaciones: number | null
+          reasignado: boolean | null
           reemplazos_aceptados: number | null
           reemplazos_ofrecidos: number | null
           seleccion_productos: number | null
           tiempo_picking: number | null
+          tiempo_reasignacion: number | null
           tiempo_total: number | null
           tipo_programacion: string | null
           updated_at: string | null
@@ -1866,7 +1937,9 @@ export type Database = {
           llegada_comercio: number | null
           mes: string | null
           min_por_producto: number | null
+          reasignados: number | null
           seleccion_productos: number | null
+          tiempo_reasignacion: number | null
         }
         Relationships: []
       }
@@ -1878,16 +1951,21 @@ export type Database = {
           chopper_estado: string | null
           chopper_id: string | null
           chopper_nombre: string | null
+          chopper_tipo: string | null
           consumido: number | null
           devuelto: number | null
           disponible: number | null
           estado_stock: string | null
+          minimo: number | null
+          minimo_pct: number | null
+          para_tope: number | null
+          porcentaje: number | null
           flota: string | null
+          tope: number | null
           producto_activo: boolean | null
           producto_codigo: string | null
           producto_id: string | null
           producto_nombre: string | null
-          stock_minimo: number | null
           ultima_actividad: string | null
           unidad: string | null
         }
@@ -1930,6 +2008,10 @@ export type Database = {
     }
     Functions: {
       cron_token_valido: { Args: { _token: string }; Returns: boolean }
+      corregir_chopper_pedido: {
+        Args: { _chopper_id: string; _order_id: string }
+        Returns: undefined
+      }
       eliminar_etapa_reclutamiento: {
         Args: { _id: string; _mover_a: string }
         Returns: number

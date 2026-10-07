@@ -50,7 +50,7 @@ export function StockChopper({ chopperId }: { chopperId: string }) {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const abrir = (tipo: TipoMovimiento = "Carga", producto_id = "") => { setForm({ ...vacio(), tipo, producto_id }); setAbierto(true); };
+  const abrir = (tipo: TipoMovimiento = "Carga", producto_id = "", cantidad = "") => { setForm({ ...vacio(), tipo, producto_id, cantidad }); setAbierto(true); };
   const ayuda = TIPOS_MOVIMIENTO.find((t) => t.valor === form.tipo)?.ayuda;
 
   return (
@@ -74,8 +74,9 @@ export function StockChopper({ chopperId }: { chopperId: string }) {
                 <EtiquetaBadge valor={s.estado_stock} clases={estadoStockClase} />
               </div>
               <p className={`metric-value text-3xl ${s.estado_stock === "Negativo" ? "text-state-error" : ""}`}>{s.disponible} <span className="text-sm font-normal text-muted-foreground">{s.unidad}</span></p>
+              <p className="text-sm text-muted-foreground">Tope {s.tope} ({s.chopper_tipo}){s.porcentaje != null && ` · ${s.porcentaje}% del tope`} · alerta en {s.minimo} ({s.minimo_pct}%)</p>
               <p className="text-xs text-muted-foreground">Cargado {s.cargado} · Devuelto {s.devuelto} · Ajustes {s.ajustes} · Usado en pedidos {s.consumido}</p>
-              <Button size="sm" variant="outline" onClick={() => abrir("Carga", s.producto_id ?? "")}>Reponer</Button>
+              <Button size="sm" variant="outline" onClick={() => abrir("Carga", s.producto_id ?? "", s.para_tope ? String(s.para_tope) : "")}>{s.para_tope ? `Reponer ${s.para_tope} hasta el tope` : "Reponer"}</Button>
             </Card>
           ))}
         </div>

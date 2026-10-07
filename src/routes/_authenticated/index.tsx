@@ -126,6 +126,11 @@ function TiemposPorEtapa({ mes }: { mes: string }) {
           </div>
         ))}
       </div>
+      {!!fila?.reasignados && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {fila.reasignados} {fila.reasignados === 1 ? "pedido reasignado" : "pedidos reasignados"}{fila.tiempo_reasignacion != null && ` · ${minutos(fila.tiempo_reasignacion)} min en promedio entre la primera asignación y la del chopper que entregó`}. Cada etapa cuenta solo para el chopper que la hizo.
+        </p>
+      )}
     </section>
   );
 }
