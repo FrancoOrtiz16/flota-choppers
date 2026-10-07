@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Timer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { ESTANDAR_POR_PRODUCTO, STAGES, average, colorEntrega, colorTiempo } from "@/lib/operaciones";
+import { ESTANDAR_POR_PRODUCTO, STAGES, average, colorEntrega, colorEntregaDistancia, colorSeleccion, colorTiempo, useModeloEntrega } from "@/lib/operaciones";
 import { diaCaracas, formatFechaHora, formatHoraExacta, mesCaracas, nombreMes } from "@/lib/format";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { PedidoForm } from "@/components/pedidos/PedidoForm";
@@ -42,6 +42,8 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
       return data;
     },
   });
+  const { data: modelo } = useModeloEntrega();
+  const margen = modelo?.find((m) => m.vehiculo === (vehiculo === "Carro" ? "Carro" : "Moto"))?.margen;
   const estandar = (etapa: string) => standards?.find((s) => s.etapa === etapa && s.vehiculo === (vehiculo === "Carro" ? "Carro" : "Moto"));
 
   // Pedidos agrupados por mes de creación (hora de Caracas), del más reciente al más antiguo.
@@ -68,6 +70,11 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
   const evaluadas = validos.filter((o) => o.estado_entrega && o.estado_entrega !== "Revisar datos");
   const conRetraso = evaluadas.filter((o) => o.estado_entrega === "Retraso").length;
   const porProducto = average(validos.map((o) => o.min_por_producto));
+  const productosProm = average(validos.filter((o) => o.min_por_producto != null).map((o) => o.productos_recogidos));
+  // Entrega del mes: solo los pedidos con km, comparados con lo esperado para su distancia.
+  const entregaReal = average(evaluadas.map((o) => o.entrega_cliente));
+  const entregaEsperada = average(evaluadas.map((o) => o.entrega_esperada));
+  const kmProm = average(evaluadas.map((o) => o.distancia_km));
   const soltadosMes = (soltados ?? []).filter((s) => { const fecha = s.orders?.creado_at ?? s.orders?.created_at; return mes === TODOS || (fecha ? mesCaracas(fecha) : "sin-fecha") === mes; }).length;
 
   return (
@@ -86,12 +93,18 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
         <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           <Card className="p-3"><p className="text-xs text-muted-foreground">Entregados · {mes === TODOS ? "todos los meses" : nombreMes(mes).toLowerCase()}</p><p className="metric-value text-xl">{validos.filter((o) => o.entregado_at).length}</p></Card>
           {STAGES.map((s) => {
-            const v = average(validos.map((o) => o[s.key]));
+            const porDistancia = s.key === "entrega_cliente" && entregaReal != null && entregaEsperada != null;
+            const v = porDistancia ? entregaReal : average(validos.map((o) => o[s.key]));
+            const color = porDistancia ? colorEntregaDistancia(entregaReal, entregaEsperada, margen)
+              : s.key === "seleccion_productos" ? colorSeleccion(porProducto, v, estandar(ESTANDAR_POR_PRODUCTO.key), estandar(s.key))
+              : colorTiempo(v, estandar(s.key));
             return (
               <Card key={s.key} className="p-3">
                 <p className="text-xs text-muted-foreground">{s.name}</p>
-                <p className={`metric-value text-xl ${colorTiempo(v, estandar(s.key))}`}>{v == null ? "—" : `${v.toFixed(1)} min`}</p>
-                {s.key === "entrega_cliente" && evaluadas.length > 0 && <p className={`text-xs ${conRetraso ? "text-state-error" : "text-muted-foreground"}`}>{conRetraso} de {evaluadas.length} con retraso por distancia</p>}
+                <p className={`metric-value text-xl ${color}`}>{v == null ? "—" : `${v.toFixed(1)} min`}</p>
+                {s.key === "seleccion_productos" && porProducto != null && <p className="text-xs text-muted-foreground">{productosProm?.toFixed(0)} prod. prom. · {porProducto.toFixed(2)} min/prod.</p>}
+                {porDistancia && <p className="text-xs text-muted-foreground">esp. {entregaEsperada.toFixed(1)} · {kmProm?.toFixed(1)} km prom.</p>}
+                {porDistancia && <p className={`text-xs ${conRetraso ? "text-state-error" : "text-muted-foreground"}`}>{conRetraso} de {evaluadas.length} con retraso</p>}
               </Card>
             );
           })}
@@ -156,7 +169,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
                           {o.espera_inicio_picking != null && <span className="block text-xs text-muted-foreground">+{o.espera_inicio_picking} min tras llegar</span>}
                         </TableCell>
                       )}
-                      <TableCell title={dist ? `${dist}: esperado ${o.entrega_esperada} min para ${o.distancia_km} km` : undefined} className={`text-right tabular-nums ${dist ? (colorEntrega[dist] ?? "") : colorTiempo(v, estandar(s.key))}`}>
+                      <TableCell title={dist ? `${dist}: esperado ${o.entrega_esperada} min para ${o.distancia_km} km` : s.key === "seleccion_productos" && o.min_por_producto != null ? `${o.productos_recogidos} productos · ${o.min_por_producto} min por producto` : undefined} className={`text-right tabular-nums ${dist ? (colorEntrega[dist] ?? "") : s.key === "seleccion_productos" ? colorSeleccion(o.min_por_producto, v, estandar(ESTANDAR_POR_PRODUCTO.key), estandar(s.key)) : colorTiempo(v, estandar(s.key))}`}>
                         {v ?? "—"}
                         {dist && <span className="block text-xs font-normal not-italic text-muted-foreground">esp. {o.entrega_esperada} · {o.distancia_km} km</span>}
                       </TableCell>
@@ -186,7 +199,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
           </Accordion>
         </Card>
       )}
-      <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. En un pedido reasignado cada etapa cuenta solo para el chopper que la hizo. Colores según Configuración: verde hasta la meta, amarillo entre la meta y el máximo, rojo por encima del máximo. «Min / producto» mide desde el primer producto confirmado hasta la caja, entre los productos surtidos. Toca un pedido para editar sus tiempos.</p>
+      <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. En un pedido reasignado cada etapa cuenta solo para el chopper que la hizo. Colores según Configuración: verde hasta la meta, amarillo entre la meta y el máximo, rojo por encima del máximo. «Selección de productos» toma el color de «Min / producto», porque depende de cuántos productos tenga el pedido; «Min / producto» mide desde el primer producto confirmado hasta la caja, entre los productos surtidos. «Entrega al cliente» se compara con lo esperado para los km de cada pedido (los minutos fijos solo se usan si el pedido no trae km). Toca un pedido para editar sus tiempos.</p>
       <PedidoForm abierto={form.abierto} pedidoId={form.id} chopperId={chopperId} onCerrar={() => setForm({ abierto: false, id: null })} />
     </div>
   );

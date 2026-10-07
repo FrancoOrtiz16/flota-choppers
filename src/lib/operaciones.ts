@@ -26,6 +26,17 @@ export function colorTiempo(valor: number | null | undefined, estandar?: { meta_
   if (meta == null) return "";
   return valor <= meta ? "text-state-activo" : "text-state-inactivo";
 }
+// Selección de productos: depende del tamaño del pedido, así que se juzga por el minuto por producto (mismo color que «Min / producto»).
+// Solo si el pedido no trae cantidad de productos se usa el estándar fijo de la etapa.
+export function colorSeleccion(minPorProducto: number | null | undefined, seleccion: number | null | undefined, porProducto?: Parameters<typeof colorTiempo>[1], etapa?: Parameters<typeof colorTiempo>[1]) {
+  return minPorProducto != null ? colorTiempo(minPorProducto, porProducto) : colorTiempo(seleccion, etapa);
+}
+// Entrega frente a lo esperado para su distancia (modelo_entrega): hasta lo esperado, verde; hasta esperado × margen, amarillo; más, rojo.
+export function colorEntregaDistancia(real: number | null | undefined, esperado: number | null | undefined, margen: number | null | undefined) {
+  if (real == null || esperado == null || esperado <= 0) return "";
+  if (real <= esperado) return "text-state-activo";
+  return real <= esperado * (margen ?? 1.3) ? "text-state-inactivo" : "font-bold text-state-error";
+}
 export const average = (values:(number|null|undefined)[]) => { const valid=values.filter((v):v is number=>v!=null&&Number.isFinite(v)); return valid.length ? valid.reduce((a,b)=>a+b,0)/valid.length : null; };
 export function downloadCsv(filename:string, rows:Record<string,unknown>[]) { if(!rows.length) return; const keys=Object.keys(rows[0] ?? {}); const esc=(v:unknown)=>{ let s=String(v??""); if(/^[=+\-@\t\r]/.test(s)) s="'"+s; return `"${s.replaceAll('"','""')}"`; }; const text='\uFEFF'+[keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\r\n'); const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
 export const isoToday=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Caracas"});

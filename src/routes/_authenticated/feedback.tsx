@@ -50,6 +50,15 @@ function Feedback(){const qc=useQueryClient();const enviarWhatsApp=useEnviarWhat
     const real=average(conDist.map(o=>o.entrega_cliente))??0;const esp=average(conDist.map(o=>o.entrega_esperada))??0;const km=average(conDist.map(o=>o.distancia_km))??0;const retrasos=conDist.filter(o=>o.estado_entrega==="Retraso").length;
     return `${stage.name}: ${real.toFixed(1)} min en promedio para ${km.toFixed(1)} km; lo esperado según la distancia era ${esp.toFixed(1)} min. ${real<=esp?"Entregas más rápido de lo esperado para esas distancias.":`Estás ${(real-esp).toFixed(1)} min por encima de lo esperado.`}${retrasos?` ${retrasos} de ${conDist.length} entregas con retraso.`:""}`;
    }
+   // La selección depende del tamaño del pedido: se evalúa por minuto por producto.
+   const mpp=stage.key==="seleccion_productos"?average(periodOrders.map(o=>o.min_por_producto)):null;
+   if(mpp!=null){
+    const prods=average(periodOrders.filter(o=>o.min_por_producto!=null).map(o=>o.productos_recogidos))??0;const teamMpp=average(all.map(o=>o.min_por_producto));
+    const std=standards?.find(x=>x.etapa==="min_por_producto"&&x.vehiculo===person.vehiculo);
+    const target=std?.meta_min?`meta ${std.meta_min} min por producto${std.maximo_min?`, máximo ${std.maximo_min}`:""}`:teamMpp!=null?`equipo ${teamMpp.toFixed(2)} min por producto`:"sin estándar";
+    const gap=std?.maximo_min&&mpp>Number(std.maximo_min)?`Estás ${(mpp-Number(std.maximo_min)).toFixed(2)} min por producto por encima del máximo.`:teamMpp!=null&&mpp>teamMpp?`Estás ${(mpp-teamMpp).toFixed(2)} min por producto sobre el promedio del equipo.`:"Buen ritmo de selección.";
+    return `${stage.name}: ${value.toFixed(1)} min en promedio para ${prods.toFixed(0)} productos (${mpp.toFixed(2)} min por producto); ${target}. ${gap}`;
+   }
    const team=average(all.map(o=>o[stage.key]));
    const standard=standards?.find(x=>x.etapa===stage.key&&x.vehiculo===person.vehiculo);
    const target=standard?.meta_min?`meta ${standard.meta_min} min${standard.maximo_min?`, máximo ${standard.maximo_min} min`:""}`:team!=null?`equipo ${team.toFixed(1)} min`:"sin estándar";
