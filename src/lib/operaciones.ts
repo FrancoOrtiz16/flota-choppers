@@ -40,3 +40,17 @@ export function colorEntregaDistancia(real: number | null | undefined, esperado:
 export const average = (values:(number|null|undefined)[]) => { const valid=values.filter((v):v is number=>v!=null&&Number.isFinite(v)); return valid.length ? valid.reduce((a,b)=>a+b,0)/valid.length : null; };
 export function downloadCsv(filename:string, rows:Record<string,unknown>[]) { if(!rows.length) return; const keys=Object.keys(rows[0] ?? {}); const esc=(v:unknown)=>{ let s=String(v??""); if(/^[=+\-@\t\r]/.test(s)) s="'"+s; return `"${s.replaceAll('"','""')}"`; }; const text='\uFEFF'+[keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\r\n'); const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
 export const isoToday=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Caracas"});
+// Fase 4: catálogos de Bolsos y Deudas (mismos valores que los CHECK de debts y payments).
+export const CONCEPTOS_DEUDA = ["Bolso","Camisa","Chaqueta","Adelanto","Daño a mercancía","Merma de stock","Otro"] as const;
+// El bolso (mochila de reparto) es solo de motos; los carros tienen el resto de conceptos y no llevan estado del bolso.
+export const conceptosPara = (vehiculo: string | null | undefined) => vehiculo === "Carro" ? CONCEPTOS_DEUDA.filter((c) => c !== "Bolso") : CONCEPTOS_DEUDA;
+export const ESTADOS_BOLSO = ["Tiene bolso nuevo","Tiene bolso viejo","Tiene bolso propio","Dar bolso nuevo","Devolver bolso viejo","Bolso devuelto"] as const;
+export const METODOS_PAGO = ["Pago Móvil","Transferencia","Zelle","Binance","Efectivo","Descuento de pago"] as const;
+export const ESTADOS_DEUDA = ["Pendiente","Pagado","Retirado con deuda","Sin plan de pago"] as const;
+export const estadoDeudaClase: Record<string,string> = { "Pendiente":"bg-state-inactivo/15 text-state-inactivo border-state-inactivo/30", "Pagado":"bg-state-activo/15 text-state-activo border-state-activo/30", "Retirado con deuda":"bg-state-error/15 text-state-error border-state-error/30", "Sin plan de pago":"bg-state-retirado/15 text-state-retirado border-state-retirado/30" };
+export function traducirErrorDeuda(msg: string) {
+  if (/El abono supera|Las cuotas previas|Solo administración|Solo se admiten deudas|Solo se puede anular/.test(msg)) return msg + ".";
+  if (msg.includes("payments_void_reason")) return "Indica el motivo de la anulación.";
+  if (msg.includes("row-level security")) return "No tienes permiso para esta acción.";
+  return "No se pudo guardar. Revisa los datos e intenta de nuevo.";
+}

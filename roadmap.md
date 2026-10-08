@@ -3,7 +3,7 @@
 - [x] Fase 1: autenticación, roles, usuarios, auditoría y estructura.
 - [x] Fase 2: catálogo de turnos y fichas de choppers por flota.
 - [x] Fase 3: mapas semanales, cobertura por hora, turnos y exportación CSV.
-- [x] Fase 4: bolsos, deudas, cuotas, pagos, anulación y saldos calculados.
+- [x] Fase 4: bolsos, deudas, cuotas, pagos, anulación y saldos calculados, también en la ficha de cada chopper. Motos y carros tienen deudas (camisa, chaqueta, adelanto, daño a mercancía, merma de stock u otro); el bolso y su estado son solo de motos.
 - [x] Fase 5: importación CSV/Excel, tiempos calculados, estándares, feedback individual, historial, WhatsApp y PDF privado.
 - [x] Fase 6: resumen, alertas, exportaciones CSV, controles de acceso y guía visual aplicada.
 - [x] Fase 7: incidencias por chopper, stock de productos en mano con descuento automático por pedido y carga manual de pedidos con sus tiempos.

@@ -2,13 +2,14 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { MessageCircle, Pencil, Trash2, AlertTriangle, Wallet } from "lucide-react";
+import { MessageCircle, Pencil, Trash2, AlertTriangle } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { ChopperForm } from "@/components/flota/ChopperForm";
 import { PedidosChopper } from "@/components/flota/PedidosChopper";
 import { IncidenciasChopper } from "@/components/flota/IncidenciasChopper";
 import { StockChopper } from "@/components/flota/StockChopper";
+import { DeudasChopper } from "@/components/flota/DeudasChopper";
 import { EstadoBadge, FlotaBadge, TipoBadge } from "@/components/flota/Badges";
 import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { supabase } from "@/integrations/supabase/client";
@@ -76,7 +77,6 @@ function Ficha() {
   if (!c) return <AppLayout titulo="Chopper" breadcrumbs={["Inicio", "Flota"]}><EstadoVacio titulo="Chopper no encontrado" accion="Volver a la flota" onAccion={() => navigate({ to: "/flota", search: { q: undefined } })} /></AppLayout>;
 
   const f = flotaInfo(c.flota);
-  const esMoto = c.vehiculo !== "Carro";
   const dato = (l: string, v: React.ReactNode) => <div><dt className="text-xs text-muted-foreground">{l}</dt><dd className="font-medium">{v || "—"}</dd></div>;
 
   return (
@@ -106,7 +106,7 @@ function Ficha() {
           <TabsList className="h-auto flex-wrap">
             <TabsTrigger value="datos">Datos</TabsTrigger>
             <TabsTrigger value="horario">Horario</TabsTrigger>
-            {esMoto && <TabsTrigger value="deudas">Deudas y pagos</TabsTrigger>}
+            <TabsTrigger value="deudas">Deudas y pagos</TabsTrigger>
             <TabsTrigger value="tiempos">Pedidos y tiempos</TabsTrigger>
             <TabsTrigger value="stock">Stock</TabsTrigger>
             <TabsTrigger value="incidencias">Incidencias</TabsTrigger>
@@ -137,7 +137,7 @@ function Ficha() {
               </div>
             </Card>
           </TabsContent>
-          {esMoto && <TabsContent value="deudas"><Card><EstadoVacio icono={Wallet} titulo="Deudas y pagos" descripcion="Se habilita en la fase 4." /></Card></TabsContent>}
+          <TabsContent value="deudas"><DeudasChopper chopperId={id} vehiculo={c.vehiculo} /></TabsContent>
           <TabsContent value="tiempos"><PedidosChopper chopperId={id} vehiculo={c.vehiculo} /></TabsContent>
           <TabsContent value="stock"><StockChopper chopperId={id} /></TabsContent>
           <TabsContent value="incidencias"><IncidenciasChopper chopperId={id} /></TabsContent>

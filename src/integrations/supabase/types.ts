@@ -341,7 +341,7 @@ export type Database = {
           concepto: string
           created_at: string
           cuotas_previas: number
-          estado_bolso: string
+          estado_bolso: string | null
           fecha_inicio: string
           id: string
           monto_total: number
@@ -355,7 +355,7 @@ export type Database = {
           concepto: string
           created_at?: string
           cuotas_previas?: number
-          estado_bolso?: string
+          estado_bolso?: string | null
           fecha_inicio?: string
           id?: string
           monto_total: number
@@ -369,7 +369,7 @@ export type Database = {
           concepto?: string
           created_at?: string
           cuotas_previas?: number
-          estado_bolso?: string
+          estado_bolso?: string | null
           fecha_inicio?: string
           id?: string
           monto_total?: number
@@ -1726,6 +1726,7 @@ export type Database = {
           chopper_estado: string | null
           chopper_id: string | null
           chopper_nombre: string | null
+          chopper_vehiculo: string | null
           codigo: string | null
           concepto: string | null
           created_at: string | null

@@ -1,12 +1,12 @@
 # Plan: inventario completo en /stock
 
-Estado: **pendiente de confirmación** (propuesto el 30/09/2026). No hay código escrito todavía.
+Estado: **decisiones confirmadas el 08/10/2026**, listo para programar la entrega 1. No hay código de inventario escrito todavía.
 Primer producto: «Bolsa». Requisito: no romper el descuento automático por pedido, la ficha del chopper, Uniformes ni Bolsos y Deudas.
 
 ## Punto de partida
 - El consumo por pedido **no es un movimiento guardado**: se calcula con `pedido_productos` × `orders`. Si un pedido se cancela o se reasigna, el saldo se corrige solo. **Se mantiene así**; en Movimientos aparece como línea virtual.
 - Los movimientos actuales (`stock_movimientos`: Carga, Devolución y Ajuste, anulables por admin) se migran al libro nuevo como **«Saldo inicial»**, una fila por chopper y producto con su neto actual. La tabla vieja queda solo para consulta. Ningún saldo cambia.
-- Uniformes no se toca. En Bolsos y Deudas solo se agrega el concepto «Merma de stock».
+- Uniformes no se toca. Bolsos y Deudas ya tiene el concepto «Merma de stock» y admite carros.
 
 ## 1. Base de datos (migración nueva)
 | Objeto | Qué es |
@@ -18,7 +18,7 @@ Primer producto: «Bolsa». Requisito: no romper el descuento automático por pe
 | `stock_conteos` | Conteos de chopper y de sede, y arqueos de buffer: contado, saldo del sistema, diferencia, foto y estado («Cuadra», «Diferencia en revisión», «Confirmada», «Descartada»). Si hay diferencia, genera un Ajuste por conteo. No crea deudas automáticamente. |
 | Bucket `conteos-stock` | Fotos de los conteos (privado). |
 | Vistas | `stock_saldos`, `stock_sede` (estado y cobertura en semanas = saldo ÷ consumo semanal promedio de 4 semanas), `stock_buffers` (salida, entregado, restante, horas sin arqueo), `stock_choppers` reescrita con las mismas columnas de hoy más tope, estado (OK, Amarilla, Roja, Negativo, Congelado), ciudad, último conteo y días sin conteo; `stock_conciliacion`, `stock_alertas` y `stock_historial` ampliada. |
-| `confirmar_deuda_merma()` | Solo admin. Crea la deuda en Bolsos y Deudas por cantidad × precio de venta. |
+| `confirmar_deuda_merma()` | Solo admin. Crea la deuda «Merma de stock» en Bolsos y Deudas por cantidad × precio de venta (motos y carros). |
 | Trigger en `choppers` | Bloquea el paso a Retirado con stock en mano. |
 | Auditoría | `audit_trigger` en todas las tablas nuevas, para que aparezcan en /historial. |
 
@@ -47,11 +47,11 @@ Primer producto: «Bolsa». Requisito: no romper el descuento automático por pe
 2. Buffers de Soporte, conteos, arqueo y Conciliación.
 3. Integración con Flota, alertas del Resumen y Configuración.
 
-## Decisiones pendientes
-1. **Deudas por merma a choppers en carro.** Hoy la base solo permite deudas de motos. Recomendación: permitirlas solo con el concepto «Merma de stock».
-2. **Anulación.** Con el libro inmutable desaparece «Anular»; las correcciones se hacen con Ajustes. Recomendación: aceptar.
-3. **Diferencias de arqueo.** Quedan a nombre del responsable de Soporte como registro y alerta; no pueden ser deuda porque las deudas son de choppers.
-4. **Retiro con saldo negativo.** Recomendación: bloquear el retiro solo con saldo mayor que 0.
-5. **Producto «Bolsa».** Usar el existente o crearlo con código `BOLSA`, consumo 1 por pedido y precio de venta 0 para editar.
+## Decisiones (confirmadas el 08/10/2026)
+1. **Deudas por merma a carros:** sí. Motos y carros tienen bolsas, camisas y chaquetas. Ya aplicado en Bolsos y Deudas (migración `20261008170000_deudas_carros.sql`): los carros admiten todos los conceptos menos «Bolso» (la mochila, solo de motos), y existen los conceptos «Chaqueta» y «Merma de stock».
+2. **Anulación:** se quita «Anular» en el libro de movimientos; las correcciones se hacen con un Ajuste con motivo obligatorio.
+3. **Diferencias de arqueo:** quedan a nombre del responsable de Soporte como registro y alerta para Administración; no generan deuda.
+4. **Retiro con productos en mano:** no se puede marcar Retirado con saldo mayor que 0 hasta hacer una Devolución a la sede o una Merma con deuda por lo que no devuelva.
+5. **Producto «Bolsa»:** ya existe y descuenta las bolsas de cada pedido (`bolsas_json`); el inventario usa ese mismo producto.
 
 Nota: con movimientos de origen a destino, la Conciliación cuadra por construcción. Sirve como verificación de seguridad; las diferencias físicas reales aparecen en los conteos.
