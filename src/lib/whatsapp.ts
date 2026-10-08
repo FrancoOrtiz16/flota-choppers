@@ -35,6 +35,10 @@ export const PLANTILLAS = [
     clave: "contacto_proveedor", titulo: "Contactar a un proveedor", donde: "Uniformes → Proveedores",
     variables: { contacto: "Carlos", proveedor: "Textiles Caracas" },
   },
+  {
+    clave: "reponer_stock", titulo: "Avisar stock bajo", donde: "Stock → Stock por chopper y ficha del chopper (cuando le queda poco)",
+    variables: { nombre: "María Pérez", producto: "Bolsa", disponible: "4", tope: "30", faltan: "26" },
+  },
 ] as const;
 export type ClavePlantilla = (typeof PLANTILLAS)[number]["clave"];
 

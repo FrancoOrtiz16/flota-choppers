@@ -2,20 +2,23 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, Package, Pencil, Plus, Truck } from "lucide-react";
+import { Download, MessageCircle, Package, Pencil, Plus, Truck } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
+import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { EtiquetaBadge, FlotaBadge } from "@/components/flota/Badges";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { FLOTAS } from "@/lib/flota";
-import { downloadCsv } from "@/lib/operaciones";
+import { downloadCsv, useChoppers } from "@/lib/operaciones";
 import { diaCaracas } from "@/lib/format";
-import { ESTADOS_STOCK, estadoStockClase, traducirErrorStock, useProductos, useStock, type Producto } from "@/lib/stock";
+import { DIAS_CONTEO, ESTADOS_STOCK, estadoStockClase, traducirErrorStock, useProductos, useStock, type Producto } from "@/lib/stock";
 import { formatUSD } from "@/lib/format";
 import { MovimientoStockDialog, type MovimientoInicial } from "@/components/stock/MovimientoStockDialog";
 import { SedeStock } from "@/components/stock/SedeStock";
 import { MovimientosStock } from "@/components/stock/MovimientosStock";
+import { SoporteStock } from "@/components/stock/SoporteStock";
+import { ConciliacionStock } from "@/components/stock/ConciliacionStock";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -51,6 +54,8 @@ function Stock() {
   const { esAdmin } = useAuth();
   const { data: stock, isLoading } = useStock();
   const { data: productos } = useProductos();
+  const { data: choppers } = useChoppers();
+  const enviarWhatsApp = useEnviarWhatsApp();
   const [flota, setFlota] = useState("todas");
   const [estado, setEstado] = useState("todos");
   const [ciudad, setCiudad] = useState("todas");
@@ -81,12 +86,14 @@ function Stock() {
 
   return (
     <AppLayout titulo="Stock" breadcrumbs={["Inicio", "Stock"]}
-      acciones={<Button variant="outline" onClick={() => downloadCsv("stock-choppers.csv", filas.map((s) => ({ chopper: s.chopper_nombre, codigo: s.chopper_codigo, flota: s.flota, ciudad: s.ciudad, producto: s.producto_nombre, saldo_inicial: s.saldo_inicial, entregado: s.cargado, devuelto: s.devuelto, merma: s.merma, ajustes: s.ajustes, usado_en_pedidos: s.consumido, disponible: s.disponible, tope: s.tope, estado: s.estado_stock })))}><Download className="mr-1 h-4 w-4" />CSV</Button>}>
+      acciones={<Button variant="outline" onClick={() => downloadCsv("stock-choppers.csv", filas.map((s) => ({ chopper: s.chopper_nombre, codigo: s.chopper_codigo, flota: s.flota, ciudad: s.ciudad, producto: s.producto_nombre, saldo_inicial: s.saldo_inicial, entregado: s.cargado, devuelto: s.devuelto, merma: s.merma, ajustes: s.ajustes, usado_en_pedidos: s.consumido, disponible: s.disponible, tope: s.tope, estado: s.estado_stock, dias_sin_conteo: s.dias_sin_conteo ?? "" })))}><Download className="mr-1 h-4 w-4" />CSV</Button>}>
       <Tabs defaultValue="sede" className="space-y-4">
-        <TabsList className="h-auto flex-wrap"><TabsTrigger value="sede">Sede</TabsTrigger><TabsTrigger value="choppers">Stock por chopper</TabsTrigger><TabsTrigger value="movimientos">Movimientos</TabsTrigger><TabsTrigger value="productos">Productos</TabsTrigger></TabsList>
+        <TabsList className="h-auto flex-wrap"><TabsTrigger value="sede">Sede</TabsTrigger><TabsTrigger value="soporte">Soporte</TabsTrigger><TabsTrigger value="choppers">Stock por chopper</TabsTrigger><TabsTrigger value="movimientos">Movimientos</TabsTrigger><TabsTrigger value="conciliacion">Conciliación</TabsTrigger><TabsTrigger value="productos">Productos</TabsTrigger></TabsList>
 
         <TabsContent value="sede"><SedeStock /></TabsContent>
+        <TabsContent value="soporte"><SoporteStock /></TabsContent>
         <TabsContent value="movimientos"><MovimientosStock /></TabsContent>
+        <TabsContent value="conciliacion"><ConciliacionStock /></TabsContent>
 
         <TabsContent value="choppers" className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-4">
@@ -123,7 +130,7 @@ function Stock() {
                 <TableHeader><TableRow>
                   <TableHead>Chopper</TableHead><TableHead>Flota</TableHead><TableHead>Producto</TableHead>
                   <TableHead className="text-right">Entregado</TableHead><TableHead className="text-right">Devuelto</TableHead><TableHead className="text-right">Merma</TableHead><TableHead className="text-right">Ajustes</TableHead>
-                  <TableHead className="text-right">Usado en pedidos</TableHead><TableHead className="text-right">Disponible</TableHead><TableHead className="text-right">Tope</TableHead><TableHead>Estado</TableHead><TableHead />
+                  <TableHead className="text-right">Usado en pedidos</TableHead><TableHead className="text-right">Disponible</TableHead><TableHead className="text-right">Tope</TableHead><TableHead>Estado</TableHead><TableHead>Último conteo</TableHead><TableHead />
                 </TableRow></TableHeader>
                 <TableBody>
                   {filas.map((s) => (
@@ -139,11 +146,19 @@ function Stock() {
                       <TableCell className={`text-right text-lg font-bold tabular-nums ${Number(s.disponible) < 0 ? "text-state-error" : ""}`}>{s.disponible}{s.porcentaje != null && <span className="block text-xs font-normal text-muted-foreground">{s.porcentaje}%</span>}</TableCell>
                       <TableCell className="text-right tabular-nums" title={`${s.chopper_tipo}: alerta en ${s.minimo} (${s.minimo_pct}% del tope)`}>{s.tope}{!!s.para_tope && <span className="block text-xs text-muted-foreground">faltan {s.para_tope}</span>}</TableCell>
                       <TableCell><EtiquetaBadge valor={s.estado_stock} clases={estadoStockClase} /></TableCell>
+                      <TableCell className={`whitespace-nowrap text-sm ${s.estado_stock !== "Congelado" && Number(s.dias_sin_conteo) > DIAS_CONTEO ? "font-medium text-state-error" : "text-muted-foreground"}`}>{s.ultimo_conteo ? `Hace ${s.dias_sin_conteo} d` : "Nunca"}</TableCell>
                       <TableCell>
                         {!!s.para_tope && s.estado_stock !== "Congelado" && s.producto_activo && (
                           <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setMov({ tipo: "Entrega a chopper", producto_id: s.producto_id!, cantidad: s.para_tope!, destino_id: s.ubicacion_id! }); }}>
                             <Truck className="mr-1 h-4 w-4" />Entregar {s.para_tope}
                           </Button>
+                        )}
+                        {["Bajo", "Agotado", "Negativo"].includes(s.estado_stock ?? "") && (
+                          <Button size="icon" variant="ghost" title="Avisar por WhatsApp" aria-label="Avisar por WhatsApp" onClick={(e) => {
+                            e.stopPropagation();
+                            const c = choppers?.find((x) => x.id === s.chopper_id);
+                            enviarWhatsApp({ telefono: c?.whatsapp, destinatario: s.chopper_nombre ?? "Chopper", plantilla: "reponer_stock", variables: { nombre: s.chopper_nombre, codigo: s.chopper_codigo, producto: s.producto_nombre, disponible: s.disponible, tope: s.tope, faltan: s.para_tope } });
+                          }}><MessageCircle className="h-4 w-4" /></Button>
                         )}
                       </TableCell>
                     </TableRow>

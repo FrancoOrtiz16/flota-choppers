@@ -1,6 +1,6 @@
 # Plan: inventario completo en /stock
 
-Estado: decisiones confirmadas el 08/10/2026. **Entrega 1 hecha** (migración `20261008190000_inventario_libro.sql`); faltan las entregas 2 y 3.
+Estado: **completo** (08/10/2026). Migraciones `20261008190000_inventario_libro.sql`, `20261008210000_inventario_conteos_buffers.sql` y `20261008220000_whatsapp_reponer_stock.sql`.
 Primer producto: «Bolsa». Requisito: no romper el descuento automático por pedido, la ficha del chopper, Uniformes ni Bolsos y Deudas.
 
 ## Punto de partida
@@ -45,8 +45,9 @@ Primer producto: «Bolsa». Requisito: no romper el descuento automático por pe
 ## 4. Entregas (cada una deja `main` funcionando)
 1. ✅ Base de datos, migración de saldos, Sede, Movimientos, Productos y ficha del chopper. También quedaron listos el bloqueo del retiro con stock en mano y el cobro de una merma como deuda (adelantados de la entrega 3).
    Ajustes frente al plan: los estados del chopper se llaman **OK, Bajo, Agotado, Negativo y Congelado** (en lugar de Amarilla y Roja), y «Bajo» usa el % de alerta que ya tenía cada producto, en vez de una columna nueva `alerta_amarilla_pct`. Hasta la entrega 2, los conteos se corrigen con un Ajuste.
-2. Buffers de Soporte, conteos, arqueo y Conciliación.
-3. Integración con Flota, alertas del Resumen y Configuración.
+2. ✅ Buffers de Soporte, conteos, arqueo y Conciliación. Un conteo deja el saldo igual a lo contado: si faltan, es una Merma con motivo (incluye «Regalada»), que Admin puede cobrar al momento; si sobran, un «Ajuste por conteo». En un buffer, la diferencia queda «en revisión» hasta que Admin la cierra con una nota.
+   Ajuste frente al plan: los conteos no esperan confirmación; se aplican al guardarlos (estados «Cuadra», «Ajustado», «Diferencia en revisión» y «Revisada»).
+3. ✅ Integración con Flota (al dar de alta o pasar a Fijo se sugiere entregar stock; al no poder retirar, botón «Ir a su stock»), alertas del Resumen, plantilla de WhatsApp «Avisar stock bajo» y Configuración → Inventario para activar el punto Guarenas-Guatire.
 
 ## Decisiones (confirmadas el 08/10/2026)
 1. **Deudas por merma a carros:** sí. Motos y carros tienen bolsas, camisas y chaquetas. Ya aplicado en Bolsos y Deudas (migración `20261008170000_deudas_carros.sql`): los carros admiten todos los conceptos menos «Bolso» (la mochila, solo de motos), y existen los conceptos «Chaqueta» y «Merma de stock».

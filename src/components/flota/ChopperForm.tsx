@@ -3,6 +3,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Info } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -59,6 +60,7 @@ export function ChopperForm({ abierto, onCerrar, chopper, inicial }: { abierto: 
     } else reset({ ...porDefecto, ...inicial });
   }, [abierto, chopper, inicial, reset]);
 
+  const navigate = useNavigate();
   const guardar = useMutation({
     mutationFn: async (v: Valores) => {
       const dia = (x: string) => (x === SIN ? null : x);
@@ -66,13 +68,19 @@ export function ChopperForm({ abierto, onCerrar, chopper, inicial }: { abierto: 
         ...v, correo: v.correo || null, id_sistema: v.id_sistema || null,
         lun: dia(v.lun), mar: dia(v.mar), mie: dia(v.mie), jue: dia(v.jue), vie: dia(v.vie), sab: dia(v.sab), dom: dia(v.dom),
       };
-      const { error } = chopper?.id
-        ? await supabase.from("choppers").update(fila).eq("id", chopper.id)
-        : await supabase.from("choppers").insert({ ...fila, codigo: "" });
+      const { data, error } = chopper?.id
+        ? await supabase.from("choppers").update(fila).eq("id", chopper.id).select("id").single()
+        : await supabase.from("choppers").insert({ ...fila, codigo: "" }).select("id").single();
       if (error) throw new Error(traducirErrorDb(error.message));
+      // Al darlo de alta, o al pasar de Regular a Fijo (tope mayor), se sugiere entregarle stock hasta su tope.
+      return { id: data.id, sugerirStock: v.estado === "Activo" && (!chopper?.id || (chopper.tipo === "Regular" && v.tipo === "Fijo")) };
     },
-    onSuccess: () => { toast.success(chopper ? "Chopper actualizado" : "Chopper registrado"); qc.invalidateQueries({ queryKey: ["choppers"] }); onCerrar(); },
-    onError: (e: Error) => toast.error(e.message),
+    onSuccess: (r) => {
+      const irAStock = { label: "Ir a su stock", onClick: () => navigate({ to: "/flota/$id", params: { id: r.id } }) };
+      toast.success(chopper ? "Chopper actualizado" : "Chopper registrado", r.sugerirStock ? { description: "Entrégale su stock hasta el tope en la pestaña Stock de su ficha.", action: irAStock, duration: 10000 } : undefined);
+      qc.invalidateQueries({ queryKey: ["choppers"] }); onCerrar();
+    },
+    onError: (e: Error) => toast.error(e.message, e.message.includes("No se puede retirar") && chopper?.id ? { action: { label: "Ir a su stock", onClick: () => navigate({ to: "/flota/$id", params: { id: chopper.id! } }) }, duration: 10000 } : undefined),
   });
 
   const tipo = watch("tipo");

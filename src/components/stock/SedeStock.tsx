@@ -5,6 +5,7 @@ import {
   MovimientoStockDialog,
   type MovimientoInicial,
 } from "@/components/stock/MovimientoStockDialog";
+import { ConteoStockDialog } from "@/components/stock/ConteoStockDialog";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge } from "@/components/flota/Badges";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ export function SedeStock() {
   const { data: sede, isLoading } = useStockSede();
   const { data: ubicaciones } = useUbicaciones();
   const [mov, setMov] = useState<MovimientoInicial | null>(null);
+  const [conteo, setConteo] = useState<string | null>(null);
   const idSede = ubicaciones?.find((u) => u.tipo === "Sede")?.id;
   const puntoActivo = ubicaciones?.some((u) => u.tipo === "Punto" && u.activo);
   const productos = (sede ?? []).filter((s) => s.producto_activo);
@@ -41,6 +43,9 @@ export function SedeStock() {
             onClick={() => setMov({ tipo: "Merma", ...(idSede ? { origen_id: idSede } : {}) })}
           >
             Merma / Ajuste
+          </Button>
+          <Button variant="outline" disabled={!idSede} onClick={() => setConteo("")}>
+            Conteo
           </Button>
           <Button
             variant="outline"
@@ -153,6 +158,12 @@ export function SedeStock() {
         </div>
       )}
 
+      <ConteoStockDialog
+        abierto={conteo !== null}
+        onCerrar={() => setConteo(null)}
+        ubicacion={idSede ? { id: idSede, nombre: "Sede", tipo: "Sede" } : null}
+        productoId={conteo || undefined}
+      />
       <MovimientoStockDialog
         abierto={!!mov}
         onCerrar={() => setMov(null)}

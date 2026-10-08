@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Package, Plus } from "lucide-react";
+import { MessageCircle, Package, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatFechaHora } from "@/lib/format";
 import {
+  DIAS_CONTEO,
   estadoStockClase,
   traducirErrorStock,
   useStock,
@@ -18,7 +19,9 @@ import {
   type MovimientoInicial,
 } from "@/components/stock/MovimientoStockDialog";
 import { DetalleMovimiento } from "@/components/stock/DetalleMovimiento";
+import { ConteoStockDialog } from "@/components/stock/ConteoStockDialog";
 import { EstadoVacio } from "@/components/EstadoVacio";
+import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { EtiquetaBadge } from "@/components/flota/Badges";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -33,18 +36,30 @@ import {
 
 const TIPOS_CHOPPER: TipoMovimiento[] = [
   "Entrega a chopper",
+  "Entrega desde buffer",
   "Entrega desde punto",
   "Devolución",
   "Merma",
   "Ajuste",
 ];
 
-export function StockChopper({ chopperId, nombre }: { chopperId: string; nombre: string }) {
+export function StockChopper({
+  chopperId,
+  nombre,
+  whatsapp,
+}: {
+  chopperId: string;
+  nombre: string;
+  whatsapp?: string | null | undefined;
+}) {
   const { esAdmin } = useAuth();
+  const enviarWhatsApp = useEnviarWhatsApp();
   const { data: stock } = useStock(chopperId);
   const { data: historial } = useStockHistorial({ chopperId, limite: 300 });
   const { data: ubicacion } = useUbicacionChopper(chopperId);
   const [mov, setMov] = useState<MovimientoInicial | null>(null);
+  // Conteo: producto preseleccionado ("" = elegir en el diálogo).
+  const [conteo, setConteo] = useState<string | null>(null);
 
   const cobrar = useMutation({
     mutationFn: async (movimientoId: string) => {
@@ -65,8 +80,9 @@ export function StockChopper({ chopperId, nombre }: { chopperId: string; nombre:
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted-foreground">
-          El disponible baja solo con cada pedido no cancelado. Los errores se corrigen con un{" "}
-          <b>Ajuste</b> con motivo: los movimientos no se anulan.
+          El disponible baja solo con cada pedido no cancelado. Si perdió o regaló productos, usa{" "}
+          <b>Contar</b>: escribes cuántos tiene en la mano y el saldo se ajusta solo. Los
+          movimientos no se anulan.
           {congelado && " El chopper no está activo: su stock no genera alertas."}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -78,6 +94,9 @@ export function StockChopper({ chopperId, nombre }: { chopperId: string; nombre:
           </Button>
           <Button variant="outline" onClick={() => abrir("Ajuste")}>
             Ajuste
+          </Button>
+          <Button variant="outline" onClick={() => setConteo("")}>
+            Contar
           </Button>
           <Button onClick={() => abrir("Entrega a chopper")}>
             <Plus className="mr-1 h-4 w-4" />
@@ -121,13 +140,49 @@ export function StockChopper({ chopperId, nombre }: { chopperId: string; nombre:
                 Devuelto {s.devuelto} · Merma {s.merma} · Ajustes {s.ajustes} · Usado en pedidos{" "}
                 {s.consumido}
               </p>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => abrir("Entrega a chopper", s.producto_id, s.para_tope)}
+              <p
+                className={`text-xs ${Number(s.dias_sin_conteo) > DIAS_CONTEO ? "font-medium text-state-error" : "text-muted-foreground"}`}
               >
-                {s.para_tope ? `Entregar ${s.para_tope} hasta el tope` : "Entregar"}
-              </Button>
+                {s.ultimo_conteo
+                  ? `Último conteo hace ${s.dias_sin_conteo} días`
+                  : "Nunca se ha contado"}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => abrir("Entrega a chopper", s.producto_id, s.para_tope)}
+                >
+                  {s.para_tope ? `Entregar ${s.para_tope} hasta el tope` : "Entregar"}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setConteo(s.producto_id ?? "")}>
+                  Contar
+                </Button>
+                {["Bajo", "Agotado", "Negativo"].includes(s.estado_stock ?? "") && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      enviarWhatsApp({
+                        telefono: whatsapp,
+                        destinatario: nombre,
+                        plantilla: "reponer_stock",
+                        variables: {
+                          nombre,
+                          codigo: s.chopper_codigo,
+                          producto: s.producto_nombre,
+                          disponible: s.disponible,
+                          tope: s.tope,
+                          faltan: s.para_tope,
+                        },
+                      })
+                    }
+                  >
+                    <MessageCircle className="mr-1 h-4 w-4" />
+                    Avisar
+                  </Button>
+                )}
+              </div>
             </Card>
           ))}
         </div>
@@ -194,6 +249,12 @@ export function StockChopper({ chopperId, nombre }: { chopperId: string; nombre:
         )}
       </Card>
 
+      <ConteoStockDialog
+        abierto={conteo !== null}
+        onCerrar={() => setConteo(null)}
+        ubicacion={ubicacion ? { id: ubicacion.id, nombre, tipo: "Chopper" } : null}
+        productoId={conteo || undefined}
+      />
       {ubicacion && (
         <MovimientoStockDialog
           abierto={!!mov}

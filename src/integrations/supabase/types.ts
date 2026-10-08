@@ -1224,6 +1224,87 @@ export type Database = {
         }
         Relationships: []
       }
+      stock_conteos: {
+        Row: {
+          chopper_id: string | null
+          contado: number
+          created_at: string
+          diferencia: number
+          estado: string
+          fecha: string
+          foto_path: string | null
+          id: string
+          motivo: string | null
+          movimiento_id: string | null
+          nota: string
+          nota_revision: string | null
+          producto_id: string
+          registrado_por: string | null
+          revisado_at: string | null
+          revisado_por: string | null
+          saldo_sistema: number
+          tipo: string
+          ubicacion_id: string
+        }
+        Insert: {
+          chopper_id?: string | null
+          contado: number
+          created_at?: string
+          diferencia: number
+          estado: string
+          fecha?: string
+          foto_path?: string | null
+          id?: string
+          motivo?: string | null
+          movimiento_id?: string | null
+          nota?: string
+          nota_revision?: string | null
+          producto_id: string
+          registrado_por?: string | null
+          revisado_at?: string | null
+          revisado_por?: string | null
+          saldo_sistema: number
+          tipo: string
+          ubicacion_id: string
+        }
+        Update: {
+          chopper_id?: string | null
+          contado?: number
+          created_at?: string
+          diferencia?: number
+          estado?: string
+          fecha?: string
+          foto_path?: string | null
+          id?: string
+          motivo?: string | null
+          movimiento_id?: string | null
+          nota?: string
+          nota_revision?: string | null
+          producto_id?: string
+          registrado_por?: string | null
+          revisado_at?: string | null
+          revisado_por?: string | null
+          saldo_sistema?: number
+          tipo?: string
+          ubicacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_conteos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "productos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_conteos_ubicacion_id_fkey"
+            columns: ["ubicacion_id"]
+            isOneToOne: false
+            referencedRelation: "stock_ubicaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_movimientos: {
         Row: {
           anulado: boolean
@@ -2070,6 +2151,29 @@ export type Database = {
         }
         Relationships: []
       }
+      stock_buffers: {
+        Row: {
+          activo: boolean | null
+          buffer_soporte: number | null
+          cantidad_salida: number | null
+          en_revision: number | null
+          entregado_desde_salida: number | null
+          horas_sin_arqueo: number | null
+          nombre: string | null
+          producto_codigo: string | null
+          producto_id: string | null
+          producto_nombre: string | null
+          responsable_email: string | null
+          responsable_id: string | null
+          responsable_nombre: string | null
+          saldo: number | null
+          ubicacion_id: string | null
+          ultima_salida: string | null
+          ultimo_arqueo: string | null
+          unidad: string | null
+        }
+        Relationships: []
+      }
       stock_choppers: {
         Row: {
           ajustes: number | null
@@ -2098,9 +2202,32 @@ export type Database = {
           saldo_inicial: number | null
           tope: number | null
           ubicacion_id: string | null
+          dias_sin_conteo: number | null
           ultima_actividad: string | null
+          ultimo_conteo: string | null
           unidad: string | null
           vehiculo: string | null
+        }
+        Relationships: []
+      }
+      stock_conciliacion: {
+        Row: {
+          ajustes: number | null
+          buffers: number | null
+          choppers: number | null
+          consumo: number | null
+          diferencia: number | null
+          en_ubicaciones: number | null
+          esperado: number | null
+          ingresado: number | null
+          mermas: number | null
+          producto_codigo: string | null
+          producto_id: string | null
+          producto_nombre: string | null
+          punto: number | null
+          saldo_inicial: number | null
+          sede: number | null
+          unidad: string | null
         }
         Relationships: []
       }
@@ -2237,6 +2364,17 @@ export type Database = {
         Args: { _mensaje: string }
         Returns: undefined
       }
+      registrar_conteo_stock: {
+        Args: {
+          _contado: number
+          _foto_path?: string
+          _motivo?: string
+          _nota?: string
+          _producto_id: string
+          _ubicacion_id: string
+        }
+        Returns: string
+      }
       registrar_movimiento_stock: {
         Args: {
           _cantidad: number
@@ -2248,6 +2386,10 @@ export type Database = {
           _tipo: string
         }
         Returns: string
+      }
+      revisar_conteo_stock: {
+        Args: { _conteo_id: string; _nota: string }
+        Returns: undefined
       }
       saldo_stock: {
         Args: { _producto: string; _ubicacion: string }
