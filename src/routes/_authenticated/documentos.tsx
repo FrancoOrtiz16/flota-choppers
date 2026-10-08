@@ -20,6 +20,7 @@ import {
   type DocumentoModelo,
 } from "@/lib/documentos";
 import { estadoConversion } from "@/lib/documentos.functions";
+import { nombreDocumento } from "@/lib/documentos-plantilla";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -80,6 +81,15 @@ function Documentos() {
   const [busca, setBusca] = useState("");
   const nombreModelo = (id: string | null) =>
     modelos?.find((m) => m.id === id)?.nombre ?? "Modelo eliminado";
+  // Los PDF viejos se guardaron como «Contrato Chopper Regular - …»: al descargar se usa el nombre actual.
+  const nombreArchivo = (d: {
+    modelo_id: string | null;
+    destinatario: string | null;
+    nombre: string;
+  }) => {
+    const modelo = modelos?.find((m) => m.id === d.modelo_id)?.nombre;
+    return modelo && d.destinatario ? nombreDocumento(modelo, d.destinatario) : d.nombre;
+  };
   const historial = (generados ?? []).filter(
     (d) =>
       !busca.trim() ||
@@ -319,7 +329,7 @@ function Documentos() {
                     size="sm"
                     variant="outline"
                     onClick={() =>
-                      descargarDocumento(d.pdf_path, `${d.nombre}.pdf`).catch((e: Error) =>
+                      descargarDocumento(d.pdf_path, `${nombreArchivo(d)}.pdf`).catch((e: Error) =>
                         toast.error(e.message),
                       )
                     }
