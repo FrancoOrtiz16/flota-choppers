@@ -57,7 +57,7 @@ export function traducirErrorDb(msg: string): string {
   if (msg.includes("turno_break_ok")) return "El break debe quedar dentro del horario del turno.";
   if (msg.includes("turno_horas_ok")) return "La hora de fin debe ser mayor que la de inicio.";
   if (msg.includes("row-level security")) return "No tienes permiso para esta acción.";
-  if (msg.includes("No se puede borrar")) return msg;
+  if (msg.includes("No se puede borrar") || msg.includes("No se puede retirar")) return msg;
   return "No se pudo guardar. Revisa los datos e intenta de nuevo.";
 }
 

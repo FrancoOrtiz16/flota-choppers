@@ -26,7 +26,12 @@ export const Route = createFileRoute("/_authenticated/historial")({
   component: HistorialPage,
 });
 
-const TABLAS = ["usuarios", "choppers", "turnos", "deudas", "pagos", "feedbacks"];
+// Valor guardado en audit_log.tabla → nombre visible.
+const TABLAS: Record<string, string> = {
+  usuarios: "Usuarios", choppers: "Choppers", turnos: "Turnos", debts: "Deudas", payments: "Pagos", feedbacks: "Feedbacks", incidencias: "Incidencias",
+  orders: "Pedidos", productos: "Productos", inventario_movimientos: "Movimientos de stock", stock_ubicaciones: "Ubicaciones de stock",
+  uniforme_movimientos: "Uniformes", candidatos: "Candidatos",
+};
 
 function HistorialPage() {
   const [tabla, setTabla] = useState<string>("todas");
@@ -56,9 +61,9 @@ function HistorialPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="todas">Todos</SelectItem>
-                {TABLAS.map((t) => (
-                  <SelectItem key={t} value={t} className="capitalize">
-                    {t}
+                {Object.entries(TABLAS).map(([valor, nombre]) => (
+                  <SelectItem key={valor} value={valor}>
+                    {nombre}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -107,7 +112,7 @@ function HistorialPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <span className="capitalize">{fila.tabla}</span>
+                      <span className="capitalize">{TABLAS[fila.tabla] ?? fila.tabla}</span>
                       <span className="block text-xs lowercase text-muted-foreground">
                         {fila.registro_id}
                       </span>

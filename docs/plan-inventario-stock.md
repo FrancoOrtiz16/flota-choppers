@@ -1,6 +1,6 @@
 # Plan: inventario completo en /stock
 
-Estado: **decisiones confirmadas el 08/10/2026**, listo para programar la entrega 1. No hay código de inventario escrito todavía.
+Estado: decisiones confirmadas el 08/10/2026. **Entrega 1 hecha** (migración `20261008190000_inventario_libro.sql`); faltan las entregas 2 y 3.
 Primer producto: «Bolsa». Requisito: no romper el descuento automático por pedido, la ficha del chopper, Uniformes ni Bolsos y Deudas.
 
 ## Punto de partida
@@ -43,7 +43,8 @@ Primer producto: «Bolsa». Requisito: no romper el descuento automático por pe
 - Solo Admin: parámetros, buffers, punto de reposición y confirmación de deudas por merma.
 
 ## 4. Entregas (cada una deja `main` funcionando)
-1. Base de datos, migración de saldos, Sede, Movimientos, Productos y ficha del chopper.
+1. ✅ Base de datos, migración de saldos, Sede, Movimientos, Productos y ficha del chopper. También quedaron listos el bloqueo del retiro con stock en mano y el cobro de una merma como deuda (adelantados de la entrega 3).
+   Ajustes frente al plan: los estados del chopper se llaman **OK, Bajo, Agotado, Negativo y Congelado** (en lugar de Amarilla y Roja), y «Bajo» usa el % de alerta que ya tenía cada producto, en vez de una columna nueva `alerta_amarilla_pct`. Hasta la entrega 2, los conteos se corrigen con un Ajuste.
 2. Buffers de Soporte, conteos, arqueo y Conciliación.
 3. Integración con Flota, alertas del Resumen y Configuración.
 

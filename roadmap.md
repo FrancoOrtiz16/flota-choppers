@@ -10,6 +10,7 @@
 - [x] Fase 8: uniformes en sede (camisas y chaquetas por talla: XS, S, M, L, XL, XXL y Talla única, con aviso de stock bajo por mínimo) y proveedores (camisas, chaquetas y bolsos) con precios al mayor e historial de contactos. Solo Administración.
 - [x] Fase 9: tiempo de entrega esperado según los km del comercio al cliente, aprendido automáticamente del historial de 60 días por vehículo; estado A tiempo / Aceptable / Retraso por pedido y en el feedback.
 - [x] Fase 10: Reclutamiento alimentado por una hoja de Excel / Google Sheets: cada fila nueva aparece sola como candidato con su zona y sus documentos (enlaces); la web lleva la etapa Propuesta → Entrevista → Capacitación → Aprobado / Descartado, con fechas y notas. Resumen por zona. Sincronización automática y carga manual del archivo.
+- [ ] Fase 11: inventario completo en Stock (plan en `docs/plan-inventario-stock.md`). Entrega 1 lista: Sede con mínimo, máximo y cobertura; libro de movimientos sin anulación (correcciones con Ajuste con motivo); entregas, devoluciones y mermas con cobro como deuda; no se retira a un chopper con productos en mano. Faltan los buffers de Soporte, los conteos y arqueos, la conciliación y las alertas del Resumen.
 
 ## Puesta en marcha
 

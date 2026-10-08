@@ -541,6 +541,60 @@ export type Database = {
           },
         ]
       }
+      inventario_movimientos: {
+        Row: {
+          cantidad: number
+          chopper_id: string | null
+          created_at: string
+          destino_id: string | null
+          deuda_id: string | null
+          fecha: string
+          id: string
+          motivo_merma: string | null
+          nota: string
+          origen_id: string | null
+          producto_id: string
+          registrado_por: string | null
+          saldo_destino: number | null
+          saldo_origen: number | null
+          tipo: string
+        }
+        Insert: {
+          cantidad: number
+          chopper_id?: string | null
+          created_at?: string
+          destino_id?: string | null
+          deuda_id?: string | null
+          fecha?: string
+          id?: string
+          motivo_merma?: string | null
+          nota?: string
+          origen_id?: string | null
+          producto_id: string
+          registrado_por?: string | null
+          saldo_destino?: number | null
+          saldo_origen?: number | null
+          tipo: string
+        }
+        Update: {
+          cantidad?: number
+          chopper_id?: string | null
+          created_at?: string
+          destino_id?: string | null
+          deuda_id?: string | null
+          fecha?: string
+          id?: string
+          motivo_merma?: string | null
+          nota?: string
+          origen_id?: string | null
+          producto_id?: string
+          registrado_por?: string | null
+          saldo_destino?: number | null
+          saldo_origen?: number | null
+          tipo?: string
+        }
+        Relationships: []
+      }
       manual_feedbacks: {
         Row: {
           autor: string | null
@@ -917,6 +971,7 @@ export type Database = {
         Row: {
           activo: boolean
           bolsas_json: boolean
+          buffer_soporte: number
           codigo: string
           consumo_por_pedido: number
           created_at: string
@@ -924,6 +979,9 @@ export type Database = {
           id: string
           minimo_pct: number
           nombre: string
+          precio_venta: number
+          sede_maximo: number
+          sede_minimo: number
           tope_fijo: number
           tope_regular: number
           unidad: string
@@ -932,6 +990,7 @@ export type Database = {
         Insert: {
           activo?: boolean
           bolsas_json?: boolean
+          buffer_soporte?: number
           codigo: string
           consumo_por_pedido?: number
           created_at?: string
@@ -939,6 +998,9 @@ export type Database = {
           id?: string
           minimo_pct?: number
           nombre: string
+          precio_venta?: number
+          sede_maximo?: number
+          sede_minimo?: number
           tope_fijo?: number
           tope_regular?: number
           unidad?: string
@@ -947,6 +1009,7 @@ export type Database = {
         Update: {
           activo?: boolean
           bolsas_json?: boolean
+          buffer_soporte?: number
           codigo?: string
           consumo_por_pedido?: number
           created_at?: string
@@ -954,6 +1017,9 @@ export type Database = {
           id?: string
           minimo_pct?: number
           nombre?: string
+          precio_venta?: number
+          sede_maximo?: number
+          sede_minimo?: number
           tope_fijo?: number
           tope_regular?: number
           unidad?: string
@@ -1238,6 +1304,39 @@ export type Database = {
             referencedColumns: ["producto_id"]
           },
         ]
+      }
+      stock_ubicaciones: {
+        Row: {
+          activo: boolean
+          chopper_id: string | null
+          created_at: string
+          id: string
+          nombre: string
+          responsable_id: string | null
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          activo?: boolean
+          chopper_id?: string | null
+          created_at?: string
+          id?: string
+          nombre: string
+          responsable_id?: string | null
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          activo?: boolean
+          chopper_id?: string | null
+          created_at?: string
+          id?: string
+          nombre?: string
+          responsable_id?: string | null
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       time_standards: {
         Row: {
@@ -1980,41 +2079,97 @@ export type Database = {
           chopper_id: string | null
           chopper_nombre: string | null
           chopper_tipo: string | null
+          ciudad: string | null
           consumido: number | null
           devuelto: number | null
           disponible: number | null
           estado_stock: string | null
           flota: string | null
+          merma: number | null
           minimo: number | null
           minimo_pct: number | null
           para_tope: number | null
           porcentaje: number | null
+          precio_venta: number | null
           producto_activo: boolean | null
           producto_codigo: string | null
           producto_id: string | null
           producto_nombre: string | null
+          saldo_inicial: number | null
           tope: number | null
+          ubicacion_id: string | null
           ultima_actividad: string | null
           unidad: string | null
+          vehiculo: string | null
         }
         Relationships: []
       }
       stock_historial: {
         Row: {
-          anulado: boolean | null
+          cancelado: boolean | null
           cantidad: number | null
           chopper_id: string | null
           codigo_pedido: string | null
+          destino_id: string | null
+          destino_nombre: string | null
+          destino_tipo: string | null
+          deuda_codigo: string | null
+          deuda_id: string | null
+          efecto_chopper: number | null
           fecha: string | null
           id: string | null
-          motivo_anulacion: string | null
+          motivo_merma: string | null
           movimiento_id: string | null
           nota: string | null
           order_id: string | null
+          origen_id: string | null
+          origen_nombre: string | null
+          origen_tipo: string | null
           producto_id: string | null
           producto_nombre: string | null
           registrado_por: string | null
+          registrado_por_email: string | null
+          saldo_destino: number | null
+          saldo_origen: number | null
           tipo: string | null
+          unidad: string | null
+        }
+        Relationships: []
+      }
+      stock_saldos: {
+        Row: {
+          producto_codigo: string | null
+          producto_id: string | null
+          producto_nombre: string | null
+          responsable_id: string | null
+          saldo: number | null
+          ubicacion_activa: boolean | null
+          ubicacion_id: string | null
+          ubicacion_nombre: string | null
+          ubicacion_tipo: string | null
+          unidad: string | null
+        }
+        Relationships: []
+      }
+      stock_sede: {
+        Row: {
+          buffer_soporte: number | null
+          cobertura_semanas: number | null
+          consumo_4_semanas: number | null
+          consumo_semanal: number | null
+          en_choppers: number | null
+          estado_sede: string | null
+          pedir_proveedor: number | null
+          precio_venta: number | null
+          producto_activo: boolean | null
+          producto_codigo: string | null
+          producto_id: string | null
+          producto_nombre: string | null
+          saldo_punto: number | null
+          saldo_sede: number | null
+          sede_maximo: number | null
+          sede_minimo: number | null
+          unidad: string | null
         }
         Relationships: []
       }
@@ -2035,6 +2190,14 @@ export type Database = {
       }
     }
     Functions: {
+      confirmar_deuda_merma: {
+        Args: { _movimiento_id: string; _numero_cuotas?: number }
+        Returns: string
+      }
+      consumo_chopper: {
+        Args: { _chopper: string; _producto: string }
+        Returns: number
+      }
       corregir_chopper_pedido: {
         Args: { _chopper_id: string; _order_id: string }
         Returns: undefined
@@ -2065,6 +2228,7 @@ export type Database = {
       mes_caracas: { Args: { _t: string }; Returns: string }
       normalizar_telefono_ve: { Args: { _t: string }; Returns: string }
       normalizar_texto_etapa: { Args: { _t: string }; Returns: string }
+      nombre_ubicacion: { Args: { _ubicacion: string }; Returns: string }
       pedido_cancelado: {
         Args: { _cancelado: boolean; _estado: string }
         Returns: boolean
@@ -2072,6 +2236,22 @@ export type Database = {
       registrar_error_sincronizacion: {
         Args: { _mensaje: string }
         Returns: undefined
+      }
+      registrar_movimiento_stock: {
+        Args: {
+          _cantidad: number
+          _destino_id?: string
+          _motivo_merma?: string
+          _nota?: string
+          _origen_id?: string
+          _producto_id: string
+          _tipo: string
+        }
+        Returns: string
+      }
+      saldo_stock: {
+        Args: { _producto: string; _ubicacion: string }
+        Returns: number
       }
       sincronizar_candidatos: {
         Args: { _claves?: string[]; _filas: Json; _ultima_fecha?: string }

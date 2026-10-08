@@ -164,7 +164,8 @@ export function DeudasChopper({
                   </td>
                   {conBolso && (
                     <td className="p-3">
-                      <Select
+                      {/* Las deudas de merma u otros conceptos sin bolso no llevan estado. */}
+                      {d.estado_bolso == null && d.concepto !== "Bolso" ? "—" : <Select
                         value={d.estado_bolso ?? ""}
                         onValueChange={(v) => cambiarBolso.mutate({ id: d.id!, estado: v })}
                         disabled={cambiarBolso.isPending}
@@ -179,7 +180,7 @@ export function DeudasChopper({
                             </SelectItem>
                           ))}
                         </SelectContent>
-                      </Select>
+                      </Select>}
                     </td>
                   )}
                   <td className="p-3">

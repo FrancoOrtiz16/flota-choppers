@@ -139,7 +139,7 @@ function Ficha() {
           </TabsContent>
           <TabsContent value="deudas"><DeudasChopper chopperId={id} vehiculo={c.vehiculo} /></TabsContent>
           <TabsContent value="tiempos"><PedidosChopper chopperId={id} vehiculo={c.vehiculo} /></TabsContent>
-          <TabsContent value="stock"><StockChopper chopperId={id} /></TabsContent>
+          <TabsContent value="stock"><StockChopper chopperId={id} nombre={c.nombre ?? "Chopper"} /></TabsContent>
           <TabsContent value="incidencias"><IncidenciasChopper chopperId={id} /></TabsContent>
           <TabsContent value="historial">
             <Card className="divide-y">
