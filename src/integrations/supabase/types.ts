@@ -898,6 +898,7 @@ export type Database = {
           codigo: string
           consumo_por_pedido: number
           created_at: string
+          descontar_desde: string
           id: string
           nombre: string
           minimo_pct: number
@@ -911,6 +912,7 @@ export type Database = {
           codigo: string
           consumo_por_pedido?: number
           created_at?: string
+          descontar_desde?: string
           id?: string
           nombre: string
           minimo_pct?: number
@@ -924,6 +926,7 @@ export type Database = {
           codigo?: string
           consumo_por_pedido?: number
           created_at?: string
+          descontar_desde?: string
           id?: string
           nombre?: string
           minimo_pct?: number

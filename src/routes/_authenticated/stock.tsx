@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { FLOTAS } from "@/lib/flota";
 import { downloadCsv } from "@/lib/operaciones";
+import { diaCaracas } from "@/lib/format";
 import { estadoStockClase, traducirErrorStock, useProductos, useStock, type Producto } from "@/lib/stock";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -34,8 +35,8 @@ export const Route = createFileRoute("/_authenticated/stock")({
   component: Stock,
 });
 
-type FormProducto = { id?: string; codigo: string; nombre: string; unidad: string; consumo_por_pedido: string; tope_fijo: string; tope_regular: string; minimo_pct: string; activo: boolean };
-const productoVacio: FormProducto = { codigo: "", nombre: "", unidad: "unidad", consumo_por_pedido: "0", tope_fijo: "30", tope_regular: "15", minimo_pct: "20", activo: true };
+type FormProducto = { id?: string; codigo: string; nombre: string; unidad: string; consumo_por_pedido: string; tope_fijo: string; tope_regular: string; minimo_pct: string; descontar_desde: string; activo: boolean };
+const productoVacio: FormProducto = { codigo: "", nombre: "", unidad: "unidad", consumo_por_pedido: "0", tope_fijo: "30", tope_regular: "15", minimo_pct: "20", descontar_desde: diaCaracas(new Date().toISOString()), activo: true };
 const entero = (v: string, max = Number.MAX_SAFE_INTEGER) => Math.min(max, Math.max(0, Math.trunc(Number(v) || 0)));
 // Unidades en las que salta la alerta: el % del tope, redondeado hacia arriba (igual que la vista stock_choppers).
 const minimoDe = (tope: string, pct: string) => Math.ceil((entero(tope) * entero(pct, 100)) / 100);
@@ -61,7 +62,7 @@ function Stock() {
 
   const guardar = useMutation({
     mutationFn: async (f: FormProducto) => {
-      const fila = { codigo: f.codigo.trim().toUpperCase(), nombre: f.nombre.trim(), unidad: f.unidad.trim() || "unidad", consumo_por_pedido: entero(f.consumo_por_pedido), tope_fijo: entero(f.tope_fijo), tope_regular: entero(f.tope_regular), minimo_pct: entero(f.minimo_pct, 100), activo: f.activo };
+      const fila = { codigo: f.codigo.trim().toUpperCase(), nombre: f.nombre.trim(), unidad: f.unidad.trim() || "unidad", consumo_por_pedido: entero(f.consumo_por_pedido), tope_fijo: entero(f.tope_fijo), tope_regular: entero(f.tope_regular), minimo_pct: entero(f.minimo_pct, 100), descontar_desde: f.descontar_desde, activo: f.activo };
       const { error } = f.id ? await supabase.from("productos").update(fila).eq("id", f.id) : await supabase.from("productos").insert(fila);
       if (error) throw new Error(traducirErrorStock(error.message));
     },
@@ -69,7 +70,7 @@ function Stock() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const editar = (p: Producto) => setForm({ id: p.id, codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, consumo_por_pedido: String(p.consumo_por_pedido), tope_fijo: String(p.tope_fijo), tope_regular: String(p.tope_regular), minimo_pct: String(p.minimo_pct), activo: p.activo });
+  const editar = (p: Producto) => setForm({ id: p.id, codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, consumo_por_pedido: String(p.consumo_por_pedido), tope_fijo: String(p.tope_fijo), tope_regular: String(p.tope_regular), minimo_pct: String(p.minimo_pct), descontar_desde: p.descontar_desde, activo: p.activo });
   const cuenta = (e: string) => (stock ?? []).filter((s) => s.estado_stock === e).length;
 
   return (
@@ -176,6 +177,8 @@ function Stock() {
                 <div className="space-y-1"><Label>Tope chopper Fijo</Label><Input type="number" min="0" step="1" value={form.tope_fijo} onChange={(e) => setForm({ ...form, tope_fijo: e.target.value })} /></div>
                 <div className="space-y-1"><Label>Tope chopper Regular</Label><Input type="number" min="0" step="1" value={form.tope_regular} onChange={(e) => setForm({ ...form, tope_regular: e.target.value })} /></div>
                 <p className="col-span-2 text-xs text-muted-foreground">El tope es lo que debe llevar cada chopper. Pasa a «Bajo» con {minimoDe(form.tope_fijo, form.minimo_pct)} o menos si es Fijo y con {minimoDe(form.tope_regular, form.minimo_pct)} o menos si es Regular.</p>
+                <div className="space-y-1"><Label>Descontar pedidos desde</Label><Input type="date" required value={form.descontar_desde} onChange={(e) => setForm({ ...form, descontar_desde: e.target.value })} /></div>
+                <p className="col-span-2 text-xs text-muted-foreground">Cada pedido de esa fecha en adelante descuenta {entero(form.consumo_por_pedido)} {form.unidad || "unidad"} al chopper, tanto los que cargues en Tiempos como los que ya estén cargados.</p>
                 <div className="col-span-2 flex items-center gap-2"><Switch checked={form.activo} onCheckedChange={(v) => setForm({ ...form, activo: v })} /><Label>Activo</Label></div>
               </div>
               <DialogFooter><Button type="button" variant="outline" onClick={() => setForm(null)}>Cancelar</Button><Button type="submit" disabled={guardar.isPending}>Guardar</Button></DialogFooter>
