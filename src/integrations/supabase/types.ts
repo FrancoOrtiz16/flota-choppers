@@ -817,6 +817,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "pedido_asignaciones_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+          {
             foreignKeyName: "pedido_asignaciones_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
@@ -828,6 +842,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_cancelados"
             referencedColumns: ["id"]
           },
         ]
@@ -895,14 +916,14 @@ export type Database = {
       productos: {
         Row: {
           activo: boolean
+          bolsas_json: boolean
           codigo: string
           consumo_por_pedido: number
-          bolsas_json: boolean
           created_at: string
           descontar_desde: string
           id: string
-          nombre: string
           minimo_pct: number
+          nombre: string
           tope_fijo: number
           tope_regular: number
           unidad: string
@@ -910,14 +931,14 @@ export type Database = {
         }
         Insert: {
           activo?: boolean
+          bolsas_json?: boolean
           codigo: string
           consumo_por_pedido?: number
-          bolsas_json?: boolean
           created_at?: string
           descontar_desde?: string
           id?: string
-          nombre: string
           minimo_pct?: number
+          nombre: string
           tope_fijo?: number
           tope_regular?: number
           unidad?: string
@@ -925,14 +946,14 @@ export type Database = {
         }
         Update: {
           activo?: boolean
+          bolsas_json?: boolean
           codigo?: string
           consumo_por_pedido?: number
-          bolsas_json?: boolean
           created_at?: string
           descontar_desde?: string
           id?: string
-          nombre?: string
           minimo_pct?: number
+          nombre?: string
           tope_fijo?: number
           tope_regular?: number
           unidad?: string
@@ -1962,16 +1983,16 @@ export type Database = {
           devuelto: number | null
           disponible: number | null
           estado_stock: string | null
+          flota: string | null
           minimo: number | null
           minimo_pct: number | null
           para_tope: number | null
           porcentaje: number | null
-          flota: string | null
-          tope: number | null
           producto_activo: boolean | null
           producto_codigo: string | null
           producto_id: string | null
           producto_nombre: string | null
+          tope: number | null
           ultima_actividad: string | null
           unidad: string | null
         }
@@ -2013,10 +2034,14 @@ export type Database = {
       }
     }
     Functions: {
-      cron_token_valido: { Args: { _token: string }; Returns: boolean }
       corregir_chopper_pedido: {
         Args: { _chopper_id: string; _order_id: string }
         Returns: undefined
+      }
+      cron_token_valido: { Args: { _token: string }; Returns: boolean }
+      dia_pedido: {
+        Args: { _creado_at: string; _created_at: string }
+        Returns: string
       }
       eliminar_etapa_reclutamiento: {
         Args: { _id: string; _mover_a: string }
