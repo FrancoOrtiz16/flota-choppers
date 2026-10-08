@@ -234,7 +234,36 @@ export type Database = {
           pdf_path?: string
           valores?: Json
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "chopper_documentos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chopper_documentos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chopper_documentos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+          {
+            foreignKeyName: "chopper_documentos_modelo_id_fkey"
+            columns: ["modelo_id"]
+            isOneToOne: false
+            referencedRelation: "documento_modelos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       choppers: {
         Row: {
@@ -665,7 +694,141 @@ export type Database = {
           saldo_origen?: number | null
           tipo?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "inventario_movimientos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_destino_id_fkey"
+            columns: ["destino_id"]
+            isOneToOne: false
+            referencedRelation: "stock_buffers"
+            referencedColumns: ["ubicacion_id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_destino_id_fkey"
+            columns: ["destino_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["ubicacion_id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_destino_id_fkey"
+            columns: ["destino_id"]
+            isOneToOne: false
+            referencedRelation: "stock_saldos"
+            referencedColumns: ["ubicacion_id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_destino_id_fkey"
+            columns: ["destino_id"]
+            isOneToOne: false
+            referencedRelation: "stock_ubicaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_deuda_id_fkey"
+            columns: ["deuda_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_deuda_id_fkey"
+            columns: ["deuda_id"]
+            isOneToOne: false
+            referencedRelation: "debts_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_origen_id_fkey"
+            columns: ["origen_id"]
+            isOneToOne: false
+            referencedRelation: "stock_buffers"
+            referencedColumns: ["ubicacion_id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_origen_id_fkey"
+            columns: ["origen_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["ubicacion_id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_origen_id_fkey"
+            columns: ["origen_id"]
+            isOneToOne: false
+            referencedRelation: "stock_saldos"
+            referencedColumns: ["ubicacion_id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_origen_id_fkey"
+            columns: ["origen_id"]
+            isOneToOne: false
+            referencedRelation: "stock_ubicaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "productos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_buffers"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_conciliacion"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_saldos"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "inventario_movimientos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_sede"
+            referencedColumns: ["producto_id"]
+          },
+        ]
       }
       manual_feedbacks: {
         Row: {
@@ -1034,7 +1197,35 @@ export type Database = {
             foreignKeyName: "pedido_productos_producto_id_fkey"
             columns: ["producto_id"]
             isOneToOne: false
+            referencedRelation: "stock_buffers"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
             referencedRelation: "stock_choppers"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_conciliacion"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_saldos"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_sede"
             referencedColumns: ["producto_id"]
           },
         ]
@@ -1362,11 +1553,95 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "stock_conteos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_conteos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_conteos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+          {
+            foreignKeyName: "stock_conteos_movimiento_id_fkey"
+            columns: ["movimiento_id"]
+            isOneToOne: false
+            referencedRelation: "inventario_movimientos"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "stock_conteos_producto_id_fkey"
             columns: ["producto_id"]
             isOneToOne: false
             referencedRelation: "productos"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_conteos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_buffers"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "stock_conteos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "stock_conteos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_conciliacion"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "stock_conteos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_saldos"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "stock_conteos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_sede"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "stock_conteos_ubicacion_id_fkey"
+            columns: ["ubicacion_id"]
+            isOneToOne: false
+            referencedRelation: "stock_buffers"
+            referencedColumns: ["ubicacion_id"]
+          },
+          {
+            foreignKeyName: "stock_conteos_ubicacion_id_fkey"
+            columns: ["ubicacion_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["ubicacion_id"]
+          },
+          {
+            foreignKeyName: "stock_conteos_ubicacion_id_fkey"
+            columns: ["ubicacion_id"]
+            isOneToOne: false
+            referencedRelation: "stock_saldos"
+            referencedColumns: ["ubicacion_id"]
           },
           {
             foreignKeyName: "stock_conteos_ubicacion_id_fkey"
@@ -1453,7 +1728,35 @@ export type Database = {
             foreignKeyName: "stock_movimientos_producto_id_fkey"
             columns: ["producto_id"]
             isOneToOne: false
+            referencedRelation: "stock_buffers"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "stock_movimientos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
             referencedRelation: "stock_choppers"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "stock_movimientos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_conciliacion"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "stock_movimientos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_saldos"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "stock_movimientos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "stock_sede"
             referencedColumns: ["producto_id"]
           },
         ]
@@ -1489,7 +1792,29 @@ export type Database = {
           tipo?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "stock_ubicaciones_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: true
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_ubicaciones_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: true
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_ubicaciones_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: true
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
       }
       time_standards: {
         Row: {
@@ -2258,6 +2583,7 @@ export type Database = {
           ciudad: string | null
           consumido: number | null
           devuelto: number | null
+          dias_sin_conteo: number | null
           disponible: number | null
           estado_stock: string | null
           flota: string | null
@@ -2274,7 +2600,6 @@ export type Database = {
           saldo_inicial: number | null
           tope: number | null
           ubicacion_id: string | null
-          dias_sin_conteo: number | null
           ultima_actividad: string | null
           ultimo_conteo: string | null
           unidad: string | null
@@ -2425,16 +2750,12 @@ export type Database = {
       is_active_staff: { Args: never; Returns: boolean }
       marcar_etapa_inicial: { Args: { _id: string }; Returns: undefined }
       mes_caracas: { Args: { _t: string }; Returns: string }
+      nombre_ubicacion: { Args: { _ubicacion: string }; Returns: string }
       normalizar_telefono_ve: { Args: { _t: string }; Returns: string }
       normalizar_texto_etapa: { Args: { _t: string }; Returns: string }
-      nombre_ubicacion: { Args: { _ubicacion: string }; Returns: string }
       pedido_cancelado: {
         Args: { _cancelado: boolean; _estado: string }
         Returns: boolean
-      }
-      registrar_error_sincronizacion: {
-        Args: { _mensaje: string }
-        Returns: undefined
       }
       registrar_conteo_stock: {
         Args: {
@@ -2446,6 +2767,10 @@ export type Database = {
           _ubicacion_id: string
         }
         Returns: string
+      }
+      registrar_error_sincronizacion: {
+        Args: { _mensaje: string }
+        Returns: undefined
       }
       registrar_movimiento_stock: {
         Args: {
