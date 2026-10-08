@@ -30,6 +30,8 @@ export const generarDocumento = createServerFn({ method: "POST" })
       .maybeSingle();
     if (eM) throw new Error(eM.message);
     if (!modelo || !modelo.activo) throw new Error("El modelo no existe o está desactivado.");
+    if (modelo.archivo_path.toLowerCase().endsWith(".pdf"))
+      throw new Error("Este documento es solo de descarga: no se genera para una persona.");
 
     const { data: archivo, error: eA } = await sb.storage
       .from("documentos")

@@ -121,6 +121,10 @@ export function detectarCampos(archivo: ArrayBuffer): string[] {
   }
 }
 
+// Anexos de solo lectura: se suben ya en PDF y se descargan tal cual, sin persona, sin conversión y sin historial.
+export const esSoloDescarga = (m: Pick<DocumentoModelo, "archivo_path">) =>
+  m.archivo_path.toLowerCase().endsWith(".pdf");
+
 export function useModelos() {
   return useQuery({
     queryKey: ["documento_modelos"],

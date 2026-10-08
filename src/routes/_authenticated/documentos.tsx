@@ -15,6 +15,7 @@ import {
   descargarDocumento,
   detectarCampos,
   esAutomatico,
+  esSoloDescarga,
   useDocumentosGenerados,
   useModelos,
   type DocumentoModelo,
@@ -56,6 +57,7 @@ export const Route = createFileRoute("/_authenticated/documentos")({
 });
 
 const MIME_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const esPdf = (nombre: string) => nombre.toLowerCase().endsWith(".pdf");
 type Form = {
   id?: string;
   nombre: string;
@@ -97,16 +99,25 @@ function Documentos() {
   );
 
   // Al elegir el Word se leen sus llaves; si están mal escritas se avisa antes de subirlo.
+  // Un PDF no tiene llaves: queda como documento de solo descarga.
   const elegirArchivo = async (archivo: File | null) => {
     if (!form) return;
     if (!archivo) return setForm({ ...form, archivo: null, campos: null, error: "" });
+    if (esPdf(archivo.name))
+      return setForm({
+        ...form,
+        archivo,
+        campos: [],
+        error: "",
+        nombre: form.nombre || archivo.name.replace(/\.pdf$/i, ""),
+      });
     if (!archivo.name.toLowerCase().endsWith(".docx"))
       return setForm({
         ...form,
         archivo: null,
         campos: null,
         error:
-          "Solo se aceptan archivos de Word .docx. Si es un .doc antiguo, ábrelo en Word y guárdalo como .docx.",
+          "Solo se aceptan Word .docx o PDF. Si es un .doc antiguo, ábrelo en Word y guárdalo como .docx.",
       });
     try {
       const campos = detectarCampos(await archivo.arrayBuffer());
@@ -128,10 +139,11 @@ function Documentos() {
       let archivo: { archivo_path: string; archivo_nombre: string; campos: string[] } | object = {};
       if (f.archivo && f.campos) {
         // Cada versión se guarda aparte: el archivo subido no se sobrescribe nunca.
-        const path = `modelos/${crypto.randomUUID()}.docx`;
+        const pdf = esPdf(f.archivo.name);
+        const path = `modelos/${crypto.randomUUID()}.${pdf ? "pdf" : "docx"}`;
         const { error } = await supabase.storage
           .from("documentos")
-          .upload(path, f.archivo, { contentType: MIME_DOCX });
+          .upload(path, f.archivo, { contentType: pdf ? "application/pdf" : MIME_DOCX });
         if (error) throw new Error("No se pudo subir el archivo.");
         archivo = { archivo_path: path, archivo_nombre: f.archivo.name, campos: f.campos };
       }
@@ -252,6 +264,11 @@ function Documentos() {
                       {m.nombre}
                       {!m.activo && " · Desactivado"}
                     </p>
+                    {esSoloDescarga(m) && (
+                      <Badge variant="outline" className="mt-1 font-normal">
+                        Solo descarga
+                      </Badge>
+                    )}
                     {m.descripcion && (
                       <p className="text-sm text-muted-foreground">{m.descripcion}</p>
                     )}
@@ -260,19 +277,21 @@ function Documentos() {
                     </p>
                   </div>
                   <div className="flex gap-1">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label="Descargar Word original"
-                      title="Descargar Word original"
-                      onClick={() =>
-                        descargarDocumento(m.archivo_path, m.archivo_nombre).catch((e: Error) =>
-                          toast.error(e.message),
-                        )
-                      }
-                    >
-                      <Download className="h-4 w-4" />
-                    </Button>
+                    {!esSoloDescarga(m) && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Descargar Word original"
+                        title="Descargar Word original"
+                        onClick={() =>
+                          descargarDocumento(m.archivo_path, m.archivo_nombre).catch((e: Error) =>
+                            toast.error(e.message),
+                          )
+                        }
+                      >
+                        <Download className="h-4 w-4" />
+                      </Button>
+                    )}
                     <Button
                       size="icon"
                       variant="ghost"
@@ -283,12 +302,30 @@ function Documentos() {
                     </Button>
                   </div>
                 </div>
-                <Campos campos={m.campos} />
-                {m.activo && (
-                  <Button className="w-full sm:w-auto" onClick={() => setGenerar(m)}>
-                    <FileDown className="mr-1 h-4 w-4" />
-                    Generar PDF
-                  </Button>
+                {esSoloDescarga(m) ? (
+                  m.activo && (
+                    <Button
+                      className="w-full sm:w-auto"
+                      onClick={() =>
+                        descargarDocumento(m.archivo_path, `${m.nombre}.pdf`).catch((e: Error) =>
+                          toast.error(e.message),
+                        )
+                      }
+                    >
+                      <Download className="mr-1 h-4 w-4" />
+                      Descargar PDF
+                    </Button>
+                  )
+                ) : (
+                  <>
+                    <Campos campos={m.campos} />
+                    {m.activo && (
+                      <Button className="w-full sm:w-auto" onClick={() => setGenerar(m)}>
+                        <FileDown className="mr-1 h-4 w-4" />
+                        Generar PDF
+                      </Button>
+                    )}
+                  </>
                 )}
               </Card>
             ))}
@@ -351,8 +388,9 @@ function Documentos() {
           <DialogHeader>
             <DialogTitle>{form?.id ? "Editar modelo" : "Subir modelo"}</DialogTitle>
             <DialogDescription>
-              Solo Word (.docx). El archivo se guarda tal cual; para cambiarlo, sube una versión
-              nueva.
+              Word (.docx) con llaves para generarlo con los datos de cada persona, o PDF para
+              anexos de solo lectura que se descargan tal cual. El archivo se guarda sin cambios;
+              para cambiarlo, sube una versión nueva.
             </DialogDescription>
           </DialogHeader>
           {form && (
@@ -365,28 +403,35 @@ function Documentos() {
             >
               <div className="space-y-1">
                 <Label htmlFor="archivo">
-                  {form.id ? "Reemplazar por otro Word (opcional)" : "Archivo de Word"}
+                  {form.id ? "Reemplazar por otro archivo (opcional)" : "Archivo de Word o PDF"}
                 </Label>
                 <Input
                   id="archivo"
                   type="file"
-                  accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf"
                   required={!form.id}
                   onChange={(e) => void elegirArchivo(e.target.files?.[0] ?? null)}
                 />
                 {form.error && <p className="text-sm text-state-error">{form.error}</p>}
               </div>
-              {form.campos && (
-                <div className="space-y-1">
-                  <Label>Campos encontrados</Label>
-                  {form.campos.length ? (
-                    <Campos campos={form.campos} />
-                  ) : (
-                    <p className="text-sm text-state-inactivo">
-                      No encontramos llaves {"{ }"} en el Word: el PDF saldrá igual para todos.
-                    </p>
-                  )}
-                </div>
+              {form.archivo && esPdf(form.archivo.name) ? (
+                <p className="text-sm text-muted-foreground">
+                  PDF de solo descarga: se baja tal cual, sin pedir persona ni datos.
+                </p>
+              ) : (
+                form.campos && (
+                  <div className="space-y-1">
+                    <Label>Campos encontrados</Label>
+                    {form.campos.length ? (
+                      <Campos campos={form.campos} />
+                    ) : (
+                      <p className="text-sm text-state-inactivo">
+                        No encontramos llaves {"{ }"} en el Word: el PDF saldrá igual para todos. Si
+                        es un anexo de solo lectura, súbelo mejor en PDF y se descargará directo.
+                      </p>
+                    )}
+                  </div>
+                )
               )}
               <div className="space-y-1">
                 <Label>Nombre</Label>
@@ -412,7 +457,7 @@ function Documentos() {
                   checked={form.activo}
                   onCheckedChange={(v) => setForm({ ...form, activo: v })}
                 />
-                <Label>Activo (se puede generar en PDF)</Label>
+                <Label>Activo (se puede generar o descargar)</Label>
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setForm(null)}>
