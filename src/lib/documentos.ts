@@ -148,14 +148,15 @@ export function useDocumentosGenerados() {
   });
 }
 
-// Descarga un archivo privado del bucket «documentos» con un enlace temporal.
+// Descarga un archivo privado del bucket «documentos». Se baja como blob y el nombre lo pone el navegador:
+// con el enlace «download» de Supabase los acentos llegaban codificados («Jes%C3%BAs»).
 export async function descargarDocumento(path: string, nombre: string) {
-  const { data, error } = await supabase.storage
-    .from("documentos")
-    .createSignedUrl(path, 60, { download: nombre });
+  const { data, error } = await supabase.storage.from("documentos").download(path);
   if (error || !data) throw new Error("No se pudo descargar el archivo.");
+  const url = URL.createObjectURL(data);
   const a = document.createElement("a");
-  a.href = data.signedUrl;
+  a.href = url;
   a.download = nombre;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

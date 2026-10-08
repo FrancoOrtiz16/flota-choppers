@@ -15,6 +15,7 @@ import {
   type DocumentoModelo,
 } from "@/lib/documentos";
 import { generarDocumento } from "@/lib/documentos.functions";
+import { nombreDocumento } from "@/lib/documentos-plantilla";
 import type { Chopper } from "@/lib/flota";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -120,10 +121,12 @@ export function GenerarDocumentoDialog({
     setPersona(null);
   };
 
+  const paraQuien = (destinatario || valores["nombre"] || "").trim();
+
   const generar = useMutation({
     mutationFn: async () => {
       if (!modelo) throw new Error("Elige un modelo.");
-      const nombre = (destinatario || valores["nombre"] || "").trim();
+      const nombre = paraQuien;
       if (nombre.length < 2) throw new Error("Escribe el nombre de la persona.");
       const vacios = modelo.campos.filter((c) => !valores[c]?.trim());
       if (vacios.length) throw new Error(`Completa: ${vacios.map(etiqueta).join(", ")}.`);
@@ -150,7 +153,10 @@ export function GenerarDocumentoDialog({
     <Dialog open={!!modelo} onOpenChange={(o) => !o && !generar.isPending && onCerrar()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Generar PDF · {modelo?.nombre}</DialogTitle>
+          <DialogTitle>
+            Generar PDF · {modelo?.nombre}
+            {paraQuien.length >= 2 && ` de ${paraQuien}`}
+          </DialogTitle>
           <DialogDescription>
             Elige para quién es o escribe los datos. Solo se reemplazan las llaves del Word; el
             resto queda igual al modelo.
@@ -244,6 +250,15 @@ export function GenerarDocumentoDialog({
                 </p>
               )}
             </div>
+          )}
+
+          {modelo && paraQuien.length >= 2 && (
+            <p className="text-sm text-muted-foreground">
+              Se descargará como{" "}
+              <span className="font-medium text-foreground">
+                {nombreDocumento(modelo.nombre, paraQuien)}.pdf
+              </span>
+            </p>
           )}
 
           <DialogFooter>

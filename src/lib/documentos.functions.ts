@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { nombreDocumento } from "@/lib/documentos-plantilla";
 
 // Genera el PDF de un modelo para una persona: un chopper, un candidato de Reclutamiento o datos escritos a mano.
 // Todo con la sesión del usuario, así RLS decide quién puede leer el modelo, subir el PDF y registrarlo.
@@ -34,7 +35,7 @@ export const generarDocumento = createServerFn({ method: "POST" })
       .from("documentos")
       .download(modelo.archivo_path);
     if (eA || !archivo) throw new Error("No se pudo leer el archivo del modelo.");
-    const nombre = `${modelo.nombre} - ${data.destinatario}`.replace(/[\\/:*?"<>|]+/g, " ").trim();
+    const nombre = nombreDocumento(modelo.nombre, data.destinatario);
     const pdf = await docxAPdf(rellenarDocx(await archivo.arrayBuffer(), data.valores), nombre);
 
     const pdfPath = `generados/${crypto.randomUUID()}.pdf`;

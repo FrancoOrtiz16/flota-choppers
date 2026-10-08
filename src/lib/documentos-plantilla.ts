@@ -23,3 +23,11 @@ export function explicarErrorPlantilla(e: unknown): string {
   }
   return "No se pudo leer el archivo. Asegúrate de que sea un Word .docx (no .doc antiguo).";
 }
+
+// Nombre del PDF generado, para saber de quién es al descargarlo: «Contrato Chopper Regular - María Pérez».
+export function nombreDocumento(modelo: string, destinatario: string): string {
+  return `${modelo} - ${destinatario}`
+    .replace(/[\\/:*?"<>|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
