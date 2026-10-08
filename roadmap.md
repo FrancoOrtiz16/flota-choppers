@@ -11,7 +11,7 @@
 - [x] Fase 9: tiempo de entrega esperado según los km del comercio al cliente, aprendido automáticamente del historial de 60 días por vehículo; estado A tiempo / Aceptable / Retraso por pedido y en el feedback.
 - [x] Fase 10: Reclutamiento alimentado por una hoja de Excel / Google Sheets: cada fila nueva aparece sola como candidato con su zona y sus documentos (enlaces); la web lleva la etapa Propuesta → Entrevista → Capacitación → Aprobado / Descartado, con fechas y notas. Resumen por zona. Sincronización automática y carga manual del archivo.
 - [x] Fase 11: inventario completo en Stock (`docs/plan-inventario-stock.md`). Incluye la Sede con mínimo, máximo y cobertura, los buffers de Soporte con arqueo, el stock por chopper con conteo (perdió, regaló o dañó: se ajusta y se puede cobrar como deuda), un libro de movimientos sin anulación, la conciliación y las alertas en el Resumen. No se retira a un chopper con productos en mano.
-- [x] Fase 12: Documentos. Administración sube los contratos y anexos modelo en Word (.docx) con los datos variables entre llaves ({nombre}, {cedula}…). Desde la ficha del chopper (pestaña Documentos) se generan en PDF, idénticos al Word, con sus datos; quedan guardados en la ficha. La conversión usa ConvertAPI.
+- [x] Fase 12: Documentos. Administración sube los contratos y anexos modelo en Word (.docx), con los datos variables entre llaves ({nombre}, {cedula}…). En la misma pantalla se genera el PDF, idéntico al Word, para un candidato de Reclutamiento, un chopper o datos escritos a mano; queda un historial para volver a descargarlo. La conversión usa ConvertAPI.
 
 ## Puesta en marcha
 

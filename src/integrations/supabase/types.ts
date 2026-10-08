@@ -205,8 +205,10 @@ export type Database = {
       }
       chopper_documentos: {
         Row: {
-          chopper_id: string
+          candidato_id: string | null
+          chopper_id: string | null
           created_at: string
+          destinatario: string
           generado_por: string | null
           id: string
           modelo_id: string | null
@@ -215,8 +217,10 @@ export type Database = {
           valores: Json
         }
         Insert: {
-          chopper_id: string
+          candidato_id?: string | null
+          chopper_id?: string | null
           created_at?: string
+          destinatario?: string
           generado_por?: string | null
           id?: string
           modelo_id?: string | null
@@ -225,8 +229,10 @@ export type Database = {
           valores?: Json
         }
         Update: {
-          chopper_id?: string
+          candidato_id?: string | null
+          chopper_id?: string | null
           created_at?: string
+          destinatario?: string
           generado_por?: string | null
           id?: string
           modelo_id?: string | null

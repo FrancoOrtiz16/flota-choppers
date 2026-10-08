@@ -3,17 +3,19 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AlertTriangle, Download, FileText, Pencil, Upload } from "lucide-react";
+import { AlertTriangle, Download, FileDown, FileText, Pencil, Upload } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { formatFecha } from "@/lib/format";
+import { formatFecha, formatFechaHora } from "@/lib/format";
+import { GenerarDocumentoDialog } from "@/components/documentos/GenerarDocumentoDialog";
 import {
   CAMPOS_AUTOMATICOS,
   descargarDocumento,
   detectarCampos,
   esAutomatico,
+  useDocumentosGenerados,
   useModelos,
   type DocumentoModelo,
 } from "@/lib/documentos";
@@ -73,6 +75,16 @@ function Documentos() {
     queryFn: () => consultarConversion(),
   });
   const [form, setForm] = useState<Form | null>(null);
+  const [generar, setGenerar] = useState<DocumentoModelo | null>(null);
+  const { data: generados } = useDocumentosGenerados();
+  const [busca, setBusca] = useState("");
+  const nombreModelo = (id: string | null) =>
+    modelos?.find((m) => m.id === id)?.nombre ?? "Modelo eliminado";
+  const historial = (generados ?? []).filter(
+    (d) =>
+      !busca.trim() ||
+      `${d.destinatario} ${d.nombre}`.toLowerCase().includes(busca.trim().toLowerCase()),
+  );
 
   // Al elegir el Word se leen sus llaves; si están mal escritas se avisa antes de subirlo.
   const elegirArchivo = async (archivo: File | null) => {
@@ -193,7 +205,7 @@ function Documentos() {
             <span className="font-mono text-foreground">
               Yo, {"{nombre}"}, titular de la cédula {"{cedula}"}…
             </span>
-            . Estas llaves se llenan solas desde la ficha:
+            . Estas llaves se llenan solas al elegir un candidato de Reclutamiento o un chopper:
           </p>
           <div className="flex flex-wrap gap-2">
             {CAMPOS_AUTOMATICOS.map((c) => (
@@ -218,7 +230,7 @@ function Documentos() {
           <EstadoVacio
             icono={FileText}
             titulo="Sin modelos"
-            descripcion="Sube el contrato y los anexos en Word para generarlos con los datos de cada chopper."
+            descripcion="Sube el contrato y los anexos en Word para generarlos en PDF con los datos de cada persona nueva."
           />
         ) : (
           <div className="grid gap-4 lg:grid-cols-2">
@@ -262,11 +274,67 @@ function Documentos() {
                   </div>
                 </div>
                 <Campos campos={m.campos} />
+                {m.activo && (
+                  <Button className="w-full sm:w-auto" onClick={() => setGenerar(m)}>
+                    <FileDown className="mr-1 h-4 w-4" />
+                    Generar PDF
+                  </Button>
+                )}
               </Card>
             ))}
           </div>
         )}
+
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold">PDF generados</h2>
+            <Input
+              placeholder="Buscar por persona o documento…"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              className="max-w-xs"
+            />
+          </div>
+          <Card className="divide-y">
+            {!historial.length ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">
+                {generados?.length
+                  ? "Nada coincide con la búsqueda."
+                  : "Todavía no se ha generado ningún PDF."}
+              </p>
+            ) : (
+              historial.map((d) => (
+                <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                  <div className="flex items-center gap-3">
+                    <FileText className="h-5 w-5 shrink-0 text-primary" />
+                    <div>
+                      <p className="font-medium">{d.destinatario || d.nombre}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {nombreModelo(d.modelo_id)} · {formatFechaHora(d.created_at)}
+                        {d.chopper_id ? " · chopper" : d.candidato_id ? " · candidato" : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      descargarDocumento(d.pdf_path, `${d.nombre}.pdf`).catch((e: Error) =>
+                        toast.error(e.message),
+                      )
+                    }
+                  >
+                    <Download className="mr-1 h-4 w-4" />
+                    PDF
+                  </Button>
+                </div>
+              ))
+            )}
+          </Card>
+        </section>
       </div>
+
+      <GenerarDocumentoDialog modelo={generar} onCerrar={() => setGenerar(null)} />
 
       <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
@@ -334,7 +402,7 @@ function Documentos() {
                   checked={form.activo}
                   onCheckedChange={(v) => setForm({ ...form, activo: v })}
                 />
-                <Label>Activo (se puede generar desde la ficha)</Label>
+                <Label>Activo (se puede generar en PDF)</Label>
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setForm(null)}>
@@ -361,7 +429,7 @@ function Campos({ campos }: { campos: string[] }) {
           key={c}
           variant="outline"
           className={`font-mono font-normal ${esAutomatico(c) ? "border-state-activo/40 text-state-activo" : ""}`}
-          title={esAutomatico(c) ? "Se llena desde la ficha" : "Se pide al generar"}
+          title={esAutomatico(c) ? "Se llena solo al elegir la persona" : "Se pide al generar"}
         >
           {`{${c}}`}
         </Badge>

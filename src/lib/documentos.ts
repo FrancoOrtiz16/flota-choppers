@@ -10,14 +10,15 @@ import { explicarErrorPlantilla } from "@/lib/documentos-plantilla";
 export type DocumentoModelo = Database["public"]["Tables"]["documento_modelos"]["Row"];
 export type ChopperDocumento = Database["public"]["Tables"]["chopper_documentos"]["Row"];
 
-// Datos que se rellenan solos desde la ficha del chopper. En el Word se escriben entre llaves: {nombre}, {cedula}…
-// Cualquier otra llave del modelo se pide al generar el documento.
+// Datos que se rellenan solos al elegir un chopper o un candidato de Reclutamiento. En el Word se escriben entre
+// llaves: {nombre}, {cedula}… Cualquier otra llave del modelo (y las que la persona no tenga) se pide al generar.
 export const CAMPOS_AUTOMATICOS = [
   { campo: "nombre", ayuda: "Nombre completo", ejemplo: "María Pérez" },
   { campo: "cedula", ayuda: "Cédula con formato", ejemplo: "V-12.345.678" },
   { campo: "cedula_numero", ayuda: "Cédula solo números", ejemplo: "12345678" },
   { campo: "whatsapp", ayuda: "Teléfono / WhatsApp", ejemplo: "0414-1234567" },
   { campo: "correo", ayuda: "Correo", ejemplo: "maria@correo.com" },
+  { campo: "direccion", ayuda: "Dirección (del candidato)", ejemplo: "Av. Principal, Caracas" },
   { campo: "codigo", ayuda: "Código del chopper", ejemplo: "MC-012" },
   { campo: "flota", ayuda: "Flota", ejemplo: "Motos Caracas" },
   { campo: "ciudad", ayuda: "Ciudad de la flota", ejemplo: "Caracas" },
@@ -43,22 +44,15 @@ const hoyCaracas = () => {
   return { dia: v("day"), mes: v("month"), anio: v("year") };
 };
 
-// Valores automáticos para un chopper (se pueden corregir en el formulario antes de generar).
-export function valoresChopper(c: Chopper): Record<string, string> {
+const cedulas = (valor: string | null | undefined) => {
+  const n = (valor ?? "").replace(/\D/g, "");
+  return { cedula: n ? `V-${Number(n).toLocaleString("es-VE")}` : "", cedula_numero: n };
+};
+
+// Fecha de hoy en los formatos que admiten los modelos.
+export function valoresFecha(): Record<string, string> {
   const { dia, mes, anio } = hoyCaracas();
-  const cedula = (c.cedula ?? "").replace(/\D/g, "");
-  const flota = flotaInfo(c.flota);
   return {
-    nombre: c.nombre ?? "",
-    cedula: cedula ? `V-${Number(cedula).toLocaleString("es-VE")}` : "",
-    cedula_numero: cedula,
-    whatsapp: c.whatsapp ?? "",
-    correo: c.correo ?? "",
-    codigo: c.codigo ?? "",
-    flota: flota.nombre,
-    ciudad: flota.codigo.endsWith("G") ? "Guarenas-Guatire" : "Caracas",
-    vehiculo: c.vehiculo ?? "",
-    tipo: c.tipo ?? "",
     fecha: `${dia} de ${mes} de ${anio}`,
     fecha_corta: new Intl.DateTimeFormat("es-VE", {
       timeZone: "America/Caracas",
@@ -69,6 +63,46 @@ export function valoresChopper(c: Chopper): Record<string, string> {
     dia,
     mes,
     anio,
+  };
+}
+
+// Candidato de Reclutamiento que todavía no es chopper.
+export function valoresCandidato(c: {
+  nombre: string;
+  cedula: string;
+  telefono: string;
+  correo: string;
+  direccion: string;
+  vehiculo: string;
+  zona: string;
+  zona_asignada: string;
+}): Record<string, string> {
+  return {
+    nombre: c.nombre,
+    ...cedulas(c.cedula),
+    whatsapp: c.telefono,
+    correo: c.correo,
+    direccion: c.direccion,
+    vehiculo: c.vehiculo,
+    ciudad: c.zona_asignada.trim() || c.zona,
+    ...valoresFecha(),
+  };
+}
+
+// Valores automáticos para un chopper (se pueden corregir en el formulario antes de generar).
+export function valoresChopper(c: Chopper): Record<string, string> {
+  const flota = flotaInfo(c.flota);
+  return {
+    nombre: c.nombre ?? "",
+    ...cedulas(c.cedula),
+    whatsapp: c.whatsapp ?? "",
+    correo: c.correo ?? "",
+    codigo: c.codigo ?? "",
+    flota: flota.nombre,
+    ciudad: flota.codigo.endsWith("G") ? "Guarenas-Guatire" : "Caracas",
+    vehiculo: c.vehiculo ?? "",
+    tipo: c.tipo ?? "",
+    ...valoresFecha(),
   };
 }
 
@@ -98,15 +132,16 @@ export function useModelos() {
   });
 }
 
-export function useDocumentosChopper(chopperId: string) {
+// Historial de PDFs generados (los más recientes primero).
+export function useDocumentosGenerados() {
   return useQuery({
-    queryKey: ["chopper_documentos", chopperId],
+    queryKey: ["chopper_documentos"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("chopper_documentos")
         .select("*")
-        .eq("chopper_id", chopperId)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(300);
       if (error) throw error;
       return data;
     },

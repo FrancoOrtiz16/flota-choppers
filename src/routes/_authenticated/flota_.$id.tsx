@@ -10,7 +10,6 @@ import { PedidosChopper } from "@/components/flota/PedidosChopper";
 import { IncidenciasChopper } from "@/components/flota/IncidenciasChopper";
 import { StockChopper } from "@/components/flota/StockChopper";
 import { DeudasChopper } from "@/components/flota/DeudasChopper";
-import { DocumentosChopper } from "@/components/flota/DocumentosChopper";
 import { EstadoBadge, FlotaBadge, TipoBadge } from "@/components/flota/Badges";
 import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { supabase } from "@/integrations/supabase/client";
@@ -111,7 +110,6 @@ function Ficha() {
             <TabsTrigger value="tiempos">Pedidos y tiempos</TabsTrigger>
             <TabsTrigger value="stock">Stock</TabsTrigger>
             <TabsTrigger value="incidencias">Incidencias</TabsTrigger>
-            <TabsTrigger value="documentos">Documentos</TabsTrigger>
             <TabsTrigger value="historial">Historial de cambios</TabsTrigger>
           </TabsList>
           <TabsContent value="datos">
@@ -143,7 +141,6 @@ function Ficha() {
           <TabsContent value="tiempos"><PedidosChopper chopperId={id} vehiculo={c.vehiculo} /></TabsContent>
           <TabsContent value="stock"><StockChopper chopperId={id} nombre={c.nombre ?? "Chopper"} whatsapp={c.whatsapp} /></TabsContent>
           <TabsContent value="incidencias"><IncidenciasChopper chopperId={id} /></TabsContent>
-          <TabsContent value="documentos"><DocumentosChopper chopper={c} /></TabsContent>
           <TabsContent value="historial">
             <Card className="divide-y">
               {!historial?.length ? <EstadoVacio titulo="Sin cambios registrados" /> : historial.map((h) => {
