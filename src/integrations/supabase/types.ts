@@ -897,6 +897,7 @@ export type Database = {
           activo: boolean
           codigo: string
           consumo_por_pedido: number
+          bolsas_json: boolean
           created_at: string
           descontar_desde: string
           id: string
@@ -911,6 +912,7 @@ export type Database = {
           activo?: boolean
           codigo: string
           consumo_por_pedido?: number
+          bolsas_json?: boolean
           created_at?: string
           descontar_desde?: string
           id?: string
@@ -925,6 +927,7 @@ export type Database = {
           activo?: boolean
           codigo?: string
           consumo_por_pedido?: number
+          bolsas_json?: boolean
           created_at?: string
           descontar_desde?: string
           id?: string

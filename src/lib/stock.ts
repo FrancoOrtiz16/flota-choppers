@@ -56,6 +56,7 @@ export function useStockHistorial(chopperId: string) {
 
 export function traducirErrorStock(msg: string): string {
   if (msg.includes("productos_codigo_key")) return "Ya existe un producto con ese código.";
+  if (msg.includes("productos_bolsas_json_unico")) return "Ya hay otro producto marcado como la bolsa del JSON de Tiempos.";
   if (msg.includes("productos_codigo_check")) return "El código solo admite mayúsculas, números y guiones.";
   if (msg.includes("stock_mov_ajuste_nota")) return "Explica el motivo del ajuste en la nota.";
   if (msg.includes("stock_mov_anulacion")) return "Indica el motivo de la anulación.";

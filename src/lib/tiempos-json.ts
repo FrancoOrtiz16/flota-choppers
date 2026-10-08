@@ -31,6 +31,7 @@ export const CAMPOS: DefCampo[] = [
   { campo: "productos_eliminados", nombre: "Productos eliminados", tipo: "entero", grupo: "Productos", alias: ["productoseliminados", "removeditems", "itemsremoved", "eliminados", "itemsnotfound", "notfound"] },
   { campo: "reemplazos_ofrecidos", nombre: "Reemplazos ofrecidos", tipo: "entero", grupo: "Productos", alias: ["reemplazosofrecidos", "replacementsoffered", "substitutionsoffered", "sustitucionesofrecidas"] },
   { campo: "reemplazos_aceptados", nombre: "Reemplazos aceptados", tipo: "entero", grupo: "Productos", alias: ["reemplazosaceptados", "replacementsaccepted", "substitutionsaccepted", "sustitucionesaceptadas"] },
+  { campo: "bolsas", nombre: "Bolsas Choppi usadas", tipo: "entero", grupo: "Productos", alias: ["bolsaschoppi", "bolsas", "cantidadbolsas", "bolsasusadas", "bolsaschopper", "bags", "bagsused", "choppibags"], ayuda: "Se descuentan del stock del chopper en el producto marcado como bolsa (Stock → Productos), en lugar del consumo fijo." },
   { campo: "distancia_km", nombre: "Distancia (km)", tipo: "numero", grupo: "Entrega", alias: ["distanciakm", "distancia", "distancekm", "distance", "km", "kilometros", "distancem", "distancemeters", "distanciametros", "metros"], ayuda: "Si la clave indica metros (distance_m, metros), se convierte a km." },
   { campo: "calificacion_cliente", nombre: "Calificación (1 a 5)", tipo: "entero", grupo: "Cliente", alias: ["calificacioncliente", "calificacion", "rating", "customerrating", "estrellas", "stars", "score"] },
   { campo: "comentario_cliente", nombre: "Comentario del cliente", tipo: "texto", grupo: "Cliente", alias: ["comentariocliente", "comentario", "comment", "customercomment", "review"] },
@@ -258,7 +259,7 @@ export type PedidoJson = {
   comercio: string | null; tipo_programacion: "asap" | "programmed" | null;
   creado_at: string | null; primera_asignacion_at: string | null; asignado_at: string | null; picking_at: string | null; inicio_picking_at: string | null; checkout_at: string | null; en_camino_at: string | null; entregado_at: string | null;
   cantidad_productos_pedidos: number | null; cantidad_productos_surtidos: number | null; productos_eliminados: number | null;
-  reemplazos_ofrecidos: number | null; reemplazos_aceptados: number | null;
+  reemplazos_ofrecidos: number | null; reemplazos_aceptados: number | null; bolsas: number | null;
   distancia_km: number | null; calificacion_cliente: number | null; comentario_cliente: string | null;
   cancelado: boolean | null; motivo_cancelacion: string | null;
   reasignaciones: number | null; id_chopper_anterior: string | null; cedula_chopper_anterior: string | null;
@@ -333,6 +334,7 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
       productos_eliminados: entero("productos_eliminados", "Productos eliminados"),
       reemplazos_ofrecidos: entero("reemplazos_ofrecidos", "Reemplazos ofrecidos"),
       reemplazos_aceptados: entero("reemplazos_aceptados", "Reemplazos aceptados"),
+      bolsas: entero("bolsas", "Bolsas Choppi usadas", 0, 100),
       distancia_km: km, calificacion_cliente: entero("calificacion_cliente", "Calificación", 1, 5),
       comentario_cliente: texto("comentario_cliente"), cancelado, motivo_cancelacion: texto("motivo_cancelacion"),
       // «reasignado: true/false» también vale (1 o 0 reasignaciones).
