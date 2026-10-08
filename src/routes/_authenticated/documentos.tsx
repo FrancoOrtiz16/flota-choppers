@@ -1,0 +1,371 @@
+import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { AlertTriangle, Download, FileText, Pencil, Upload } from "lucide-react";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { EstadoVacio } from "@/components/EstadoVacio";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { formatFecha } from "@/lib/format";
+import {
+  CAMPOS_AUTOMATICOS,
+  descargarDocumento,
+  detectarCampos,
+  esAutomatico,
+  useModelos,
+  type DocumentoModelo,
+} from "@/lib/documentos";
+import { estadoConversion } from "@/lib/documentos.functions";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+export const Route = createFileRoute("/_authenticated/documentos")({
+  head: () => ({
+    meta: [
+      { title: "Documentos — Choppi Flota" },
+      {
+        name: "description",
+        content: "Modelos de contratos y anexos en Word para generar el PDF de cada chopper.",
+      },
+      { property: "og:title", content: "Documentos — Choppi Flota" },
+      {
+        property: "og:description",
+        content: "Modelos de contratos y anexos en Word para generar el PDF de cada chopper.",
+      },
+    ],
+  }),
+  component: Documentos,
+});
+
+const MIME_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+type Form = {
+  id?: string;
+  nombre: string;
+  descripcion: string;
+  activo: boolean;
+  archivo: File | null;
+  campos: string[] | null;
+  error: string;
+};
+
+function Documentos() {
+  const { esAdmin, cargando } = useAuth();
+  const { data: modelos, isLoading } = useModelos();
+  const consultarConversion = useServerFn(estadoConversion);
+  const { data: conversion } = useQuery({
+    queryKey: ["documentos", "conversion"],
+    enabled: esAdmin,
+    queryFn: () => consultarConversion(),
+  });
+  const [form, setForm] = useState<Form | null>(null);
+
+  // Al elegir el Word se leen sus llaves; si están mal escritas se avisa antes de subirlo.
+  const elegirArchivo = async (archivo: File | null) => {
+    if (!form) return;
+    if (!archivo) return setForm({ ...form, archivo: null, campos: null, error: "" });
+    if (!archivo.name.toLowerCase().endsWith(".docx"))
+      return setForm({
+        ...form,
+        archivo: null,
+        campos: null,
+        error:
+          "Solo se aceptan archivos de Word .docx. Si es un .doc antiguo, ábrelo en Word y guárdalo como .docx.",
+      });
+    try {
+      const campos = detectarCampos(await archivo.arrayBuffer());
+      setForm({
+        ...form,
+        archivo,
+        campos,
+        error: "",
+        nombre: form.nombre || archivo.name.replace(/\.docx$/i, ""),
+      });
+    } catch (e) {
+      setForm({ ...form, archivo: null, campos: null, error: (e as Error).message });
+    }
+  };
+
+  const guardar = useMutation({
+    mutationFn: async (f: Form) => {
+      if (!f.id && !f.archivo) throw new Error("Elige el archivo de Word.");
+      let archivo: { archivo_path: string; archivo_nombre: string; campos: string[] } | object = {};
+      if (f.archivo && f.campos) {
+        // Cada versión se guarda aparte: el archivo subido no se sobrescribe nunca.
+        const path = `modelos/${crypto.randomUUID()}.docx`;
+        const { error } = await supabase.storage
+          .from("documentos")
+          .upload(path, f.archivo, { contentType: MIME_DOCX });
+        if (error) throw new Error("No se pudo subir el archivo.");
+        archivo = { archivo_path: path, archivo_nombre: f.archivo.name, campos: f.campos };
+      }
+      const fila = {
+        nombre: f.nombre.trim(),
+        descripcion: f.descripcion.trim(),
+        activo: f.activo,
+        ...archivo,
+      };
+      const { error } = f.id
+        ? await supabase.from("documento_modelos").update(fila).eq("id", f.id)
+        : await supabase
+            .from("documento_modelos")
+            .insert(fila as typeof fila & { archivo_path: string; archivo_nombre: string });
+      if (error)
+        throw new Error(
+          error.message.includes("row-level security")
+            ? "Solo administración puede guardar modelos."
+            : "No se pudo guardar el modelo.",
+        );
+    },
+    onSuccess: () => {
+      toast.success("Modelo guardado");
+      setForm(null);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (!cargando && !esAdmin) return <Navigate to="/" />;
+  const editar = (m: DocumentoModelo) =>
+    setForm({
+      id: m.id,
+      nombre: m.nombre,
+      descripcion: m.descripcion,
+      activo: m.activo,
+      archivo: null,
+      campos: null,
+      error: "",
+    });
+
+  return (
+    <AppLayout
+      titulo="Documentos"
+      breadcrumbs={["Inicio", "Documentos"]}
+      acciones={
+        <Button
+          onClick={() =>
+            setForm({
+              nombre: "",
+              descripcion: "",
+              activo: true,
+              archivo: null,
+              campos: null,
+              error: "",
+            })
+          }
+        >
+          <Upload className="mr-1 h-4 w-4" />
+          Subir modelo
+        </Button>
+      }
+    >
+      <div className="space-y-6">
+        {conversion && !conversion.configurada && (
+          <Card className="flex gap-3 border-state-inactivo/40 bg-state-inactivo/5 p-4 text-sm">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-state-inactivo" />
+            <p>
+              Falta la clave de ConvertAPI para generar los PDF. En Lovable, agrega el secreto{" "}
+              <b className="font-mono">CONVERTAPI_SECRET</b> con el API Token de tu cuenta en
+              convertapi.com. Mientras tanto puedes subir los modelos.
+            </p>
+          </Card>
+        )}
+
+        <Card className="space-y-3 p-5">
+          <h2 className="font-semibold">Cómo preparar el Word</h2>
+          <p className="text-sm text-muted-foreground">
+            Escribe en el documento, entre llaves, los datos que cambian para cada chopper; todo lo
+            demás (texto, formato, logos, tablas, firmas) queda exactamente igual en el PDF. Por
+            ejemplo:{" "}
+            <span className="font-mono text-foreground">
+              Yo, {"{nombre}"}, titular de la cédula {"{cedula}"}…
+            </span>
+            . Estas llaves se llenan solas desde la ficha:
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {CAMPOS_AUTOMATICOS.map((c) => (
+              <Badge
+                key={c.campo}
+                variant="outline"
+                className="font-normal"
+                title={`Ejemplo: ${c.ejemplo}`}
+              >
+                <span className="mr-1 font-mono">{`{${c.campo}}`}</span>
+                <span className="text-muted-foreground">{c.ayuda}</span>
+              </Badge>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Cualquier otra llave (por ejemplo <span className="font-mono">{"{placa}"}</span> o{" "}
+            <span className="font-mono">{"{direccion}"}</span>) se pide al generar el documento.
+          </p>
+        </Card>
+
+        {isLoading ? null : !modelos?.length ? (
+          <EstadoVacio
+            icono={FileText}
+            titulo="Sin modelos"
+            descripcion="Sube el contrato y los anexos en Word para generarlos con los datos de cada chopper."
+          />
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {modelos.map((m) => (
+              <Card key={m.id} className={`space-y-3 p-5 ${m.activo ? "" : "opacity-60"}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold">
+                      {m.nombre}
+                      {!m.activo && " · Desactivado"}
+                    </p>
+                    {m.descripcion && (
+                      <p className="text-sm text-muted-foreground">{m.descripcion}</p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {m.archivo_nombre} · actualizado el {formatFecha(m.updated_at)}
+                    </p>
+                  </div>
+                  <div className="flex gap-1">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label="Descargar Word original"
+                      title="Descargar Word original"
+                      onClick={() =>
+                        descargarDocumento(m.archivo_path, m.archivo_nombre).catch((e: Error) =>
+                          toast.error(e.message),
+                        )
+                      }
+                    >
+                      <Download className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label="Editar"
+                      onClick={() => editar(m)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+                <Campos campos={m.campos} />
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{form?.id ? "Editar modelo" : "Subir modelo"}</DialogTitle>
+            <DialogDescription>
+              Solo Word (.docx). El archivo se guarda tal cual; para cambiarlo, sube una versión
+              nueva.
+            </DialogDescription>
+          </DialogHeader>
+          {form && (
+            <form
+              className="grid gap-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                guardar.mutate(form);
+              }}
+            >
+              <div className="space-y-1">
+                <Label htmlFor="archivo">
+                  {form.id ? "Reemplazar por otro Word (opcional)" : "Archivo de Word"}
+                </Label>
+                <Input
+                  id="archivo"
+                  type="file"
+                  accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  required={!form.id}
+                  onChange={(e) => void elegirArchivo(e.target.files?.[0] ?? null)}
+                />
+                {form.error && <p className="text-sm text-state-error">{form.error}</p>}
+              </div>
+              {form.campos && (
+                <div className="space-y-1">
+                  <Label>Campos encontrados</Label>
+                  {form.campos.length ? (
+                    <Campos campos={form.campos} />
+                  ) : (
+                    <p className="text-sm text-state-inactivo">
+                      No encontramos llaves {"{ }"} en el Word: el PDF saldrá igual para todos.
+                    </p>
+                  )}
+                </div>
+              )}
+              <div className="space-y-1">
+                <Label>Nombre</Label>
+                <Input
+                  required
+                  minLength={2}
+                  value={form.nombre}
+                  onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+                  placeholder="Contrato de servicio"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Descripción</Label>
+                <Textarea
+                  rows={2}
+                  value={form.descripcion}
+                  onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
+                  placeholder="Opcional: cuándo se usa"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch
+                  checked={form.activo}
+                  onCheckedChange={(v) => setForm({ ...form, activo: v })}
+                />
+                <Label>Activo (se puede generar desde la ficha)</Label>
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setForm(null)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={guardar.isPending || !!form.error}>
+                  {guardar.isPending ? "Guardando…" : "Guardar"}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+    </AppLayout>
+  );
+}
+
+function Campos({ campos }: { campos: string[] }) {
+  if (!campos.length) return <p className="text-xs text-muted-foreground">Sin campos variables.</p>;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {campos.map((c) => (
+        <Badge
+          key={c}
+          variant="outline"
+          className={`font-mono font-normal ${esAutomatico(c) ? "border-state-activo/40 text-state-activo" : ""}`}
+          title={esAutomatico(c) ? "Se llena desde la ficha" : "Se pide al generar"}
+        >
+          {`{${c}}`}
+        </Badge>
+      ))}
+    </div>
+  );
+}

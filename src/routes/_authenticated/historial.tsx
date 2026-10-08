@@ -30,7 +30,8 @@ export const Route = createFileRoute("/_authenticated/historial")({
 const TABLAS: Record<string, string> = {
   usuarios: "Usuarios", choppers: "Choppers", turnos: "Turnos", debts: "Deudas", payments: "Pagos", feedbacks: "Feedbacks", incidencias: "Incidencias",
   orders: "Pedidos", productos: "Productos", inventario_movimientos: "Movimientos de stock", stock_ubicaciones: "Ubicaciones de stock",
-  uniforme_movimientos: "Uniformes", candidatos: "Candidatos",
+  uniforme_movimientos: "Uniformes", candidatos: "Candidatos", stock_conteos: "Conteos de stock",
+  documento_modelos: "Modelos de documentos", chopper_documentos: "Documentos de choppers",
 };
 
 function HistorialPage() {

@@ -203,6 +203,39 @@ export type Database = {
           },
         ]
       }
+      chopper_documentos: {
+        Row: {
+          chopper_id: string
+          created_at: string
+          generado_por: string | null
+          id: string
+          modelo_id: string | null
+          nombre: string
+          pdf_path: string
+          valores: Json
+        }
+        Insert: {
+          chopper_id: string
+          created_at?: string
+          generado_por?: string | null
+          id?: string
+          modelo_id?: string | null
+          nombre: string
+          pdf_path: string
+          valores?: Json
+        }
+        Update: {
+          chopper_id?: string
+          created_at?: string
+          generado_por?: string | null
+          id?: string
+          modelo_id?: string | null
+          nombre?: string
+          pdf_path?: string
+          valores?: Json
+        }
+        Relationships: []
+      }
       choppers: {
         Row: {
           cedula: string
@@ -400,6 +433,45 @@ export type Database = {
             referencedColumns: ["chopper_id"]
           },
         ]
+      }
+      documento_modelos: {
+        Row: {
+          activo: boolean
+          archivo_nombre: string
+          archivo_path: string
+          campos: string[]
+          created_at: string
+          created_by: string | null
+          descripcion: string
+          id: string
+          nombre: string
+          updated_at: string
+        }
+        Insert: {
+          activo?: boolean
+          archivo_nombre: string
+          archivo_path: string
+          campos?: string[]
+          created_at?: string
+          created_by?: string | null
+          descripcion?: string
+          id?: string
+          nombre: string
+          updated_at?: string
+        }
+        Update: {
+          activo?: boolean
+          archivo_nombre?: string
+          archivo_path?: string
+          campos?: string[]
+          created_at?: string
+          created_by?: string | null
+          descripcion?: string
+          id?: string
+          nombre?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       feedbacks: {
         Row: {

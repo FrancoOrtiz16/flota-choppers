@@ -11,6 +11,7 @@
 - [x] Fase 9: tiempo de entrega esperado según los km del comercio al cliente, aprendido automáticamente del historial de 60 días por vehículo; estado A tiempo / Aceptable / Retraso por pedido y en el feedback.
 - [x] Fase 10: Reclutamiento alimentado por una hoja de Excel / Google Sheets: cada fila nueva aparece sola como candidato con su zona y sus documentos (enlaces); la web lleva la etapa Propuesta → Entrevista → Capacitación → Aprobado / Descartado, con fechas y notas. Resumen por zona. Sincronización automática y carga manual del archivo.
 - [x] Fase 11: inventario completo en Stock (`docs/plan-inventario-stock.md`). Incluye la Sede con mínimo, máximo y cobertura, los buffers de Soporte con arqueo, el stock por chopper con conteo (perdió, regaló o dañó: se ajusta y se puede cobrar como deuda), un libro de movimientos sin anulación, la conciliación y las alertas en el Resumen. No se retira a un chopper con productos en mano.
+- [x] Fase 12: Documentos. Administración sube los contratos y anexos modelo en Word (.docx) con los datos variables entre llaves ({nombre}, {cedula}…). Desde la ficha del chopper (pestaña Documentos) se generan en PDF, idénticos al Word, con sus datos; quedan guardados en la ficha. La conversión usa ConvertAPI.
 
 ## Puesta en marcha
 
@@ -19,9 +20,10 @@
 3. Crear los usuarios desde Usuarios; solo Administración puede otorgar roles.
 4. Registrar choppers y sus turnos; después asociar bolsos, deudas y pagos.
 5. En Stock → Productos, poner el precio de venta de cada producto (para cobrar mermas) y registrar en Stock → Sede un «Ingreso de proveedor» con lo que haya físicamente en la sede. En Stock → Soporte, crear un buffer por cada persona de Soporte que reparte.
-6. Descargar la plantilla de pedidos desde Feedback, completar sus columnas e importarla. Asociar los pedidos por ID del sistema o cédula. Revisar filas sin chopper.
-7. Generar feedback por período, revisar el borrador, exportar PDF y enviar por WhatsApp. Marcar la lectura cuando el chopper lo confirme.
-8. En Reclutamiento → Conexión con Excel, pegar el enlace de la hoja (compartida como «Cualquier persona con el enlace puede ver»). Para que se sincronice aunque nadie tenga la pantalla abierta, programar en Lovable un cron que haga POST a `/api/cron/sincronizar-candidatos` cada 5 minutos.
-9. Publicar desde Lovable cuando los datos de configuración y permisos estén revisados.
+6. Crear una cuenta en convertapi.com y guardar su API Token en Lovable como secreto `CONVERTAPI_SECRET`. Después, subir en Documentos los contratos y anexos en Word.
+7. Descargar la plantilla de pedidos desde Feedback, completar sus columnas e importarla. Asociar los pedidos por ID del sistema o cédula. Revisar filas sin chopper.
+8. Generar feedback por período, revisar el borrador, exportar PDF y enviar por WhatsApp. Marcar la lectura cuando el chopper lo confirme.
+9. En Reclutamiento → Conexión con Excel, pegar el enlace de la hoja (compartida como «Cualquier persona con el enlace puede ver»). Para que se sincronice aunque nadie tenga la pantalla abierta, programar en Lovable un cron que haga POST a `/api/cron/sincronizar-candidatos` cada 5 minutos.
+10. Publicar desde Lovable cuando los datos de configuración y permisos estén revisados.
 
 La base de datos arranca sin datos operativos reales. Los cálculos de saldos, cuotas y tiempos residen en la base de datos; las exportaciones CSV reflejan los datos visibles. La URL de WhatsApp abre el servicio externo, pero no confirma automáticamente la entrega del mensaje.

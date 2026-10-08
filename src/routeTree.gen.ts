@@ -15,6 +15,7 @@ import { Route as RestablecerRouteImport } from './routes/restablecer'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedConfiguracionRouteImport } from './routes/_authenticated/configuracion'
 import { Route as AuthenticatedDeudasRouteImport } from './routes/_authenticated/deudas'
+import { Route as AuthenticatedDocumentosRouteImport } from './routes/_authenticated/documentos'
 import { Route as AuthenticatedFeedbackRouteImport } from './routes/_authenticated/feedback'
 import { Route as AuthenticatedFlotaRouteImport } from './routes/_authenticated/flota'
 import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
@@ -57,6 +58,11 @@ const AuthenticatedConfiguracionRoute =
 const AuthenticatedDeudasRoute = AuthenticatedDeudasRouteImport.update({
   id: '/deudas',
   path: '/deudas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDocumentosRoute = AuthenticatedDocumentosRouteImport.update({
+  id: '/documentos',
+  path: '/documentos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedFeedbackRoute = AuthenticatedFeedbackRouteImport.update({
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/restablecer': typeof RestablecerRoute
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/deudas': typeof AuthenticatedDeudasRoute
+  '/documentos': typeof AuthenticatedDocumentosRoute
   '/feedback': typeof AuthenticatedFeedbackRoute
   '/flota': typeof AuthenticatedFlotaRoute
   '/historial': typeof AuthenticatedHistorialRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/restablecer': typeof RestablecerRoute
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/deudas': typeof AuthenticatedDeudasRoute
+  '/documentos': typeof AuthenticatedDocumentosRoute
   '/feedback': typeof AuthenticatedFeedbackRoute
   '/flota': typeof AuthenticatedFlotaRoute
   '/historial': typeof AuthenticatedHistorialRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/restablecer': typeof RestablecerRoute
   '/_authenticated/configuracion': typeof AuthenticatedConfiguracionRoute
   '/_authenticated/deudas': typeof AuthenticatedDeudasRoute
+  '/_authenticated/documentos': typeof AuthenticatedDocumentosRoute
   '/_authenticated/feedback': typeof AuthenticatedFeedbackRoute
   '/_authenticated/flota': typeof AuthenticatedFlotaRoute
   '/_authenticated/historial': typeof AuthenticatedHistorialRoute
@@ -197,6 +206,7 @@ export interface FileRouteTypes {
     | '/restablecer'
     | '/configuracion'
     | '/deudas'
+    | '/documentos'
     | '/feedback'
     | '/flota'
     | '/historial'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/restablecer'
     | '/configuracion'
     | '/deudas'
+    | '/documentos'
     | '/feedback'
     | '/flota'
     | '/historial'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/restablecer'
     | '/_authenticated/configuracion'
     | '/_authenticated/deudas'
+    | '/_authenticated/documentos'
     | '/_authenticated/feedback'
     | '/_authenticated/flota'
     | '/_authenticated/historial'
@@ -302,6 +314,13 @@ declare module '@tanstack/react-router' {
       path: '/deudas'
       fullPath: '/deudas'
       preLoaderRoute: typeof AuthenticatedDeudasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/documentos': {
+      id: '/_authenticated/documentos'
+      path: '/documentos'
+      fullPath: '/documentos'
+      preLoaderRoute: typeof AuthenticatedDocumentosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/feedback': {
@@ -401,6 +420,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedConfiguracionRoute: typeof AuthenticatedConfiguracionRoute
   AuthenticatedDeudasRoute: typeof AuthenticatedDeudasRoute
+  AuthenticatedDocumentosRoute: typeof AuthenticatedDocumentosRoute
   AuthenticatedFeedbackRoute: typeof AuthenticatedFeedbackRoute
   AuthenticatedFlotaRoute: typeof AuthenticatedFlotaRoute
   AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
@@ -419,6 +439,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedConfiguracionRoute: AuthenticatedConfiguracionRoute,
   AuthenticatedDeudasRoute: AuthenticatedDeudasRoute,
+  AuthenticatedDocumentosRoute: AuthenticatedDocumentosRoute,
   AuthenticatedFeedbackRoute: AuthenticatedFeedbackRoute,
   AuthenticatedFlotaRoute: AuthenticatedFlotaRoute,
   AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,
