@@ -8,6 +8,13 @@
       "when": 1791562402436,
       "tag": "0000_choppers_codigo_cambio_flota",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791562996577,
+      "tag": "0001_deuda_bolso_devuelto_saldada",
+      "breakpoints": true
     }
   ]
 }
