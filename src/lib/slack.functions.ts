@@ -255,3 +255,129 @@ export const enviarTiemposSlack = createServerFn({ method: "POST" })
     }
     return { pedidos: pedidos.length };
   });
+
+// Envía a Slack los choppers activos en una fecha (día de Caracas, por defecto hoy) con la hora de su turno de ese día
+// de la semana, agrupados por flota. Cuentan los choppers en estado «Activo» cuyo turno del día tiene horario; los que
+// tienen el día por confirmar (NC) se nombran aparte. Lee choppers y turnos con la sesión del usuario (RLS).
+const CAMPOS_DIA = ["dom", "lun", "mar", "mie", "jue", "vie", "sab"] as const;
+const FLOTAS_SLACK: Record<string, string> = {
+  CC: "Carros Caracas",
+  MC: "Motos Caracas",
+  CG: "Carros Guarenas-Guatire",
+  MG: "Motos Guarenas-Guatire",
+};
+const hora12 = (h: string | null) => {
+  if (!h) return "—";
+  const [hh, mm] = h.split(":").map(Number);
+  const h12 = hh! % 12 === 0 ? 12 : hh! % 12;
+  return `${h12}${mm ? `:${String(mm).padStart(2, "0")}` : ""} ${hh! >= 12 ? "pm" : "am"}`;
+};
+
+export const enviarChoppersActivosSlack = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ fecha: dia.optional() }).parse(input ?? {}))
+  .handler(async ({ data, context }) => {
+    const webhook = process.env["SLACK_WEBHOOK_URL"];
+    if (!webhook)
+      throw new Error("Falta configurar el webhook de Slack (secreto SLACK_WEBHOOK_URL).");
+
+    const fecha = data.fecha ?? diaHoy();
+    const campo = CAMPOS_DIA[new Date(`${fecha}T12:00:00-04:00`).getUTCDay()]!;
+    const [choppers, turnos] = await Promise.all([
+      context.supabase.from("choppers").select(`nombre, flota, ${campo}`).eq("estado", "Activo"),
+      context.supabase
+        .from("turnos")
+        .select("codigo, hora_inicio, hora_fin, break_inicio, break_fin"),
+    ]);
+    if (choppers.error) throw new Error(choppers.error.message);
+    if (turnos.error) throw new Error(turnos.error.message);
+    const turno = new Map(turnos.data.map((t) => [t.codigo, t]));
+    const filas = (choppers.data as unknown as Record<string, string | null>[]).map((c) => ({
+      nombre: c["nombre"] ?? "—",
+      flota: c["flota"] ?? "",
+      turno: c[campo] ? turno.get(c[campo]!) : undefined,
+      codigo: c[campo],
+    }));
+    const activos = filas
+      .filter((c) => c.turno?.hora_inicio)
+      .sort(
+        (a, b) =>
+          a.turno!.hora_inicio!.localeCompare(b.turno!.hora_inicio!) ||
+          a.nombre.localeCompare(b.nombre),
+      );
+    const porConfirmar = filas
+      .filter((c) => c.codigo === "NC")
+      .map((c) => c.nombre)
+      .sort();
+
+    const titulo = `Choppers activos · ${textoDia(fecha)}`;
+    const linea = (c: (typeof activos)[number]) => {
+      const t = c.turno!;
+      const brk = t.break_inicio ? ` (break ${hora12(t.break_inicio)}–${hora12(t.break_fin)})` : "";
+      return `• *${c.nombre}* — ${hora12(t.hora_inicio)} a ${hora12(t.hora_fin)}${brk}`;
+    };
+    // Una sección por flota; si una flota no cabe en un bloque se parte en varios.
+    const cuerpo = Object.entries(FLOTAS_SLACK).flatMap(([codigo, nombre]) => {
+      const lista = activos.filter((c) => c.flota === codigo);
+      if (!lista.length) return [];
+      const bloques: object[] = [];
+      let actual = `*${nombre}* · ${lista.length}`;
+      for (const l of lista.map(linea)) {
+        if (actual.length + l.length + 1 > MAX_TEXTO) {
+          bloques.push({ type: "section", text: { type: "mrkdwn", text: actual } });
+          actual = l;
+        } else actual += `\n${l}`;
+      }
+      bloques.push({ type: "section", text: { type: "mrkdwn", text: actual } });
+      return bloques;
+    });
+    const todos: object[] = [
+      { type: "header", text: { type: "plain_text", text: titulo.slice(0, 150) } },
+      {
+        type: "context",
+        elements: [
+          {
+            type: "mrkdwn",
+            text: `${activos.length} ${activos.length === 1 ? "chopper activo" : "choppers activos"} según su horario semanal`,
+          },
+        ],
+      },
+      ...(cuerpo.length
+        ? cuerpo
+        : [
+            {
+              type: "section",
+              text: { type: "mrkdwn", text: "No hay choppers con turno ese día." },
+            },
+          ]),
+      ...(porConfirmar.length
+        ? [
+            {
+              type: "context",
+              elements: [
+                {
+                  type: "mrkdwn",
+                  text: `Por confirmar (${porConfirmar.length}): ${porConfirmar.join(", ")}`.slice(
+                    0,
+                    MAX_TEXTO,
+                  ),
+                },
+              ],
+            },
+          ]
+        : []),
+    ];
+
+    for (let i = 0; i < todos.length; i += MAX_BLOQUES) {
+      const res = await fetch(webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: `${titulo} (${activos.length})`,
+          blocks: todos.slice(i, i + MAX_BLOQUES),
+        }),
+      });
+      if (!res.ok) throw new Error(`Slack rechazó el mensaje: ${await res.text()}`);
+    }
+    return { choppers: activos.length };
+  });
