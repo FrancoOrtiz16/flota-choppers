@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as RestablecerRouteImport } from './routes/restablecer'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedAsistenciaRouteImport } from './routes/_authenticated/asistencia'
 import { Route as AuthenticatedConfiguracionRouteImport } from './routes/_authenticated/configuracion'
 import { Route as AuthenticatedDeudasRouteImport } from './routes/_authenticated/deudas'
 import { Route as AuthenticatedDocumentosRouteImport } from './routes/_authenticated/documentos'
@@ -47,6 +48,11 @@ const RestablecerRoute = RestablecerRouteImport.update({
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAsistenciaRoute = AuthenticatedAsistenciaRouteImport.update({
+  id: '/asistencia',
+  path: '/asistencia',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedConfiguracionRoute =
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
   '/restablecer': typeof RestablecerRoute
+  '/asistencia': typeof AuthenticatedAsistenciaRoute
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/deudas': typeof AuthenticatedDeudasRoute
   '/documentos': typeof AuthenticatedDocumentosRoute
@@ -157,6 +164,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/restablecer': typeof RestablecerRoute
+  '/asistencia': typeof AuthenticatedAsistenciaRoute
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/deudas': typeof AuthenticatedDeudasRoute
   '/documentos': typeof AuthenticatedDocumentosRoute
@@ -180,6 +188,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/restablecer': typeof RestablecerRoute
+  '/_authenticated/asistencia': typeof AuthenticatedAsistenciaRoute
   '/_authenticated/configuracion': typeof AuthenticatedConfiguracionRoute
   '/_authenticated/deudas': typeof AuthenticatedDeudasRoute
   '/_authenticated/documentos': typeof AuthenticatedDocumentosRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/restablecer'
+    | '/asistencia'
     | '/configuracion'
     | '/deudas'
     | '/documentos'
@@ -224,6 +234,7 @@ export interface FileRouteTypes {
   to:
     | '/auth'
     | '/restablecer'
+    | '/asistencia'
     | '/configuracion'
     | '/deudas'
     | '/documentos'
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/restablecer'
+    | '/_authenticated/asistencia'
     | '/_authenticated/configuracion'
     | '/_authenticated/deudas'
     | '/_authenticated/documentos'
@@ -300,6 +312,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/asistencia': {
+      id: '/_authenticated/asistencia'
+      path: '/asistencia'
+      fullPath: '/asistencia'
+      preLoaderRoute: typeof AuthenticatedAsistenciaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/configuracion': {
@@ -418,6 +437,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAsistenciaRoute: typeof AuthenticatedAsistenciaRoute
   AuthenticatedConfiguracionRoute: typeof AuthenticatedConfiguracionRoute
   AuthenticatedDeudasRoute: typeof AuthenticatedDeudasRoute
   AuthenticatedDocumentosRoute: typeof AuthenticatedDocumentosRoute
@@ -437,6 +457,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAsistenciaRoute: AuthenticatedAsistenciaRoute,
   AuthenticatedConfiguracionRoute: AuthenticatedConfiguracionRoute,
   AuthenticatedDeudasRoute: AuthenticatedDeudasRoute,
   AuthenticatedDocumentosRoute: AuthenticatedDocumentosRoute,

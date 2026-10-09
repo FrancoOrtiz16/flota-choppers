@@ -14,6 +14,67 @@ export type Database = {
   }
   public: {
     Tables: {
+      asistencias: {
+        Row: {
+          chopper_id: string
+          compensa_falta_id: string | null
+          created_at: string
+          fecha: string
+          id: string
+          nota: string
+          registrado_por: string | null
+          tipo: string
+          turno: string | null
+          updated_at: string
+        }
+        Insert: {
+          chopper_id: string
+          compensa_falta_id?: string | null
+          created_at?: string
+          fecha: string
+          id?: string
+          nota?: string
+          registrado_por?: string | null
+          tipo: string
+          turno?: string | null
+          updated_at?: string
+        }
+        Update: {
+          chopper_id?: string
+          compensa_falta_id?: string | null
+          created_at?: string
+          fecha?: string
+          id?: string
+          nota?: string
+          registrado_por?: string | null
+          tipo?: string
+          turno?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "asistencias_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asistencias_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asistencias_compensa_falta_id_fkey"
+            columns: ["compensa_falta_id"]
+            isOneToOne: true
+            referencedRelation: "asistencias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           accion: string
@@ -2873,6 +2934,41 @@ export type Database = {
       }
     }
     Functions: {
+      asistencia_chopper: {
+        Args: { _chopper: string; _desde: string; _hasta: string }
+        Returns: {
+          asistencia_id: string | null
+          compensa_fecha: string | null
+          compensada_por: string | null
+          estado: string
+          fecha: string
+          hora_fin: string | null
+          hora_inicio: string | null
+          nota: string | null
+          pedidos: number
+          turno: string | null
+        }[]
+      }
+      asistencia_fijos: {
+        Args: { _desde: string; _hasta: string }
+        Returns: {
+          chopper_id: string
+          codigo: string
+          compensaciones: number
+          estado: string
+          faltas: number
+          flota: string
+          justificadas: number
+          nombre: string
+          pendientes_total: number
+          programados: number
+          trabajados: number
+        }[]
+      }
+      turno_programado: {
+        Args: { _chopper: string; _fecha: string }
+        Returns: string
+      }
       confirmar_deuda_merma: {
         Args: { _movimiento_id: string; _numero_cuotas?: number }
         Returns: string
