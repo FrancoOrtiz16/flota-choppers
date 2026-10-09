@@ -3,7 +3,7 @@ import { useState } from "react";
 import { MessageCircle, Plus, Download } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
-import { useChoppers, useDebts, downloadCsv, CONCEPTOS_DEUDA, ESTADOS_DEUDA, estadoDeudaClase } from "@/lib/operaciones";
+import { useChoppers, useDebts, downloadCsv, CONCEPTOS_DEUDA, ESTADOS_DEUDA, estadoDeudaClase, FILTRO_DEUDAS_ACTIVAS, deudaActiva } from "@/lib/operaciones";
 import { DeudaDialog } from "@/components/deudas/DeudasDialogs";
 import { EtiquetaBadge } from "@/components/flota/Badges";
 import { FLOTAS } from "@/lib/flota";
@@ -14,9 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 export const Route=createFileRoute("/_authenticated/deudas")({head:()=>({meta:[{title:"Bolsos y Deudas — Choppi Flota"},{name:"description",content:"Control de bolsos, uniformes, cuotas y saldos pendientes de los choppers."},{property:"og:title",content:"Bolsos y Deudas — Choppi Flota"},{property:"og:description",content:"Control de bolsos, uniformes, cuotas y saldos pendientes de los choppers."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"}]}),component:Deudas});
 function Deudas(){
- const enviarWhatsApp=useEnviarWhatsApp(); const {data:deudas,isLoading,error}=useDebts(); const {data:choppers}=useChoppers(); const [abierto,setAbierto]=useState(false); const [filtro,setFiltro]=useState("Todos"); const [flota,setFlota]=useState("Todas"); const [conceptoFiltro,setConceptoFiltro]=useState("Todos");
+ const enviarWhatsApp=useEnviarWhatsApp(); const {data:deudas,isLoading,error}=useDebts(); const {data:choppers}=useChoppers(); const [abierto,setAbierto]=useState(false); const [filtro,setFiltro]=useState(FILTRO_DEUDAS_ACTIVAS); const [flota,setFlota]=useState("Todas"); const [conceptoFiltro,setConceptoFiltro]=useState("Todos");
 
- const filtered=(deudas??[]).filter(d=>(filtro==="Todos"||d.estado_deuda===filtro)&&(flota==="Todas"||d.flota===flota)&&(conceptoFiltro==="Todos"||d.concepto===conceptoFiltro));
+ const filtered=(deudas??[]).filter(d=>(filtro===FILTRO_DEUDAS_ACTIVAS?deudaActiva(d):filtro==="Todas"||d.estado_deuda===filtro)&&(flota==="Todas"||d.flota===flota)&&(conceptoFiltro==="Todos"||d.concepto===conceptoFiltro));
  return <AppLayout titulo="Bolsos y Deudas" breadcrumbs={["Inicio","Bolsos y Deudas"]} acciones={<div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>downloadCsv("deudas.csv",filtered)}><Download/>CSV</Button><Button size="sm" onClick={()=>setAbierto(true)}><Plus/>Nueva deuda</Button></div>}>
  <div className="space-y-6"><div className="grid gap-4 sm:grid-cols-3"><Card className="p-5"><p className="text-sm text-muted-foreground">Saldo pendiente</p><p className="metric-value">{formatUSD((deudas??[]).reduce((a,d)=>a+Number(d.saldo),0))}</p></Card><Card className="p-5"><p className="text-sm text-muted-foreground">Cuotas pendientes</p><p className="metric-value">{(deudas??[]).reduce((a,d)=>a+Number(d.cuotas_pendientes??0),0)}</p></Card><Card className="p-5"><p className="text-sm text-muted-foreground">Retirados con deuda</p><p className="metric-value text-destructive">{(deudas??[]).filter(d=>d.estado_deuda==="Retirado con deuda").length}</p></Card></div>
  <div className="flex flex-wrap gap-3"><Select value={filtro} onValueChange={setFiltro}><SelectTrigger className="w-48"><SelectValue/></SelectTrigger><SelectContent>{["Todos",...ESTADOS_DEUDA].map(x=><SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select><Select value={flota} onValueChange={setFlota}><SelectTrigger className="w-44"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Todas">Todas las flotas</SelectItem>{FLOTAS.map(x=><SelectItem key={x.codigo} value={x.codigo}>{x.nombre}</SelectItem>)}</SelectContent></Select><Select value={conceptoFiltro} onValueChange={setConceptoFiltro}><SelectTrigger className="w-44"><SelectValue/></SelectTrigger><SelectContent>{["Todos",...CONCEPTOS_DEUDA].map(x=><SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select></div>
