@@ -1,12 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useServerFn } from "@tanstack/react-start";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { restablecerConEnlace } from "@/lib/cuenta.functions";
 import { enRecuperacion, errorEnlace, limpiarRecuperacion } from "@/lib/recuperacion";
 import { ThemeToggle } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,7 @@ export const Route = createFileRoute("/restablecer")({
 
 const esquema = z
   .object({
+    actual: z.string(),
     password: z.string().min(8, "Usa al menos 8 caracteres"),
     confirmar: z.string(),
   })
@@ -38,7 +41,8 @@ function Restablecer() {
   const navigate = useNavigate();
   const { session, user, cargando } = useAuth();
   const [guardando, setGuardando] = useState(false);
-  const form = useForm<Formulario>({ resolver: zodResolver(esquema), defaultValues: { password: "", confirmar: "" } });
+  const form = useForm<Formulario>({ resolver: zodResolver(esquema), defaultValues: { actual: "", password: "", confirmar: "" } });
+  const restablecer = useServerFn(restablecerConEnlace);
 
   const temporal = user?.user_metadata?.["debe_cambiar_password"] === true && !enRecuperacion();
 
@@ -47,16 +51,42 @@ function Restablecer() {
   }, []);
 
   async function onSubmit(v: Formulario) {
+    // Supabase exige la contraseña actual para cambiarla: con la temporal se pide en el formulario;
+    // con el enlace del correo no se conoce, así que la guarda el servidor tras validar el enlace.
+    if (temporal && !v.actual) {
+      form.setError("actual", { message: "Escribe la contraseña temporal que te dieron" });
+      return;
+    }
     setGuardando(true);
-    const { error } = await supabase.auth.updateUser({ password: v.password, data: { debe_cambiar_password: false } });
+    let mensaje: string | null = null;
+    if (temporal) {
+      const { error } = await supabase.auth.updateUser({
+        password: v.password,
+        current_password: v.actual,
+        data: { debe_cambiar_password: false },
+      });
+      mensaje = error?.message ?? null;
+    } else {
+      try {
+        await restablecer({ data: { password: v.password } });
+        await supabase.auth.refreshSession();
+      } catch (e) {
+        mensaje = (e as Error).message;
+      }
+    }
     setGuardando(false);
-    if (error) {
+    if (mensaje) {
+      const m = mensaje.toLowerCase();
       toast.error(
-        error.message.includes("different from the old")
+        m.includes("different from the old")
           ? "La contraseña nueva debe ser distinta de la anterior."
-          : error.message.includes("weak") || error.message.includes("characters")
-            ? "La contraseña es muy débil. Usa letras y números."
-            : "No pudimos guardar la contraseña: " + error.message,
+          : m.includes("current password") || m.includes("invalid credentials")
+            ? "La contraseña temporal no es correcta."
+            : m.includes("weak") || m.includes("pwned") || m.includes("characters")
+              ? "La contraseña es muy débil o muy común. Usa una más larga con letras y números."
+              : m.includes("enlace")
+                ? mensaje
+                : "No pudimos guardar la contraseña: " + mensaje,
       );
       return;
     }
@@ -92,9 +122,16 @@ function Restablecer() {
             </div>
           ) : (
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              {temporal && (
+                <div className="space-y-2">
+                  <Label htmlFor="actual">Contraseña temporal</Label>
+                  <Input id="actual" type="password" autoComplete="current-password" autoFocus {...form.register("actual")} />
+                  {form.formState.errors.actual && <p className="text-xs text-destructive">{form.formState.errors.actual.message}</p>}
+                </div>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="password">Contraseña nueva</Label>
-                <Input id="password" type="password" autoComplete="new-password" autoFocus {...form.register("password")} />
+                <Input id="password" type="password" autoComplete="new-password" autoFocus={!temporal} {...form.register("password")} />
                 {form.formState.errors.password && <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>}
               </div>
               <div className="space-y-2">
