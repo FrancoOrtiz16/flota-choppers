@@ -5,7 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { flotaInfo, type Chopper } from "@/lib/flota";
-import { explicarErrorPlantilla } from "@/lib/documentos-plantilla";
+import { useChoppers } from "@/lib/operaciones";
+import { explicarErrorPlantilla, nombreDocumento } from "@/lib/documentos-plantilla";
 
 export type DocumentoModelo = Database["public"]["Tables"]["documento_modelos"]["Row"];
 export type ChopperDocumento = Database["public"]["Tables"]["chopper_documentos"]["Row"];
@@ -124,6 +125,66 @@ export function detectarCampos(archivo: ArrayBuffer): string[] {
 // Anexos de solo lectura: se suben ya en PDF y se descargan tal cual, sin persona, sin conversión y sin historial.
 export const esSoloDescarga = (m: Pick<DocumentoModelo, "archivo_path">) =>
   m.archivo_path.toLowerCase().endsWith(".pdf");
+
+// Personas para las que se genera un documento o se envía un correo: candidatos de Reclutamiento o choppers.
+export type OrigenPersona = "candidato" | "chopper";
+export type Persona = {
+  id: string;
+  origen: OrigenPersona;
+  nombre: string;
+  detalle: string;
+  valores: Record<string, string>;
+};
+export function usePersonas(origen: OrigenPersona | "manual", enabled: boolean): Persona[] {
+  const { data: choppers } = useChoppers();
+  const { data: candidatos } = useQuery({
+    queryKey: ["candidatos", "para-documentos"],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("candidatos")
+        .select(
+          "id, nombre, cedula, telefono, correo, direccion, vehiculo, zona, zona_asignada, etapa",
+        )
+        .neq("etapa", "Descartado")
+        .order("fecha_registro", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      return data;
+    },
+  });
+  if (origen === "candidato")
+    return (candidatos ?? []).map((c) => ({
+      id: c.id,
+      origen,
+      nombre: c.nombre,
+      detalle: [c.cedula && `V-${c.cedula}`, c.zona_asignada || c.zona, c.etapa]
+        .filter(Boolean)
+        .join(" · "),
+      valores: valoresCandidato(c),
+    }));
+  if (origen === "chopper")
+    return (choppers ?? [])
+      .filter((c) => c.estado !== "Retirado")
+      .map((c) => ({
+        id: c.id!,
+        origen,
+        nombre: c.nombre ?? "",
+        detalle: [c.codigo, c.cedula && `V-${c.cedula}`, c.estado].filter(Boolean).join(" · "),
+        valores: valoresChopper(c as Chopper),
+      }));
+  return [];
+}
+
+// Nombre con el que se descarga o adjunta un PDF generado. Los viejos se guardaron como «Contrato Chopper Regular - …»:
+// se usa el nombre actual.
+export function nombrePdfGenerado(
+  d: Pick<ChopperDocumento, "modelo_id" | "destinatario" | "nombre">,
+  modelos: Pick<DocumentoModelo, "id" | "nombre">[] | undefined,
+) {
+  const modelo = modelos?.find((m) => m.id === d.modelo_id)?.nombre;
+  return `${modelo && d.destinatario ? nombreDocumento(modelo, d.destinatario) : d.nombre}.pdf`;
+}
 
 export function useModelos() {
   return useQuery({

@@ -1,6 +1,7 @@
 # Plan: enviar documentos por correo desde Documentos
 
-Estado: **propuesta, sin empezar** (08/10/2026). Antes de escribir código, revisar cómo conectar Gmail en Lovable.
+Estado: **implementado** (09/10/2026). Falta conectar Gmail (soporte@choppiapp.com) en Lovable y probar el primer envío.
+Se decidió que los mensajes guardados llevan copias (CC) y anexos fijos, opcionales.
 
 ## Lo decidido
 

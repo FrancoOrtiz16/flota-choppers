@@ -402,6 +402,124 @@ export type Database = {
           },
         ]
       }
+      correo_envios: {
+        Row: {
+          adjuntos: Json
+          asunto: string
+          candidato_id: string | null
+          cc: string[]
+          cco: string[]
+          chopper_id: string | null
+          created_at: string
+          destinatario: string
+          enviado_por: string | null
+          error: string | null
+          estado: string
+          gmail_id: string | null
+          id: string
+          mensaje: string
+          para: string[]
+          plantilla_id: string | null
+        }
+        Insert: {
+          adjuntos?: Json
+          asunto: string
+          candidato_id?: string | null
+          cc?: string[]
+          cco?: string[]
+          chopper_id?: string | null
+          created_at?: string
+          destinatario?: string
+          enviado_por?: string | null
+          error?: string | null
+          estado: string
+          gmail_id?: string | null
+          id?: string
+          mensaje?: string
+          para: string[]
+          plantilla_id?: string | null
+        }
+        Update: {
+          adjuntos?: Json
+          asunto?: string
+          candidato_id?: string | null
+          cc?: string[]
+          cco?: string[]
+          chopper_id?: string | null
+          created_at?: string
+          destinatario?: string
+          enviado_por?: string | null
+          error?: string | null
+          estado?: string
+          gmail_id?: string | null
+          id?: string
+          mensaje?: string
+          para?: string[]
+          plantilla_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "correo_envios_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: false
+            referencedRelation: "candidatos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "correo_envios_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "correo_envios_plantilla_id_fkey"
+            columns: ["plantilla_id"]
+            isOneToOne: false
+            referencedRelation: "correo_plantillas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      correo_plantillas: {
+        Row: {
+          activo: boolean
+          anexos: string[]
+          asunto: string
+          cc: string[]
+          created_at: string
+          created_by: string | null
+          id: string
+          mensaje: string
+          nombre: string
+          updated_at: string
+        }
+        Insert: {
+          activo?: boolean
+          anexos?: string[]
+          asunto?: string
+          cc?: string[]
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          mensaje?: string
+          nombre: string
+          updated_at?: string
+        }
+        Update: {
+          activo?: boolean
+          anexos?: string[]
+          asunto?: string
+          cc?: string[]
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          mensaje?: string
+          nombre?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       debts: {
         Row: {
           chopper_id: string

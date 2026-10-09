@@ -1,22 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useChoppers } from "@/lib/operaciones";
 import {
   CAMPOS_AUTOMATICOS,
   descargarDocumento,
   esAutomatico,
-  valoresCandidato,
-  valoresChopper,
+  usePersonas,
   valoresFecha,
   type DocumentoModelo,
+  type OrigenPersona,
+  type Persona,
 } from "@/lib/documentos";
 import { generarDocumento } from "@/lib/documentos.functions";
+import type { BorradorCorreo } from "@/components/documentos/EnviarCorreoDialog";
 import { nombreDocumento } from "@/lib/documentos-plantilla";
-import type { Chopper } from "@/lib/flota";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,8 +29,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-type Origen = "candidato" | "chopper" | "manual";
-type Persona = { id: string; nombre: string; detalle: string; valores: Record<string, string> };
+type Origen = OrigenPersona | "manual";
 
 const ayuda = (campo: string) => CAMPOS_AUTOMATICOS.find((c) => c.campo === campo)?.ayuda;
 // «fecha_ingreso» → «Fecha ingreso»
@@ -43,28 +41,14 @@ const normal = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLower
 export function GenerarDocumentoDialog({
   modelo,
   onCerrar,
+  onEnviar,
 }: {
   modelo: DocumentoModelo | null;
   onCerrar: () => void;
+  // Atajo para mandar por correo el PDF recién generado.
+  onEnviar?: (borrador: BorradorCorreo) => void;
 }) {
   const generarFn = useServerFn(generarDocumento);
-  const { data: choppers } = useChoppers();
-  const { data: candidatos } = useQuery({
-    queryKey: ["candidatos", "para-documentos"],
-    enabled: !!modelo,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("candidatos")
-        .select(
-          "id, nombre, cedula, telefono, correo, direccion, vehiculo, zona, zona_asignada, etapa",
-        )
-        .neq("etapa", "Descartado")
-        .order("fecha_registro", { ascending: false })
-        .limit(500);
-      if (error) throw error;
-      return data;
-    },
-  });
   const [origen, setOrigen] = useState<Origen>("candidato");
   const [busca, setBusca] = useState("");
   const [persona, setPersona] = useState<Persona | null>(null);
@@ -81,27 +65,7 @@ export function GenerarDocumentoDialog({
     setValores(Object.fromEntries(modelo.campos.map((c) => [c, valoresFecha()[c] ?? ""])));
   }, [modelo]);
 
-  const personas: Persona[] = useMemo(() => {
-    if (origen === "candidato")
-      return (candidatos ?? []).map((c) => ({
-        id: c.id,
-        nombre: c.nombre,
-        detalle: [c.cedula && `V-${c.cedula}`, c.zona_asignada || c.zona, c.etapa]
-          .filter(Boolean)
-          .join(" · "),
-        valores: valoresCandidato(c),
-      }));
-    if (origen === "chopper")
-      return (choppers ?? [])
-        .filter((c) => c.estado !== "Retirado")
-        .map((c) => ({
-          id: c.id!,
-          nombre: c.nombre ?? "",
-          detalle: [c.codigo, c.cedula && `V-${c.cedula}`, c.estado].filter(Boolean).join(" · "),
-          valores: valoresChopper(c as Chopper),
-        }));
-    return [];
-  }, [origen, candidatos, choppers]);
+  const personas = usePersonas(origen, !!modelo);
   const t = normal(busca.trim());
   const filtradas = personas
     .filter((p) => !t || normal(`${p.nombre} ${p.detalle}`).includes(t))
@@ -140,10 +104,27 @@ export function GenerarDocumentoDialog({
         },
       });
       await descargarDocumento(r.pdfPath, r.nombre);
-      return r.nombre;
+      const correo = valores["correo"]?.trim() || persona?.valores["correo"] || "";
+      const borrador: BorradorCorreo = {
+        adjuntos: [{ path: r.pdfPath, nombre: r.nombre }],
+        para: correo ? [correo.toLowerCase()] : [],
+        destinatario: nombre,
+        valores: { ...(persona?.valores ?? {}), ...valores, nombre },
+        ...(persona && origen === "chopper" ? { chopperId: persona.id } : {}),
+        ...(persona && origen === "candidato" ? { candidatoId: persona.id } : {}),
+      };
+      return { nombre: r.nombre, borrador };
     },
-    onSuccess: (nombre) => {
-      toast.success("PDF generado", { description: nombre });
+    onSuccess: ({ nombre, borrador }) => {
+      toast.success("PDF generado", {
+        description: nombre,
+        ...(onEnviar
+          ? {
+              duration: 15_000,
+              action: { label: "Enviar por correo", onClick: () => onEnviar(borrador) },
+            }
+          : {}),
+      });
       onCerrar();
     },
     onError: (e: Error) => toast.error(e.message),
