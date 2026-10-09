@@ -242,6 +242,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "chopper_documentos_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: false
+            referencedRelation: "candidatos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chopper_documentos_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: false
+            referencedRelation: "candidatos_lista"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "chopper_documentos_chopper_id_fkey"
             columns: ["chopper_id"]
             isOneToOne: false
@@ -466,11 +480,32 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "correo_envios_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: false
+            referencedRelation: "candidatos_lista"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "correo_envios_chopper_id_fkey"
             columns: ["chopper_id"]
             isOneToOne: false
             referencedRelation: "choppers"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "correo_envios_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "correo_envios_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
           },
           {
             foreignKeyName: "correo_envios_plantilla_id_fkey"
