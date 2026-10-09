@@ -46,8 +46,8 @@ export const CONCEPTOS_DEUDA = ["Bolso","Camisa","Chaqueta","Adelanto","Daño a 
 export const conceptosPara = (vehiculo: string | null | undefined) => vehiculo === "Carro" ? CONCEPTOS_DEUDA.filter((c) => c !== "Bolso") : CONCEPTOS_DEUDA;
 export const ESTADOS_BOLSO = ["Tiene bolso nuevo","Tiene bolso viejo","Tiene bolso propio","Dar bolso nuevo","Devolver bolso viejo","Bolso devuelto"] as const;
 export const METODOS_PAGO = ["Pago Móvil","Transferencia","Zelle","Binance","Efectivo","Descuento de pago"] as const;
-export const ESTADOS_DEUDA = ["Pendiente","Pagado","Retirado con deuda","Sin plan de pago"] as const;
-export const estadoDeudaClase: Record<string,string> = { "Pendiente":"bg-state-inactivo/15 text-state-inactivo border-state-inactivo/30", "Pagado":"bg-state-activo/15 text-state-activo border-state-activo/30", "Retirado con deuda":"bg-state-error/15 text-state-error border-state-error/30", "Sin plan de pago":"bg-state-retirado/15 text-state-retirado border-state-retirado/30" };
+export const ESTADOS_DEUDA = ["Pendiente","Pagado","Saldada por devolución","Retirado con deuda","Sin plan de pago"] as const;
+export const estadoDeudaClase: Record<string,string> = { "Pendiente":"bg-state-inactivo/15 text-state-inactivo border-state-inactivo/30", "Pagado":"bg-state-activo/15 text-state-activo border-state-activo/30", "Saldada por devolución":"bg-state-activo/15 text-state-activo border-state-activo/30", "Retirado con deuda":"bg-state-error/15 text-state-error border-state-error/30", "Sin plan de pago":"bg-state-retirado/15 text-state-retirado border-state-retirado/30" };
 export function traducirErrorDeuda(msg: string) {
   if (/El abono supera|Las cuotas previas|Solo administración|Solo se admiten deudas|Solo se puede anular/.test(msg)) return msg + ".";
   if (msg.includes("payments_void_reason")) return "Indica el motivo de la anulación.";
