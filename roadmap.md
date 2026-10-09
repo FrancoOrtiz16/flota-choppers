@@ -13,6 +13,7 @@
 - [x] Fase 11: inventario completo en Stock (`docs/plan-inventario-stock.md`). Incluye la Sede con mínimo, máximo y cobertura, los buffers de Soporte con arqueo, el stock por chopper con conteo (perdió, regaló o dañó: se ajusta y se puede cobrar como deuda), un libro de movimientos sin anulación, la conciliación y las alertas en el Resumen. No se retira a un chopper con productos en mano.
 - [x] Fase 12: Documentos. Administración sube los contratos y anexos modelo en Word (.docx), con los datos variables entre llaves ({nombre}, {cedula}…). En la misma pantalla se genera el PDF, idéntico al Word, para un candidato de Reclutamiento, un chopper o datos escritos a mano; queda un historial para volver a descargarlo. La conversión usa ConvertAPI. Los anexos de solo lectura se suben en PDF y se descargan tal cual.
 - [x] Fase 13: correo desde Documentos (`docs/plan-correo-documentos.md`). Solo Administración redacta un correo parecido a Gmail, con Para, CC, CCO, asunto y mensaje, y adjunta PDF generados, anexos de solo descarga o archivos propios. Sale del Gmail de soporte@choppiapp.com. Los mensajes guardados traen asunto y mensaje con llaves, copias fijas y anexos fijos. Al generar un PDF hay un atajo «Enviar por correo». Queda un historial de envíos, también de los fallidos.
+- [x] Ajuste: Bolsos y Deudas abre con el filtro «Deudas activas» (solo las que aún tienen saldo pendiente); «Todas» y los estados sueltos siguen disponibles.
 
 ## Puesta en marcha
 
