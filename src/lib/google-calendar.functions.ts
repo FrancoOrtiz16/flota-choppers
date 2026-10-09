@@ -2,6 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+async function exigirAdmin(supabase: { rpc: (fn: string, args: unknown) => PromiseLike<{ data: unknown }> }, userId: string) {
+  const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+  if (data !== true) throw new Error("Reclutamiento es solo para administradores");
+}
+
 // Duración de cada cita: la usa el evento del calendario y la web para avisar de choques de horario.
 export const MINUTOS_CITA = { entrevista: 30, capacitacion: 120 } as const;
 const CITAS = {
@@ -20,6 +25,7 @@ export const sincronizarCitaCalendar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ candidatoId: z.string().uuid(), tipo: z.enum(["entrevista", "capacitacion"]) }).parse(input))
   .handler(async ({ data, context }): Promise<ResultadoCalendar> => {
+    await exigirAdmin(context.supabase as never, context.userId);
     const { calendarConfigurado, guardarEvento, borrarEvento } = await import("@/lib/google-calendar.server");
     if (!calendarConfigurado()) return { estado: "sin_configurar" };
     const cita = CITAS[data.tipo];
@@ -66,7 +72,8 @@ export const sincronizarCitaCalendar = createServerFn({ method: "POST" })
 // Si el servidor tiene los secretos de Google Calendar (no llama a Google).
 export const calendarConectado = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await exigirAdmin(context.supabase as never, context.userId);
     const { calendarConfigurado } = await import("@/lib/google-calendar.server");
     return calendarConfigurado();
   });
@@ -81,6 +88,7 @@ export const verificarCitaCalendar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ candidatoId: z.string().uuid(), tipo: z.enum(["entrevista", "capacitacion"]) }).parse(input))
   .handler(async ({ data, context }): Promise<EstadoCitaCalendar> => {
+    await exigirAdmin(context.supabase as never, context.userId);
     const { calendarConfigurado, leerEvento } = await import("@/lib/google-calendar.server");
     if (!calendarConfigurado()) return { estado: "sin_configurar" };
     const cita = CITAS[data.tipo];

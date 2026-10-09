@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/_authenticated/reclutamiento")({
       { property: "og:description", content: "Propuestas, entrevistas y capacitación de nuevos choppers, alimentadas desde la hoja de Excel." },
     ],
   }),
-  component: Reclutamiento,
+  component: ReclutamientoPage,
 });
 
 const TODAS = "todas";
@@ -101,6 +101,14 @@ function rangoPeriodo(periodo: string): { desde: string; hasta: string } {
   const dias = Number(periodo);
   if (!dias) return { desde: "", hasta: "" };
   return { desde: diaCaracas(new Date(Date.now() - (dias - 1) * 86_400_000).toISOString()), hasta: hoy };
+}
+
+// Reclutamiento es solo de administración; soporte vuelve al inicio.
+function ReclutamientoPage() {
+  const { esAdmin, cargando } = useAuth();
+  if (!cargando && !esAdmin) return <Navigate to="/" />;
+  if (!esAdmin) return null;
+  return <Reclutamiento />;
 }
 
 function Reclutamiento() {
