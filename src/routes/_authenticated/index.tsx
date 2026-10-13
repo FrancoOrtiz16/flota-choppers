@@ -107,6 +107,7 @@ function TarjetaCancelados({ mes }: { mes: string }) {
         ASAP {asap?.cancelados ?? 0} ({porcentaje(asap?.porcentaje_cancelados)}) · Programados {prog?.cancelados ?? 0} ({porcentaje(prog?.porcentaje_cancelados)})
       </p>
       <p className="mt-1 text-xs text-muted-foreground">De {total?.pedidos ?? 0} pedidos del mes</p>
+      {!!total?.sin_fondos && <p className="mt-1 text-xs text-muted-foreground">{total.sin_fondos} por pago no validado (no cuentan en el %)</p>}
     </div>
   );
 }
@@ -159,7 +160,7 @@ function PedidosCancelados({ mes }: { mes: string }) {
           <p className="mb-2 text-sm font-semibold">Por motivo</p>
           <ul className="space-y-1 text-sm">
             {motivos.slice(0, 8).map(([m, n]) => (
-              <li key={m} className="flex justify-between gap-3"><span className="truncate" title={m}>{m}</span><span className="tabular-nums text-muted-foreground">{n} · {porcentaje((n / lista.length) * 100)}</span></li>
+              <li key={m} className="flex justify-between gap-3"><span className="truncate" title={m}>{m}{m.trim().toLowerCase() === "payment_not_validated" && <span className="text-muted-foreground"> · no cuenta en el %</span>}</span><span className="tabular-nums text-muted-foreground">{n} · {porcentaje((n / lista.length) * 100)}</span></li>
             ))}
           </ul>
         </div>
@@ -174,7 +175,7 @@ function PedidosCancelados({ mes }: { mes: string }) {
                   <td className="p-3">{p.tipo_programacion === "programmed" ? "Programado" : "ASAP"}</td>
                   <td className="p-3">{p.chopper_id ? <Link to="/flota/$id" params={{ id: p.chopper_id }} className="text-primary hover:underline">{p.chopper_nombre}</Link> : <span className="text-muted-foreground">Sin chopper</span>}</td>
                   <td className="p-3">{p.comercio}</td>
-                  <td className="p-3">{p.motivo}</td>
+                  <td className="p-3">{p.motivo}{p.sin_fondos && <span className="block text-xs text-muted-foreground">No cuenta en el %</span>}</td>
                 </tr>
               ))}
             </tbody>

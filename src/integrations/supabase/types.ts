@@ -2669,6 +2669,7 @@ export type Database = {
           id: string | null
           mes: string | null
           motivo: string | null
+          sin_fondos: boolean | null
           tipo_programacion: string | null
         }
         Relationships: [
@@ -2700,6 +2701,7 @@ export type Database = {
           cancelados: number | null
           pedidos: number | null
           porcentaje_cancelados: number | null
+          sin_fondos: number | null
           tipo_programacion: string | null
         }
         Relationships: []
@@ -2710,6 +2712,7 @@ export type Database = {
           mes: string | null
           pedidos: number | null
           porcentaje_cancelados: number | null
+          sin_fondos: number | null
           tipo_programacion: string | null
         }
         Relationships: []
