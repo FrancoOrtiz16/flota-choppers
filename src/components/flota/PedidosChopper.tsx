@@ -2,7 +2,8 @@ import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Timer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { ESTANDAR_POR_PRODUCTO, STAGES, average, colorEntrega, colorEntregaDistancia, colorSeleccion, colorTiempo, useModeloEntrega } from "@/lib/operaciones";
+import { useEstandares, estandarVigente } from "@/lib/feedback";
+import { ESTANDAR_POR_PRODUCTO, STAGES, average, colorEntrega, colorEntregaDistancia, colorSeleccion, colorTiempo, isoToday, useModeloEntrega } from "@/lib/operaciones";
 import { diaCaracas, formatFechaHora, formatHoraExacta, mesCaracas, nombreMes } from "@/lib/format";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { PedidoForm } from "@/components/pedidos/PedidoForm";
@@ -44,7 +45,15 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
   });
   const { data: modelo } = useModeloEntrega();
   const margen = modelo?.find((m) => m.vehiculo === (vehiculo === "Carro" ? "Carro" : "Moto"))?.margen;
-  const estandar = (etapa: string) => standards?.find((s) => s.etapa === etapa && s.vehiculo === (vehiculo === "Carro" ? "Carro" : "Moto"));
+  // Llegada, caja y minuto por producto salen de los estándares con vigencia (Configuración → Estándares de tiempo).
+  const { data: estandares } = useEstandares();
+  const vigente = estandarVigente(estandares, isoToday());
+  const estandar = (etapa: string) => {
+    if (vigente && etapa === "llegada_comercio") return { meta_min: vigente.meta_llegada_min, maximo_min: vigente.max_llegada_min };
+    if (vigente && etapa === "caja_pago") return { meta_min: vigente.meta_caja_min, maximo_min: vigente.max_caja_min };
+    if (vigente && etapa === ESTANDAR_POR_PRODUCTO.key) return { meta_min: vigente.meta_min_por_producto, maximo_min: vigente.max_min_por_producto };
+    return standards?.find((s) => s.etapa === etapa && s.vehiculo === (vehiculo === "Carro" ? "Carro" : "Moto"));
+  };
 
   // Pedidos agrupados por mes de creación (hora de Caracas), del más reciente al más antiguo.
   const actual = diaCaracas(new Date().toISOString()).slice(0, 7);

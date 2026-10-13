@@ -2,6 +2,9 @@ const TZ = "America/Caracas";
 
 export function formatFecha(valor: string | Date | null | undefined): string {
   if (!valor) return "—";
+  // Un día sin hora («2026-10-05») ya es un día de Caracas: pasarlo por Date lo leería como medianoche UTC y mostraría el día anterior.
+  const dia = typeof valor === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor) : null;
+  if (dia) return `${dia[3]}/${dia[2]}/${dia[1]}`;
   const d = typeof valor === "string" ? new Date(valor) : valor;
   if (Number.isNaN(d.getTime())) return "—";
   return new Intl.DateTimeFormat("es-VE", {

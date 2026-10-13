@@ -21,8 +21,9 @@ export const CAMPOS: DefCampo[] = [
   { campo: "creado_at", nombre: "Creado", tipo: "fecha", grupo: "Tiempos", alias: ["creadoat", "creado", "fechacreacion", "fechadecreacion", "createdat", "created", "orderedat", "fechapedido", "placedat", "fecha"] },
   { campo: "primera_asignacion_at", nombre: "Primera asignación (si se reasignó)", tipo: "fecha", grupo: "Tiempos", alias: ["primeraasignacionat", "primeraasignacion", "asignacioninicial", "asignadoinicial", "primerasignado", "firstassignedat", "firstassigned", "firstassignmentat", "originalassignedat"], ayuda: "Solo si el pedido pasó por otro chopper: hora en que se asignó por primera vez." },
   { campo: "asignado_at", nombre: "Asignado al chopper que entregó", tipo: "fecha", grupo: "Tiempos", alias: ["asignadoat", "asignado", "fechaasignacion", "assignedat", "assigned", "acceptedat", "aceptadoat", "driverassignedat", "ultimaasignacionat", "ultimaasignacion", "reasignadoat", "reassignedat", "lastassignedat"], ayuda: "Si hubo reasignación, la hora en que lo recibió el chopper final (la última asignación)." },
-  { campo: "picking_at", nombre: "Llegó al comercio / inicia selección", tipo: "fecha", grupo: "Tiempos", alias: ["pickingat", "picking", "llegadacomercio", "llegadaalcomercio", "arrivedatstore", "arrivedstoreat", "storearrivalat", "atstoreat", "inicioseleccion"] },
+  { campo: "picking_at", nombre: "Llegó al comercio / inicia selección", tipo: "fecha", grupo: "Tiempos", alias: ["pickingat", "picking", "llegadacomercioat", "llegadacomercio", "llegadaalcomercio", "arrivedatstore", "arrivedstoreat", "storearrivalat", "atstoreat", "inicioseleccion"] },
   { campo: "inicio_picking_at", nombre: "Inició el picking (1.er producto confirmado)", tipo: "fecha", grupo: "Tiempos", alias: ["iniciopickingat", "iniciopicking", "iniciodelpicking", "inicioelpicking", "pickingstartedat", "startedpickingat", "pickingstart", "firstitemat", "firstproductat", "firstitempickedat", "primerproductoat", "primerproducto", "primerproductoconfirmado"], ayuda: "Hora en que se confirmó el primer producto del pedido." },
+  { campo: "ultimo_producto_at", nombre: "Último producto confirmado", tipo: "fecha", grupo: "Tiempos", alias: ["ultimoproductoat", "ultimoproducto", "ultimoproductoconfirmado", "lastitemat", "lastproductat", "lastitempickedat", "pickinglastitemat"], ayuda: "Fin real de la selección. Si es posterior al checkout, se usa el checkout." },
   { campo: "checkout_at", nombre: "Terminó selección / caja", tipo: "fecha", grupo: "Tiempos", alias: ["checkoutat", "checkout", "finseleccion", "pickingfinishedat", "pickingcompletedat", "pickedat", "cajaat", "readyat"] },
   { campo: "en_camino_at", nombre: "En camino al cliente", tipo: "fecha", grupo: "Tiempos", alias: ["encaminoat", "encamino", "onthewayat", "ontheway", "dispatchedat", "pickedupat", "intransitat", "salidaat", "enrutaat", "departedat"] },
   { campo: "entregado_at", nombre: "Entregado", tipo: "fecha", grupo: "Tiempos", alias: ["entregadoat", "entregado", "fechaentrega", "fechadeentrega", "deliveredat", "delivered", "completedat", "finalizadoat", "entregaat"] },
@@ -31,10 +32,13 @@ export const CAMPOS: DefCampo[] = [
   { campo: "productos_eliminados", nombre: "Productos eliminados", tipo: "entero", grupo: "Productos", alias: ["productoseliminados", "removeditems", "itemsremoved", "eliminados", "itemsnotfound", "notfound"] },
   { campo: "reemplazos_ofrecidos", nombre: "Reemplazos ofrecidos", tipo: "entero", grupo: "Productos", alias: ["reemplazosofrecidos", "replacementsoffered", "substitutionsoffered", "sustitucionesofrecidas"] },
   { campo: "reemplazos_aceptados", nombre: "Reemplazos aceptados", tipo: "entero", grupo: "Productos", alias: ["reemplazosaceptados", "replacementsaccepted", "substitutionsaccepted", "sustitucionesaceptadas"] },
+  { campo: "reemplazos_rechazados", nombre: "Reemplazos rechazados", tipo: "entero", grupo: "Productos", alias: ["reemplazosrechazados", "replacementsrejected", "substitutionsrejected", "sustitucionesrechazadas"] },
   { campo: "bolsas", nombre: "Bolsas Choppi usadas", tipo: "entero", grupo: "Productos", alias: ["bolsaschoppi", "bolsas", "cantidadbolsas", "bolsasusadas", "bolsaschopper", "bags", "bagsused", "choppibags"], ayuda: "Se descuentan del stock del chopper en el producto marcado como bolsa (Stock → Productos), en lugar del consumo fijo." },
   { campo: "distancia_km", nombre: "Distancia (km)", tipo: "numero", grupo: "Entrega", alias: ["distanciakm", "distancia", "distancekm", "distance", "km", "kilometros", "distancem", "distancemeters", "distanciametros", "metros"], ayuda: "Si la clave indica metros (distance_m, metros), se convierte a km." },
   { campo: "calificacion_cliente", nombre: "Calificación (1 a 5)", tipo: "entero", grupo: "Cliente", alias: ["calificacioncliente", "calificacion", "rating", "customerrating", "estrellas", "stars", "score"] },
   { campo: "comentario_cliente", nombre: "Comentario del cliente", tipo: "texto", grupo: "Cliente", alias: ["comentariocliente", "comentario", "comment", "customercomment", "review"] },
+  { campo: "comentarios_predefinidos", nombre: "Comentarios predefinidos", tipo: "texto", grupo: "Cliente", alias: ["comentariospredefinidos", "predefinedcomments", "ratingtags", "tags", "etiquetascalificacion", "ratingreasons"], ayuda: "Varios se guardan separados por « | »." },
+  { campo: "vehiculo_pedido", nombre: "Vehículo usado en el pedido", tipo: "texto", grupo: "Chopper", alias: ["vehiculopedido", "vehiculo", "vehicle", "vehicletype", "tipovehiculo", "vehiculousado"], ayuda: "Moto o Carro. Importa para los choppers «Ambos»." },
   { campo: "cancelado", nombre: "Cancelado (sí / no)", tipo: "booleano", grupo: "Cancelación", alias: ["cancelado", "cancelled", "canceled", "iscancelled", "iscanceled"] },
   { campo: "reasignaciones", nombre: "Veces reasignado", tipo: "entero", grupo: "Reasignación", alias: ["reasignaciones", "cantidadreasignaciones", "numreasignaciones", "vecesreasignado", "reassignments", "reassignmentcount", "reassigncount", "reasignado"], ayuda: "0 si nunca cambió de chopper." },
   { campo: "id_chopper_anterior", nombre: "ID del chopper anterior", tipo: "texto", grupo: "Reasignación", alias: ["idchopperanterior", "chopperanteriorid", "chopperanterioridsistema", "idsistemachopperanterior", "previouschopperid", "previousdriverid", "previousriderid"], ayuda: "Quién tenía el pedido antes. Se busca solo por ID del sistema o cédula." },
@@ -257,10 +261,10 @@ export type PedidoJson = {
   orden: number; codigo_pedido: string;
   id_chopper_sistema: string | null; cedula_chopper: string | null; telefono_chopper: string | null; nombre_chopper: string | null;
   comercio: string | null; tipo_programacion: "asap" | "programmed" | null;
-  creado_at: string | null; primera_asignacion_at: string | null; asignado_at: string | null; picking_at: string | null; inicio_picking_at: string | null; checkout_at: string | null; en_camino_at: string | null; entregado_at: string | null;
+  creado_at: string | null; primera_asignacion_at: string | null; asignado_at: string | null; picking_at: string | null; inicio_picking_at: string | null; ultimo_producto_at: string | null; checkout_at: string | null; en_camino_at: string | null; entregado_at: string | null;
   cantidad_productos_pedidos: number | null; cantidad_productos_surtidos: number | null; productos_eliminados: number | null;
-  reemplazos_ofrecidos: number | null; reemplazos_aceptados: number | null; bolsas: number | null;
-  distancia_km: number | null; calificacion_cliente: number | null; comentario_cliente: string | null;
+  reemplazos_ofrecidos: number | null; reemplazos_aceptados: number | null; reemplazos_rechazados: number | null; bolsas: number | null;
+  distancia_km: number | null; calificacion_cliente: number | null; comentario_cliente: string | null; comentarios_predefinidos: string | null; vehiculo_pedido: "Moto" | "Carro" | null;
   cancelado: boolean | null; motivo_cancelacion: string | null;
   reasignaciones: number | null; id_chopper_anterior: string | null; cedula_chopper_anterior: string | null;
   // Estado tal como lo informa el sistema de origen (p. ej. «completed», «fallido»).
@@ -270,6 +274,7 @@ export type Fila = { pedido: PedidoJson; avisos: string[]; errores: string[] };
 
 export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
   const ordenes = Object.fromEntries(CAMPOS_FECHA.map((c) => [c, ordenDeFechas(registros.map((r) => (mapeo[c] ? r.plano[mapeo[c]!] : null)))]));
+  const ordenUltimo = ordenDeFechas(registros.map((r) => (mapeo["ultimo_producto_at"] ? r.plano[mapeo["ultimo_producto_at"]!] : null)));
   const ordenProgramado = mapeo["programado_para"] ? ordenDeFechas(registros.map((r) => r.plano[mapeo["programado_para"]!])) : "dia-mes";
   const enMetros = !!mapeo["distancia_km"] && /metro|meters|(^|[._])m$|distancem$/i.test(mapeo["distancia_km"]!);
 
@@ -322,21 +327,32 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
     const estado = texto("estado");
     if (estado && /cancel|anulad|rechaz/.test(n(estado))) cancelado = true;
 
+    const vehBruto = texto("vehiculo_pedido");
+    const veh = vehBruto ? n(vehBruto) : "";
+    const vehiculo: PedidoJson["vehiculo_pedido"] = /moto|bike|motorcycle/.test(veh) ? "Moto" : /carro|car|auto/.test(veh) ? "Carro" : null;
+    if (vehBruto && !vehiculo) avisos.push(`«Vehículo» no se entiende como Moto o Carro (${vehBruto.slice(0, 20)}); se omite.`);
+    const ultimo = aFecha(bruto("ultimo_producto_at"), ordenUltimo);
+    if (ultimo === undefined) avisos.push("«Último producto confirmado» no es una fecha válida; se omite.");
+    // Varios comentarios predefinidos (separados por barra o punto y coma) se guardan separados por « | ».
+    const predef = texto("comentarios_predefinidos")?.split(/\s*[|;]\s*/).filter(Boolean).join(" | ") || null;
+
     const pedido: PedidoJson = {
       orden: indice, codigo_pedido: codigo ?? "",
       id_chopper_sistema: texto("id_chopper_sistema"), cedula_chopper: texto("cedula_chopper"),
       telefono_chopper: texto("telefono_chopper"), nombre_chopper: texto("nombre_chopper"),
       comercio: texto("comercio"), tipo_programacion: tipo,
       creado_at: fecha("creado_at", "Creado"), primera_asignacion_at: fecha("primera_asignacion_at", "Primera asignación"), asignado_at: fecha("asignado_at", "Asignado"), picking_at: fecha("picking_at", "Llegó al comercio"), inicio_picking_at: fecha("inicio_picking_at", "Inició el picking"),
+      ultimo_producto_at: ultimo ?? null,
       checkout_at: fecha("checkout_at", "Terminó selección"), en_camino_at: fecha("en_camino_at", "En camino"), entregado_at: fecha("entregado_at", "Entregado"),
       cantidad_productos_pedidos: entero("cantidad_productos_pedidos", "Productos pedidos"),
       cantidad_productos_surtidos: entero("cantidad_productos_surtidos", "Productos surtidos"),
       productos_eliminados: entero("productos_eliminados", "Productos eliminados"),
       reemplazos_ofrecidos: entero("reemplazos_ofrecidos", "Reemplazos ofrecidos"),
       reemplazos_aceptados: entero("reemplazos_aceptados", "Reemplazos aceptados"),
+      reemplazos_rechazados: entero("reemplazos_rechazados", "Reemplazos rechazados"),
       bolsas: entero("bolsas", "Bolsas Choppi usadas", 0, 100),
       distancia_km: km, calificacion_cliente: entero("calificacion_cliente", "Calificación", 1, 5),
-      comentario_cliente: texto("comentario_cliente"), cancelado, motivo_cancelacion: texto("motivo_cancelacion"),
+      comentario_cliente: texto("comentario_cliente"), comentarios_predefinidos: predef, vehiculo_pedido: vehiculo, cancelado, motivo_cancelacion: texto("motivo_cancelacion"),
       // «reasignado: true/false» también vale (1 o 0 reasignaciones).
       reasignaciones: typeof bruto("reasignaciones") === "boolean" ? Number(bruto("reasignaciones")) : entero("reasignaciones", "Veces reasignado", 0, 50),
       id_chopper_anterior: texto("id_chopper_anterior"), cedula_chopper_anterior: texto("cedula_chopper_anterior"),

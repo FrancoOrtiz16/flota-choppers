@@ -722,6 +722,48 @@ export type Database = {
         }
         Relationships: []
       }
+      estandares_tiempo: {
+        Row: {
+          created_at: string
+          id: string
+          max_caja_min: number
+          max_llegada_min: number
+          max_min_por_producto: number
+          meta_caja_min: number
+          meta_llegada_min: number
+          meta_min_por_producto: number
+          nota_llegada_carro: string
+          updated_at: string
+          vigente_desde: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          max_caja_min: number
+          max_llegada_min: number
+          max_min_por_producto: number
+          meta_caja_min: number
+          meta_llegada_min: number
+          meta_min_por_producto: number
+          nota_llegada_carro?: string
+          updated_at?: string
+          vigente_desde: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          max_caja_min?: number
+          max_llegada_min?: number
+          max_min_por_producto?: number
+          meta_caja_min?: number
+          meta_llegada_min?: number
+          meta_min_por_producto?: number
+          nota_llegada_carro?: string
+          updated_at?: string
+          vigente_desde?: string
+        }
+        Relationships: []
+      }
       feedbacks: {
         Row: {
           canal: string | null
@@ -1108,6 +1150,56 @@ export type Database = {
           },
         ]
       }
+      metas_chopper: {
+        Row: {
+          chopper_id: string
+          creado_por: string | null
+          created_at: string
+          id: string
+          metrica: string | null
+          operador: string | null
+          orden: number
+          semana: string
+          texto: string
+          updated_at: string
+          valor: number | null
+        }
+        Insert: {
+          chopper_id: string
+          creado_por?: string | null
+          created_at?: string
+          id?: string
+          metrica?: string | null
+          operador?: string | null
+          orden: number
+          semana: string
+          texto: string
+          updated_at?: string
+          valor?: number | null
+        }
+        Update: {
+          chopper_id?: string
+          creado_por?: string | null
+          created_at?: string
+          id?: string
+          metrica?: string | null
+          operador?: string | null
+          orden?: number
+          semana?: string
+          texto?: string
+          updated_at?: string
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "metas_chopper_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           asignado_at: string | null
@@ -1120,6 +1212,7 @@ export type Database = {
           chopper_id: string | null
           codigo_pedido: string
           comentario_cliente: string | null
+          comentarios_predefinidos: string | null
           comercio: string
           creado_at: string | null
           created_at: string
@@ -1137,8 +1230,11 @@ export type Database = {
           reasignaciones: number
           reemplazos_aceptados: number | null
           reemplazos_ofrecidos: number | null
+          reemplazos_rechazados: number | null
           tipo_programacion: string
+          ultimo_producto_at: string | null
           updated_at: string
+          vehiculo_pedido: string | null
         }
         Insert: {
           asignado_at?: string | null
@@ -1151,6 +1247,7 @@ export type Database = {
           chopper_id?: string | null
           codigo_pedido: string
           comentario_cliente?: string | null
+          comentarios_predefinidos?: string | null
           comercio: string
           creado_at?: string | null
           created_at?: string
@@ -1168,8 +1265,11 @@ export type Database = {
           reasignaciones?: number
           reemplazos_aceptados?: number | null
           reemplazos_ofrecidos?: number | null
+          reemplazos_rechazados?: number | null
           tipo_programacion: string
+          ultimo_producto_at?: string | null
           updated_at?: string
+          vehiculo_pedido?: string | null
         }
         Update: {
           asignado_at?: string | null
@@ -1182,6 +1282,7 @@ export type Database = {
           chopper_id?: string | null
           codigo_pedido?: string
           comentario_cliente?: string | null
+          comentarios_predefinidos?: string | null
           comercio?: string
           creado_at?: string | null
           created_at?: string
@@ -1199,8 +1300,11 @@ export type Database = {
           reasignaciones?: number
           reemplazos_aceptados?: number | null
           reemplazos_ofrecidos?: number | null
+          reemplazos_rechazados?: number | null
           tipo_programacion?: string
+          ultimo_producto_at?: string | null
           updated_at?: string
+          vehiculo_pedido?: string | null
         }
         Relationships: [
           {
@@ -2656,6 +2760,59 @@ export type Database = {
             referencedColumns: ["chopper_id"]
           },
         ]
+      }
+      pedidos_feedback: {
+        Row: {
+          asignado_at: string | null
+          caja: number | null
+          calificacion_cliente: number | null
+          cancelado: boolean | null
+          checkout_at: string | null
+          chopper_codigo: string | null
+          chopper_id: string | null
+          chopper_nombre: string | null
+          codigo_pedido: string | null
+          comentario_cliente: string | null
+          comentarios_predefinidos: string | null
+          comercio: string | null
+          creado_at: string | null
+          dia: string | null
+          distancia_km: number | null
+          en_camino_at: string | null
+          entrega: number | null
+          entrega_desvio_min: number | null
+          entrega_esperada_min: number | null
+          entregado_at: string | null
+          espera_asignacion: number | null
+          espera_inicio: number | null
+          estado_origen: string | null
+          fill_rate: number | null
+          fin_seleccion_origen: string | null
+          flota: string | null
+          id: string | null
+          inicio_picking_at: string | null
+          llegada_comercio: number | null
+          llegada_comercio_at: string | null
+          min_por_producto: number | null
+          motivo_cancelacion: string | null
+          productos_eliminados: number | null
+          productos_pedidos: number | null
+          productos_seleccion: number | null
+          productos_surtidos: number | null
+          reasignaciones: number | null
+          reasignado: boolean | null
+          reemplazos_aceptados: number | null
+          reemplazos_ofrecidos: number | null
+          reemplazos_rechazados: number | null
+          revisar: string | null
+          seleccion: number | null
+          tipo_chopper: string | null
+          tipo_programacion: string | null
+          total: number | null
+          ultimo_producto_at: string | null
+          vehiculo_pedido: string | null
+        }
+        Relationships: []
       }
       pedidos_cancelados: {
         Row: {

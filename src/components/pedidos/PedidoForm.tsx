@@ -25,6 +25,7 @@ export const MARCAS = [
   { campo: "asignado_at", nombre: "Asignado al chopper" },
   { campo: "picking_at", nombre: "Llegó al comercio" },
   { campo: "inicio_picking_at", nombre: "Inició el picking (1.er producto)" },
+  { campo: "ultimo_producto_at", nombre: "Último producto confirmado" },
   { campo: "checkout_at", nombre: "En caja" },
   { campo: "en_camino_at", nombre: "En camino" },
   { campo: "entregado_at", nombre: "Entregado" },
@@ -38,7 +39,7 @@ const esquema = z.object({
   chopper_id: z.string(),
   comercio: z.string().trim().min(2, "Escribe el comercio"),
   tipo_programacion: z.enum(["asap", "programmed"]),
-  creado_at: z.string(), asignado_at: z.string(), picking_at: z.string(), inicio_picking_at: z.string(), checkout_at: z.string(), en_camino_at: z.string(), entregado_at: z.string(),
+  creado_at: z.string(), asignado_at: z.string(), picking_at: z.string(), inicio_picking_at: z.string(), ultimo_producto_at: z.string(), checkout_at: z.string(), en_camino_at: z.string(), entregado_at: z.string(),
   cantidad_productos_pedidos: numero,
   cantidad_productos_surtidos: numero,
   distancia_km: numero,
@@ -52,6 +53,8 @@ const esquema = z.object({
   let previa: { nombre: string; valor: string } | null = null;
   for (const m of MARCAS) {
     if (v.reasignado && m.campo === "asignado_at") continue;
+    // Puede venir después del checkout (se marca «revisar» y la selección termina en el checkout): no bloquea el guardado.
+    if (m.campo === "ultimo_producto_at") continue;
     const valor = v[m.campo];
     if (!valor) continue;
     if (previa && valor < previa.valor) ctx.addIssue({ code: "custom", path: [m.campo], message: `No puede ser antes de "${previa.nombre}"` });
@@ -63,7 +66,7 @@ type Valores = z.infer<typeof esquema>;
 
 const vacio = (chopperId?: string): Valores => ({
   codigo_pedido: "", chopper_id: chopperId ?? SIN, comercio: "", tipo_programacion: "asap",
-  creado_at: ahoraInputLocal(), asignado_at: "", picking_at: "", inicio_picking_at: "", checkout_at: "", en_camino_at: "", entregado_at: "",
+  creado_at: ahoraInputLocal(), asignado_at: "", picking_at: "", inicio_picking_at: "", ultimo_producto_at: "", checkout_at: "", en_camino_at: "", entregado_at: "",
   cantidad_productos_pedidos: "", cantidad_productos_surtidos: "", distancia_km: "", calificacion_cliente: SIN, comentario_cliente: "",
   cancelado: false, motivo_cancelacion: "", reasignado: false,
 });
@@ -154,6 +157,7 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
     onSuccess: () => {
       toast.success(pedidoId ? "Pedido actualizado" : "Pedido registrado");
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["pedidos_feedback"] });
       qc.invalidateQueries({ queryKey: ["stock"] });
       onCerrar();
     },
