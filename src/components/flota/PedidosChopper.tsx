@@ -6,6 +6,7 @@ import { useEstandares, estandarVigente } from "@/lib/feedback";
 import { ESTANDAR_POR_PRODUCTO, STAGES, average, colorEntrega, colorEntregaDistancia, colorSeleccion, colorTiempo, isoToday, useModeloEntrega } from "@/lib/operaciones";
 import { diaCaracas, formatFechaHora, formatHoraExacta, mesCaracas, nombreMes } from "@/lib/format";
 import { EstadoVacio } from "@/components/EstadoVacio";
+import { Calificacion, colorCalificacion } from "@/components/pedidos/Calificacion";
 import { PedidoForm } from "@/components/pedidos/PedidoForm";
 import { EnviarSlack } from "@/components/pedidos/EnviarSlack";
 import { Button } from "@/components/ui/button";
@@ -84,6 +85,8 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
   const entregaReal = average(evaluadas.map((o) => o.entrega_cliente));
   const entregaEsperada = average(evaluadas.map((o) => o.entrega_esperada));
   const kmProm = average(evaluadas.map((o) => o.distancia_km));
+  const calificadas = validos.filter((o) => o.calificacion_cliente != null);
+  const calificacionProm = average(calificadas.map((o) => o.calificacion_cliente));
   const soltadosMes = (soltados ?? []).filter((s) => { const fecha = s.orders?.creado_at ?? s.orders?.created_at; return mes === TODOS || (fecha ? mesCaracas(fecha) : "sin-fecha") === mes; }).length;
 
   return (
@@ -99,7 +102,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
         {mes !== actual && <button type="button" className="text-sm text-primary hover:underline" onClick={() => elegirMes(actual)}>Volver al mes actual</button>}
       </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+        <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-5 lg:grid-cols-9">
           <Card className="p-3"><p className="text-xs text-muted-foreground">Entregados · {mes === TODOS ? "todos los meses" : nombreMes(mes).toLowerCase()}</p><p className="metric-value text-xl">{validos.filter((o) => o.entregado_at).length}</p></Card>
           {STAGES.map((s) => {
             const porDistancia = s.key === "entrega_cliente" && entregaReal != null && entregaEsperada != null;
@@ -119,6 +122,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
           })}
           <Card className="p-3" title="Pedidos que tuvo este chopper y se reasignaron a otro. No entran en sus tiempos."><p className="text-xs text-muted-foreground">Reasignados a otro</p><p className="metric-value text-xl">{soltadosMes}</p></Card>
           <Card className="p-3"><p className="text-xs text-muted-foreground">Tiempo por producto</p><p className={`metric-value text-xl ${colorTiempo(porProducto, estandar(ESTANDAR_POR_PRODUCTO.key))}`}>{porProducto == null ? "—" : `${porProducto.toFixed(2)} min`}</p></Card>
+          <Card className="p-3"><p className="text-xs text-muted-foreground">Calificación de clientes</p><p className={`metric-value text-xl ${colorCalificacion(calificacionProm)}`}>{calificacionProm == null ? "—" : `${calificacionProm.toFixed(1)} / 5`}</p><p className="text-xs text-muted-foreground">{calificadas.length} de {validos.filter((o) => o.entregado_at).length} calificados</p></Card>
         </div>
         <div className="flex flex-wrap gap-2">
           <EnviarSlack chopperId={chopperId} />
@@ -140,13 +144,14 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
               const total = average(ok.map((o) => o.tiempo_total));
               const entrega = average(ok.map((o) => o.entrega_cliente));
               const minProducto = average(ok.map((o) => o.min_por_producto));
+              const calificacion = average(ok.map((o) => o.calificacion_cliente));
               return (
                 <AccordionItem key={mes} value={mes} className="last:border-b-0">
                   <AccordionTrigger className="px-4 hover:no-underline">
                     <span className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 pr-3 text-sm">
                       <span className="font-semibold">{mes === "sin-fecha" ? "Sin fecha" : nombreMes(mes)}{mes === actual && <span className="font-normal text-muted-foreground"> · mes actual</span>}</span>
                       <span className="text-muted-foreground">{entregados} entregados{cancelados ? ` · ${cancelados} cancelados` : ""}</span>
-                      <span className="text-muted-foreground">Total prom. {total == null ? "—" : `${total.toFixed(1)} min`} · Entrega prom. {entrega == null ? "—" : `${entrega.toFixed(1)} min`} · Por producto {minProducto == null ? "—" : `${minProducto.toFixed(2)} min`}</span>
+                      <span className="text-muted-foreground">Total prom. {total == null ? "—" : `${total.toFixed(1)} min`} · Entrega prom. {entrega == null ? "—" : `${entrega.toFixed(1)} min`} · Por producto {minProducto == null ? "—" : `${minProducto.toFixed(2)} min`} · Calificación {calificacion == null ? "—" : `${calificacion.toFixed(1)} / 5`}</span>
                     </span>
                   </AccordionTrigger>
                   <AccordionContent className="overflow-x-auto pb-0">
@@ -160,7 +165,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
                   {s.key === "seleccion_productos" && <><TableHead className="text-right">Productos</TableHead><TableHead className="text-right">Min / producto</TableHead></>}
                 </Fragment>
               ))}
-              <TableHead className="text-right">Total</TableHead>
+              <TableHead className="text-right">Total</TableHead><TableHead>Calificación</TableHead>
             </TableRow></TableHeader>
             <TableBody>
               {lista.map((o) => (
@@ -197,6 +202,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
                     );
                   })}
                   <TableCell className="text-right font-semibold tabular-nums">{o.tiempo_total ?? "—"}</TableCell>
+                  <TableCell className="text-sm">{!o.cancelado && <Calificacion valor={o.calificacion_cliente} comentario={o.comentario_cliente} />}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -208,7 +214,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
           </Accordion>
         </Card>
       )}
-      <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. En un pedido reasignado cada etapa cuenta solo para el chopper que la hizo. Colores según Configuración: verde hasta la meta, amarillo entre la meta y el máximo, rojo por encima del máximo. «Selección de productos» toma el color de «Min / producto», porque depende de cuántos productos tenga el pedido; «Min / producto» mide desde el primer producto confirmado hasta la caja, entre los productos surtidos. «Entrega al cliente» se compara con lo esperado para los km de cada pedido (los minutos fijos solo se usan si el pedido no trae km). Toca un pedido para editar sus tiempos.</p>
+      <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. En un pedido reasignado cada etapa cuenta solo para el chopper que la hizo. Colores según Configuración: verde hasta la meta, amarillo entre la meta y el máximo, rojo por encima del máximo. «Selección de productos» toma el color de «Min / producto», porque depende de cuántos productos tenga el pedido; «Min / producto» mide desde el primer producto confirmado hasta la caja, entre los productos surtidos. «Entrega al cliente» se compara con lo esperado para los km de cada pedido (los minutos fijos solo se usan si el pedido no trae km). La calificación es la del cliente (1 a 5); pasa el mouse para leer el comentario completo. Toca un pedido para editar sus tiempos.</p>
       <PedidoForm abierto={form.abierto} pedidoId={form.id} chopperId={chopperId} onCerrar={() => setForm({ abierto: false, id: null })} />
     </div>
   );

@@ -20,6 +20,7 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Calificacion } from "@/components/pedidos/Calificacion";
 
 export const Route = createFileRoute("/_authenticated/tiempos")({
   head: () => ({
@@ -276,7 +277,7 @@ function Tiempos() {
                 <Table>
                   <TableHeader><TableRow>
                     <TableHead>Pedido</TableHead><TableHead>Chopper</TableHead><TableHead>Comercio</TableHead><TableHead>Creado</TableHead><TableHead>Entregado</TableHead>
-                    {ETAPAS.map(([e]) => <TableHead key={e} className="text-right">{e}</TableHead>)}<TableHead className="text-right">Total</TableHead><TableHead>Revisar</TableHead>
+                    {ETAPAS.map(([e]) => <TableHead key={e} className="text-right">{e}</TableHead>)}<TableHead className="text-right">Total</TableHead><TableHead>Calificación</TableHead><TableHead>Revisar</TableHead>
                   </TableRow></TableHeader>
                   <TableBody>
                     {visibles.slice(0, MAX_VISTA).map(({ f, a, i }) => {
@@ -298,6 +299,7 @@ function Tiempos() {
                           <TableCell className="whitespace-nowrap text-sm">{formatFechaHora(p.entregado_at)}</TableCell>
                           {ETAPAS.map(([e, de, a2]) => { const m = minutosEntre(marca(de), marca(a2)); return <TableCell key={e} className={`text-right tabular-nums text-sm ${m != null && m < 0 ? "text-state-error" : ""}`}>{m ?? "—"}</TableCell>; })}
                           <TableCell className="text-right font-semibold tabular-nums">{minutosEntre(p.creado_at, p.entregado_at) ?? "—"}</TableCell>
+                          <TableCell className="text-sm"><Calificacion valor={p.calificacion_cliente} comentario={p.comentario_cliente} predefinidos={p.comentarios_predefinidos} /></TableCell>
                           <TableCell className="max-w-72 text-xs">
                             {f.errores.map((x) => <p key={x} className="flex gap-1 text-state-error"><XCircle className="h-3.5 w-3.5 shrink-0" />{x}</p>)}
                             {f.avisos.map((x) => <p key={x} className="flex gap-1 text-state-inactivo"><AlertTriangle className="h-3.5 w-3.5 shrink-0" />{x}</p>)}
