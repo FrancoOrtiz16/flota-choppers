@@ -43,6 +43,7 @@ type NavItem = { to: string; label: string; icon: typeof Users2; soloAdmin?: boo
 
 const NAV: NavItem[] = [
   { to: "/", label: "Resumen", icon: LayoutDashboard },
+  { to: "/reunion", label: "Reunión semanal", icon: Users2 },
   { to: "/flota", label: "Flota", icon: Users2 },
   { to: "/reclutamiento", label: "Reclutamiento", icon: UserPlus, soloAdmin: true },
   { to: "/mapas", label: "Mapas", icon: Map },

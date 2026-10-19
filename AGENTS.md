@@ -11,3 +11,5 @@
 
 - Mantener las operaciones de deuda, pagos y pedidos bajo RLS y cálculos en vistas SQL; evita que la interfaz altere saldos calculados.
 - Usar el lenguaje visual de Choppi mediante tokens globales y componentes compartidos; asegura consistencia entre módulos.
+- Weekly meeting calculations live in SQL and the shared report is a revocable, expiring snapshot exposed only through a hashed random token; never publish contacts, debts, raw orders, or unrestricted anonymous table access.
+- The internal and shared weekly meeting routes reuse the same report component and validated payload schema so their metrics remain identical.
