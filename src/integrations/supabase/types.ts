@@ -67,6 +67,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "asistencias_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+          {
             foreignKeyName: "asistencias_compensa_falta_id_fkey"
             columns: ["compensa_falta_id"]
             isOneToOne: true
@@ -1198,6 +1205,20 @@ export type Database = {
             referencedRelation: "choppers"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "metas_chopper_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "metas_chopper_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
         ]
       }
       orders: {
@@ -1464,6 +1485,13 @@ export type Database = {
             referencedRelation: "pedidos_cancelados"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_feedback"
+            referencedColumns: ["id"]
+          },
         ]
       }
       pedido_productos: {
@@ -1508,6 +1536,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "pedidos_cancelados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_feedback"
             referencedColumns: ["id"]
           },
           {
@@ -2761,6 +2796,45 @@ export type Database = {
           },
         ]
       }
+      pedidos_cancelados: {
+        Row: {
+          chopper_codigo: string | null
+          chopper_id: string | null
+          chopper_nombre: string | null
+          codigo_pedido: string | null
+          comercio: string | null
+          fecha: string | null
+          flota: string | null
+          id: string | null
+          mes: string | null
+          motivo: string | null
+          sin_fondos: boolean | null
+          tipo_programacion: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
+      }
       pedidos_feedback: {
         Row: {
           asignado_at: string | null
@@ -2811,23 +2885,6 @@ export type Database = {
           total: number | null
           ultimo_producto_at: string | null
           vehiculo_pedido: string | null
-        }
-        Relationships: []
-      }
-      pedidos_cancelados: {
-        Row: {
-          chopper_codigo: string | null
-          chopper_id: string | null
-          chopper_nombre: string | null
-          codigo_pedido: string | null
-          comercio: string | null
-          fecha: string | null
-          flota: string | null
-          id: string | null
-          mes: string | null
-          motivo: string | null
-          sin_fondos: boolean | null
-          tipo_programacion: string | null
         }
         Relationships: [
           {
@@ -3097,16 +3154,16 @@ export type Database = {
       asistencia_chopper: {
         Args: { _chopper: string; _desde: string; _hasta: string }
         Returns: {
-          asistencia_id: string | null
-          compensa_fecha: string | null
-          compensada_por: string | null
+          asistencia_id: string
+          compensa_fecha: string
+          compensada_por: string
           estado: string
           fecha: string
-          hora_fin: string | null
-          hora_inicio: string | null
-          nota: string | null
+          hora_fin: string
+          hora_inicio: string
+          nota: string
           pedidos: number
-          turno: string | null
+          turno: string
         }[]
       }
       asistencia_fijos: {
@@ -3125,10 +3182,7 @@ export type Database = {
           trabajados: number
         }[]
       }
-      turno_programado: {
-        Args: { _chopper: string; _fecha: string }
-        Returns: string
-      }
+      cancelacion_sin_fondos: { Args: { _motivo: string }; Returns: boolean }
       confirmar_deuda_merma: {
         Args: { _movimiento_id: string; _numero_cuotas?: number }
         Returns: string
@@ -3212,6 +3266,10 @@ export type Database = {
         Returns: Json
       }
       stage_minutes: { Args: { a: string; b: string }; Returns: number }
+      turno_programado: {
+        Args: { _chopper: string; _fecha: string }
+        Returns: string
+      }
       turno_uso: { Args: { _codigo: string }; Returns: number }
       vincular_pedidos_sin_chopper: { Args: never; Returns: number }
     }
