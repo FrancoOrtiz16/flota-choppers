@@ -2808,6 +2808,7 @@ export type Database = {
           id: string | null
           mes: string | null
           motivo: string | null
+          semana: string | null
           sin_fondos: boolean | null
           tipo_programacion: string | null
         }
@@ -3023,8 +3024,11 @@ export type Database = {
           entrega_cliente: number | null
           espera_asignacion: number | null
           llegada_comercio: number | null
+          min_por_producto: number | null
+          reasignados: number | null
           seleccion_productos: number | null
           semana: string | null
+          tiempo_reasignacion: number | null
         }
         Relationships: []
       }
