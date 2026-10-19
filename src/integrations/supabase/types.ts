@@ -1846,6 +1846,39 @@ export type Database = {
         }
         Relationships: []
       }
+      reunion_enlaces: {
+        Row: {
+          creado_por: string
+          created_at: string
+          id: string
+          informe: Json
+          revocado: boolean
+          semana: string
+          token_hash: string
+          vence_at: string
+        }
+        Insert: {
+          creado_por?: string
+          created_at?: string
+          id?: string
+          informe: Json
+          revocado?: boolean
+          semana: string
+          token_hash: string
+          vence_at?: string
+        }
+        Update: {
+          creado_por?: string
+          created_at?: string
+          id?: string
+          informe?: Json
+          revocado?: boolean
+          semana?: string
+          token_hash?: string
+          vence_at?: string
+        }
+        Relationships: []
+      }
       stock_conteos: {
         Row: {
           chopper_id: string | null
@@ -3032,6 +3065,33 @@ export type Database = {
         }
         Relationships: []
       }
+      reunion_choppers_semanal: {
+        Row: {
+          asap: number | null
+          asap_min: number | null
+          caja_pago: number | null
+          calificacion: number | null
+          cancelados: number | null
+          chopper_id: string | null
+          codigo: string | null
+          entrega_cliente: number | null
+          entregados: number | null
+          fill_rate: number | null
+          flota: string | null
+          llegada_comercio: number | null
+          nombre: string | null
+          otros: number | null
+          participacion: number | null
+          pedidos: number | null
+          programados: number | null
+          programados_min: number | null
+          reasignados: number | null
+          seleccion_productos: number | null
+          semana: string | null
+          vehiculo: string | null
+        }
+        Relationships: []
+      }
       stock_buffers: {
         Row: {
           activo: boolean | null
@@ -3230,6 +3290,7 @@ export type Database = {
         }[]
       }
       cancelacion_sin_fondos: { Args: { _motivo: string }; Returns: boolean }
+      compartir_reunion: { Args: { _semana: string }; Returns: Json }
       confirmar_deuda_merma: {
         Args: { _movimiento_id: string; _numero_cuotas?: number }
         Returns: string
@@ -3264,6 +3325,7 @@ export type Database = {
       }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
       is_active_staff: { Args: never; Returns: boolean }
+      leer_reunion_compartida: { Args: { _token: string }; Returns: Json }
       marcar_etapa_inicial: { Args: { _id: string }; Returns: undefined }
       mes_caracas: { Args: { _t: string }; Returns: string }
       nombre_ubicacion: { Args: { _ubicacion: string }; Returns: string }
@@ -3300,6 +3362,7 @@ export type Database = {
         }
         Returns: string
       }
+      reunion_semanal: { Args: { _semana: string }; Returns: Json }
       revisar_conteo_stock: {
         Args: { _conteo_id: string; _nota: string }
         Returns: undefined
