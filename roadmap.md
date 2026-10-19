@@ -17,7 +17,7 @@
 
 ## Puesta en marcha
 
-- [ ] Vista de reunión semanal: resumen de pedidos, comparación por chopper y enlace de solo lectura revocable.
+- [x] Vista de reunión semanal: resumen de pedidos, comparación por chopper y enlace de solo lectura revocable. Copia compartida con vencimiento, sin contactos ni deudas; verificado con pedidos existentes y acceso sin sesión.
 
 1. Acceder con la cuenta de administración y cambiar la contraseña temporal.
 2. Revisar la configuración de metas y máximos por etapa; cargar los estándares propios del equipo.
