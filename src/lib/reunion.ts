@@ -17,6 +17,7 @@ export const informeReunionSchema = z.object({
   etapas: z.object({ espera_asignacion: numero, llegada_comercio: numero, seleccion_productos: numero, caja_pago: numero, entrega_cliente: numero, reasignados: numero }),
   choppers: z.array(filaReunionSchema),
   dias: z.array(z.object({ dia: z.string(), pedidos: z.number(), entregados: z.number(), cancelados: z.number() })),
+  comentarios: z.array(z.object({ fecha: z.string(), codigo_pedido: z.string(), nombre: z.string(), codigo: z.string(), calificacion: numero, comentario: z.string().nullable().optional(), predefinidos: z.string().nullable().optional() })).default([]),
   compartido_at: z.string().optional(), vence_at: z.string().optional(),
 });
 export type InformeReunion = z.infer<typeof informeReunionSchema>;

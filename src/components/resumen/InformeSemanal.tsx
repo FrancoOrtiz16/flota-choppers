@@ -9,6 +9,7 @@ import { FLOTAS } from "@/lib/flota";
 import { formatFecha } from "@/lib/format";
 import { downloadCsv, STAGES } from "@/lib/operaciones";
 import type { InformeReunion, FilaReunion } from "@/lib/reunion";
+import { Calificacion } from "@/components/pedidos/Calificacion";
 
 const min = (v: number | null | undefined) => v == null ? "—" : `${v.toLocaleString("es-VE", { maximumFractionDigits: 1 })} min`;
 const pct = (v: number | null | undefined) => v == null ? "—" : `${v.toLocaleString("es-VE", { maximumFractionDigits: 1 })} %`;
@@ -24,6 +25,8 @@ export function InformeSemanal({ informe }: { informe: InformeReunion }) {
   const entregados = Number(asap?.entregados ?? 0) + Number(prog?.entregados ?? 0);
   const participantes = informe.choppers.filter((c) => c.codigo !== "—" && c.pedidos > 0).length;
   const sinChopper = informe.choppers.find((c) => c.codigo === "—");
+  const visibles = new Set(filas.map((f) => f.codigo));
+  const comentarios = informe.comentarios.filter((c) => visibles.has(c.codigo));
   const exportar = () => downloadCsv(`reunion-${informe.semana}.csv`, filas.map((c) => ({ Chopper: c.nombre, Código: c.codigo, Flota: c.flota, "Pedidos asignados finales": c.pedidos, Entregados: c.entregados, Cancelados: c.cancelados, "Otros estados": c.otros, "Participación %": c.participacion, ASAP: c.asap, Programados: c.programados, Reasignados: c.reasignados, "ASAP min": c.asap_min, "Programados min": c.programados_min, "Llegada min": c.llegada_comercio, "Selección min": c.seleccion_productos, "Caja min": c.caja_pago, "Entrega min": c.entrega_cliente, "Fill rate %": c.fill_rate, Calificación: c.calificacion })));
   return <div className="space-y-8">
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -40,6 +43,9 @@ export function InformeSemanal({ informe }: { informe: InformeReunion }) {
         <TabsContent value="pedidos"><Tabla filas={filas} tipo="pedidos" /></TabsContent><TabsContent value="tiempos"><Tabla filas={filas} tipo="tiempos" /></TabsContent>
       </Tabs>
       <p className="mt-3 text-xs text-muted-foreground">Semana por fecha de creación del pedido, de lunes a domingo en Caracas. Cada pedido se cuenta una sola vez con su último chopper asociado; los reasignados no duplican el total. Participación sobre todos los pedidos de la semana. Otros estados: no entregados ni cancelados. «—» indica que no hay mediciones válidas.</p>
+    </section>
+    <section className="min-w-0"><h2 className="mb-1 text-xl font-bold">Comentarios y calificaciones de clientes</h2><p className="mb-4 text-sm text-muted-foreground">{comentarios.length} pedidos con calificación o comentario{flota !== "todas" || buscar ? " (según los filtros de arriba)" : ""}.</p>
+      <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-muted"><tr>{["Fecha", "Pedido", "Chopper", "Calificación"].map((c) => <th key={c} className="whitespace-nowrap p-3 font-semibold">{c}</th>)}</tr></thead><tbody>{comentarios.map((c, i) => <tr key={`${c.codigo_pedido}-${i}`} className="border-t align-top"><td className="whitespace-nowrap p-3">{formatFecha(c.fecha)}</td><td className="whitespace-nowrap p-3 font-mono text-xs">{c.codigo_pedido}</td><td className="min-w-40 p-3"><span className="block">{c.nombre}</span><span className="text-xs text-muted-foreground">{c.codigo}</span></td><td className="p-3"><Calificacion valor={c.calificacion} comentario={c.comentario} predefinidos={c.predefinidos} /></td></tr>)}{!comentarios.length && <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">Sin comentarios ni calificaciones esta semana.</td></tr>}</tbody></table></div>
     </section>
     {!informe.general.pedidos && <p className="border-t py-8 text-center text-muted-foreground">No hay pedidos registrados para esta semana.</p>}
   </div>;
