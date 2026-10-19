@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as RestablecerRouteImport } from './routes/restablecer'
+import { Route as ResumenReunionRouteImport } from './routes/resumen-reunion'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAsistenciaRouteImport } from './routes/_authenticated/asistencia'
 import { Route as AuthenticatedConfiguracionRouteImport } from './routes/_authenticated/configuracion'
@@ -23,6 +24,7 @@ import { Route as AuthenticatedHistorialRouteImport } from './routes/_authentica
 import { Route as AuthenticatedMapasRouteImport } from './routes/_authenticated/mapas'
 import { Route as AuthenticatedPagosRouteImport } from './routes/_authenticated/pagos'
 import { Route as AuthenticatedReclutamientoRouteImport } from './routes/_authenticated/reclutamiento'
+import { Route as AuthenticatedReunionRouteImport } from './routes/_authenticated/reunion'
 import { Route as AuthenticatedStockRouteImport } from './routes/_authenticated/stock'
 import { Route as AuthenticatedTiemposRouteImport } from './routes/_authenticated/tiempos'
 import { Route as AuthenticatedTurnosRouteImport } from './routes/_authenticated/turnos'
@@ -43,6 +45,11 @@ const AuthRoute = AuthRouteImport.update({
 const RestablecerRoute = RestablecerRouteImport.update({
   id: '/restablecer',
   path: '/restablecer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResumenReunionRoute = ResumenReunionRouteImport.update({
+  id: '/resumen-reunion',
+  path: '/resumen-reunion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
@@ -102,6 +109,11 @@ const AuthenticatedReclutamientoRoute =
     path: '/reclutamiento',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedReunionRoute = AuthenticatedReunionRouteImport.update({
+  id: '/reunion',
+  path: '/reunion',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedStockRoute = AuthenticatedStockRouteImport.update({
   id: '/stock',
   path: '/stock',
@@ -143,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
   '/restablecer': typeof RestablecerRoute
+  '/resumen-reunion': typeof ResumenReunionRoute
   '/asistencia': typeof AuthenticatedAsistenciaRoute
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/deudas': typeof AuthenticatedDeudasRoute
@@ -153,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/mapas': typeof AuthenticatedMapasRoute
   '/pagos': typeof AuthenticatedPagosRoute
   '/reclutamiento': typeof AuthenticatedReclutamientoRoute
+  '/reunion': typeof AuthenticatedReunionRoute
   '/stock': typeof AuthenticatedStockRoute
   '/tiempos': typeof AuthenticatedTiemposRoute
   '/turnos': typeof AuthenticatedTurnosRoute
@@ -164,6 +178,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/restablecer': typeof RestablecerRoute
+  '/resumen-reunion': typeof ResumenReunionRoute
   '/asistencia': typeof AuthenticatedAsistenciaRoute
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/deudas': typeof AuthenticatedDeudasRoute
@@ -174,6 +189,7 @@ export interface FileRoutesByTo {
   '/mapas': typeof AuthenticatedMapasRoute
   '/pagos': typeof AuthenticatedPagosRoute
   '/reclutamiento': typeof AuthenticatedReclutamientoRoute
+  '/reunion': typeof AuthenticatedReunionRoute
   '/stock': typeof AuthenticatedStockRoute
   '/tiempos': typeof AuthenticatedTiemposRoute
   '/turnos': typeof AuthenticatedTurnosRoute
@@ -188,6 +204,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/restablecer': typeof RestablecerRoute
+  '/resumen-reunion': typeof ResumenReunionRoute
   '/_authenticated/asistencia': typeof AuthenticatedAsistenciaRoute
   '/_authenticated/configuracion': typeof AuthenticatedConfiguracionRoute
   '/_authenticated/deudas': typeof AuthenticatedDeudasRoute
@@ -198,6 +215,7 @@ export interface FileRoutesById {
   '/_authenticated/mapas': typeof AuthenticatedMapasRoute
   '/_authenticated/pagos': typeof AuthenticatedPagosRoute
   '/_authenticated/reclutamiento': typeof AuthenticatedReclutamientoRoute
+  '/_authenticated/reunion': typeof AuthenticatedReunionRoute
   '/_authenticated/stock': typeof AuthenticatedStockRoute
   '/_authenticated/tiempos': typeof AuthenticatedTiemposRoute
   '/_authenticated/turnos': typeof AuthenticatedTurnosRoute
@@ -213,6 +231,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/restablecer'
+    | '/resumen-reunion'
     | '/asistencia'
     | '/configuracion'
     | '/deudas'
@@ -223,6 +242,7 @@ export interface FileRouteTypes {
     | '/mapas'
     | '/pagos'
     | '/reclutamiento'
+    | '/reunion'
     | '/stock'
     | '/tiempos'
     | '/turnos'
@@ -234,6 +254,7 @@ export interface FileRouteTypes {
   to:
     | '/auth'
     | '/restablecer'
+    | '/resumen-reunion'
     | '/asistencia'
     | '/configuracion'
     | '/deudas'
@@ -244,6 +265,7 @@ export interface FileRouteTypes {
     | '/mapas'
     | '/pagos'
     | '/reclutamiento'
+    | '/reunion'
     | '/stock'
     | '/tiempos'
     | '/turnos'
@@ -257,6 +279,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/restablecer'
+    | '/resumen-reunion'
     | '/_authenticated/asistencia'
     | '/_authenticated/configuracion'
     | '/_authenticated/deudas'
@@ -267,6 +290,7 @@ export interface FileRouteTypes {
     | '/_authenticated/mapas'
     | '/_authenticated/pagos'
     | '/_authenticated/reclutamiento'
+    | '/_authenticated/reunion'
     | '/_authenticated/stock'
     | '/_authenticated/tiempos'
     | '/_authenticated/turnos'
@@ -281,6 +305,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   RestablecerRoute: typeof RestablecerRoute
+  ResumenReunionRoute: typeof ResumenReunionRoute
   ApiCronSincronizarCandidatosRoute: typeof ApiCronSincronizarCandidatosRoute
 }
 
@@ -305,6 +330,13 @@ declare module '@tanstack/react-router' {
       path: '/restablecer'
       fullPath: '/restablecer'
       preLoaderRoute: typeof RestablecerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/resumen-reunion': {
+      id: '/resumen-reunion'
+      path: '/resumen-reunion'
+      fullPath: '/resumen-reunion'
+      preLoaderRoute: typeof ResumenReunionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/': {
@@ -384,6 +416,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReclutamientoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/reunion': {
+      id: '/_authenticated/reunion'
+      path: '/reunion'
+      fullPath: '/reunion'
+      preLoaderRoute: typeof AuthenticatedReunionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/stock': {
       id: '/_authenticated/stock'
       path: '/stock'
@@ -447,6 +486,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMapasRoute: typeof AuthenticatedMapasRoute
   AuthenticatedPagosRoute: typeof AuthenticatedPagosRoute
   AuthenticatedReclutamientoRoute: typeof AuthenticatedReclutamientoRoute
+  AuthenticatedReunionRoute: typeof AuthenticatedReunionRoute
   AuthenticatedStockRoute: typeof AuthenticatedStockRoute
   AuthenticatedTiemposRoute: typeof AuthenticatedTiemposRoute
   AuthenticatedTurnosRoute: typeof AuthenticatedTurnosRoute
@@ -467,6 +507,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMapasRoute: AuthenticatedMapasRoute,
   AuthenticatedPagosRoute: AuthenticatedPagosRoute,
   AuthenticatedReclutamientoRoute: AuthenticatedReclutamientoRoute,
+  AuthenticatedReunionRoute: AuthenticatedReunionRoute,
   AuthenticatedStockRoute: AuthenticatedStockRoute,
   AuthenticatedTiemposRoute: AuthenticatedTiemposRoute,
   AuthenticatedTurnosRoute: AuthenticatedTurnosRoute,
@@ -483,6 +524,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   RestablecerRoute: RestablecerRoute,
+  ResumenReunionRoute: ResumenReunionRoute,
   ApiCronSincronizarCandidatosRoute: ApiCronSincronizarCandidatosRoute,
 }
 export const routeTree = rootRouteImport

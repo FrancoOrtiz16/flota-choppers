@@ -1,0 +1,34 @@
+import { z } from "zod";
+import { diaCaracas } from "@/lib/format";
+
+const numero = z.number().nullable().optional();
+export const filaReunionSchema = z.object({
+  codigo: z.string(), nombre: z.string(), flota: z.string().nullable(), vehiculo: z.string().nullable(),
+  pedidos: z.number(), entregados: z.number(), cancelados: z.number(), otros: z.number(),
+  asap: z.number(), programados: z.number(), reasignados: z.number(), participacion: numero,
+  asap_min: numero, programados_min: numero, llegada_comercio: numero,
+  seleccion_productos: numero, caja_pago: numero, entrega_cliente: numero,
+  fill_rate: numero, calificacion: numero,
+});
+export const informeReunionSchema = z.object({
+  semana: z.string(), fin: z.string(),
+  general: z.object({ pedidos: numero, cancelados: numero, porcentaje_cancelados: numero, sin_fondos: numero }),
+  entregas: z.array(z.object({ tipo_programacion: z.string(), entregados: numero, promedio_min: numero, sin_tiempo_valido: numero })),
+  etapas: z.object({ espera_asignacion: numero, llegada_comercio: numero, seleccion_productos: numero, caja_pago: numero, entrega_cliente: numero, reasignados: numero }),
+  choppers: z.array(filaReunionSchema),
+  dias: z.array(z.object({ dia: z.string(), pedidos: z.number(), entregados: z.number(), cancelados: z.number() })),
+  compartido_at: z.string().optional(), vence_at: z.string().optional(),
+});
+export type InformeReunion = z.infer<typeof informeReunionSchema>;
+export type FilaReunion = z.infer<typeof filaReunionSchema>;
+export function sumarDiasReunion(iso: string, dias: number) {
+  const fecha = new Date(`${iso}T12:00:00Z`);
+  fecha.setUTCDate(fecha.getUTCDate() + dias);
+  return fecha.toISOString().slice(0, 10);
+}
+export function lunesReunion(dia: string) {
+  const fecha = new Date(`${dia}T12:00:00Z`);
+  return sumarDiasReunion(dia, -((fecha.getUTCDay() + 6) % 7));
+}
+export const semanaReunionActual = () => lunesReunion(diaCaracas(new Date().toISOString()));
+export const semanaSchema = z.object({ semana: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => Number.isFinite(new Date(`${v}T12:00:00Z`).getTime()) && lunesReunion(v) === v, "Selecciona un lunes válido") });
