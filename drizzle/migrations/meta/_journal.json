@@ -15,6 +15,20 @@
       "when": 1791562996577,
       "tag": "0001_deuda_bolso_devuelto_saldada",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792416436804,
+      "tag": "0002_resumen_semanal",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792416460845,
+      "tag": "0003_resumen_semanal_alinear",
+      "breakpoints": true
     }
   ]
 }

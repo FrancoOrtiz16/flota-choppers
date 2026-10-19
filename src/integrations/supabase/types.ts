@@ -2808,6 +2808,7 @@ export type Database = {
           id: string | null
           mes: string | null
           motivo: string | null
+          semana: string | null
           sin_fondos: boolean | null
           tipo_programacion: string | null
         }
@@ -2931,6 +2932,17 @@ export type Database = {
         }
         Relationships: []
       }
+      resumen_cancelaciones_semanal: {
+        Row: {
+          cancelados: number | null
+          pedidos: number | null
+          porcentaje_cancelados: number | null
+          semana: string | null
+          sin_fondos: number | null
+          tipo_programacion: string | null
+        }
+        Relationships: []
+      }
       resumen_entregas: {
         Row: {
           con_otro_estado: number | null
@@ -2956,6 +2968,19 @@ export type Database = {
         }
         Relationships: []
       }
+      resumen_entregas_semanal: {
+        Row: {
+          con_otro_estado: number | null
+          entregados: number | null
+          mediana_min: number | null
+          promedio_min: number | null
+          semana: string | null
+          sin_estado_origen: number | null
+          sin_tiempo_valido: number | null
+          tipo_programacion: string | null
+        }
+        Relationships: []
+      }
       resumen_estados_excluidos: {
         Row: {
           estado_origen: string | null
@@ -2971,6 +2996,14 @@ export type Database = {
         }
         Relationships: []
       }
+      resumen_estados_excluidos_semanal: {
+        Row: {
+          estado_origen: string | null
+          pedidos: number | null
+          semana: string | null
+        }
+        Relationships: []
+      }
       resumen_etapas_mensual: {
         Row: {
           caja_pago: number | null
@@ -2981,6 +3014,20 @@ export type Database = {
           min_por_producto: number | null
           reasignados: number | null
           seleccion_productos: number | null
+          tiempo_reasignacion: number | null
+        }
+        Relationships: []
+      }
+      resumen_etapas_semanal: {
+        Row: {
+          caja_pago: number | null
+          entrega_cliente: number | null
+          espera_asignacion: number | null
+          llegada_comercio: number | null
+          min_por_producto: number | null
+          reasignados: number | null
+          seleccion_productos: number | null
+          semana: string | null
           tiempo_reasignacion: number | null
         }
         Relationships: []
@@ -3261,6 +3308,7 @@ export type Database = {
         Args: { _producto: string; _ubicacion: string }
         Returns: number
       }
+      semana_caracas: { Args: { _t: string }; Returns: string }
       sincronizar_candidatos: {
         Args: { _claves?: string[]; _filas: Json; _ultima_fecha?: string }
         Returns: Json
