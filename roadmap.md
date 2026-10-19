@@ -17,6 +17,8 @@
 
 ## Puesta en marcha
 
+- [ ] Vista de reunión semanal: resumen de pedidos, comparación por chopper y enlace de solo lectura revocable.
+
 1. Acceder con la cuenta de administración y cambiar la contraseña temporal.
 2. Revisar la configuración de metas y máximos por etapa; cargar los estándares propios del equipo.
 3. Crear los usuarios desde Usuarios; solo Administración puede otorgar roles.
