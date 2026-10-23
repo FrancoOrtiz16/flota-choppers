@@ -13,3 +13,4 @@
 - Usar el lenguaje visual de Choppi mediante tokens globales y componentes compartidos; asegura consistencia entre módulos.
 - Weekly meeting calculations live in SQL and the shared report is a revocable, expiring snapshot exposed only through a hashed random token; never publish contacts, debts, raw orders, or unrestricted anonymous table access.
 - The internal and shared weekly meeting routes reuse the same report component and validated payload schema so their metrics remain identical.
+- Recruitment manual entries use the authenticated admin client under RLS; public applications use a validated write-only SQL function with no anonymous read policy, fixed initial stage and manual origin, so spreadsheet synchronization cannot retire them. Both forms reuse the same input schema.

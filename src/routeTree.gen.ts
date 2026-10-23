@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as PostularRouteImport } from './routes/postular'
 import { Route as RestablecerRouteImport } from './routes/restablecer'
 import { Route as ResumenReunionRouteImport } from './routes/resumen-reunion'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
@@ -40,6 +41,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PostularRoute = PostularRouteImport.update({
+  id: '/postular',
+  path: '/postular',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RestablecerRoute = RestablecerRouteImport.update({
@@ -154,6 +160,7 @@ const ApiCronSincronizarCandidatosRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
+  '/postular': typeof PostularRoute
   '/restablecer': typeof RestablecerRoute
   '/resumen-reunion': typeof ResumenReunionRoute
   '/asistencia': typeof AuthenticatedAsistenciaRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
+  '/postular': typeof PostularRoute
   '/restablecer': typeof RestablecerRoute
   '/resumen-reunion': typeof ResumenReunionRoute
   '/asistencia': typeof AuthenticatedAsistenciaRoute
@@ -203,6 +211,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/postular': typeof PostularRoute
   '/restablecer': typeof RestablecerRoute
   '/resumen-reunion': typeof ResumenReunionRoute
   '/_authenticated/asistencia': typeof AuthenticatedAsistenciaRoute
@@ -230,6 +239,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/postular'
     | '/restablecer'
     | '/resumen-reunion'
     | '/asistencia'
@@ -253,6 +263,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
+    | '/postular'
     | '/restablecer'
     | '/resumen-reunion'
     | '/asistencia'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authenticated'
     | '/auth'
+    | '/postular'
     | '/restablecer'
     | '/resumen-reunion'
     | '/_authenticated/asistencia'
@@ -304,6 +316,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  PostularRoute: typeof PostularRoute
   RestablecerRoute: typeof RestablecerRoute
   ResumenReunionRoute: typeof ResumenReunionRoute
   ApiCronSincronizarCandidatosRoute: typeof ApiCronSincronizarCandidatosRoute
@@ -323,6 +336,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/postular': {
+      id: '/postular'
+      path: '/postular'
+      fullPath: '/postular'
+      preLoaderRoute: typeof PostularRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/restablecer': {
@@ -523,6 +543,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  PostularRoute: PostularRoute,
   RestablecerRoute: RestablecerRoute,
   ResumenReunionRoute: ResumenReunionRoute,
   ApiCronSincronizarCandidatosRoute: ApiCronSincronizarCandidatosRoute,

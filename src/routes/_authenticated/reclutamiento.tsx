@@ -16,6 +16,8 @@ import { CAMPO_TEXTO, enlaceDescarga } from "@/lib/reclutamiento-campos";
 import { sincronizarCandidatos } from "@/lib/reclutamiento.functions";
 import { MINUTOS_CITA, calendarConectado, sincronizarCitaCalendar, verificarCitaCalendar, type TipoCita } from "@/lib/google-calendar.functions";
 import { EtapasReclutamiento } from "@/components/reclutamiento/EtapasReclutamiento";
+import { NuevasPropuestas } from "@/components/reclutamiento/NuevasPropuestas";
+import { candidatoVisible } from "@/lib/postulacion";
 import {
   ARCHIVO_DIAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useEtapas, useFuenteReclutamiento, useEventosCalendar, useHistorialEtapas, useRespuestasCandidato,
   type Candidato, type Etapa,
@@ -39,9 +41,11 @@ export const Route = createFileRoute("/_authenticated/reclutamiento")({
   head: () => ({
     meta: [
       { title: "Reclutamiento — Choppi Flota" },
-      { name: "description", content: "Propuestas, entrevistas y capacitación de nuevos choppers, alimentadas desde la hoja de Excel." },
+      { name: "description", content: "Propuestas manuales, postulaciones básicas, entrevistas y capacitación de nuevos choppers." },
       { property: "og:title", content: "Reclutamiento — Choppi Flota" },
       { property: "og:description", content: "Propuestas, entrevistas y capacitación de nuevos choppers, alimentadas desde la hoja de Excel." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ReclutamientoPage,
@@ -328,7 +332,7 @@ function Reclutamiento() {
     const { desde, hasta } = periodo === "personalizado" ? rango : rangoPeriodo(periodo);
     return (candidatos ?? []).filter((c) => {
       const dia = diaCaracas(c.fecha_registro);
-      return (verFuera || c.en_excel)
+      return candidatoVisible(c, verFuera)
         && (!desde || dia >= desde) && (!hasta || dia <= hasta)
         && (filtroZona === TODAS || zonaDe(c) === filtroZona)
         && (filtroExperiencia === TODAS || (filtroExperiencia === "si" ? c.experiencia === true : filtroExperiencia === "no" ? c.experiencia === false : c.experiencia == null))
@@ -360,7 +364,7 @@ function Reclutamiento() {
     }
     return [...m].map(([zona, porEtapa]) => ({ zona, porEtapa, total: Object.values(porEtapa).reduce((a, b) => a + b, 0) })).sort((a, b) => b.total - a.total);
   }, [zonas]);
-  const fuera = (candidatos ?? []).filter((c) => !c.en_excel).length;
+  const fuera = (candidatos ?? []).filter((c) => c.origen === "excel" && !c.en_excel).length;
 
   const abrirGestion = (c: Candidato) => setGestion({
     id: c.id, etapa: c.etapa as Etapa, notas: c.notas, zona_asignada: c.zona_asignada || ZONA_HOJA, zona_hoja: c.zona,
@@ -376,6 +380,7 @@ function Reclutamiento() {
   return (
     <AppLayout titulo="Reclutamiento" breadcrumbs={["Inicio", "Reclutamiento"]}
       acciones={<>
+        <NuevasPropuestas />
         <Button variant="outline" disabled={!fuente?.url || sincronizar.isPending} onClick={() => sincronizar.mutate(false)}>
           <RefreshCw className={`mr-1 h-4 w-4 ${sincronizar.isPending ? "animate-spin" : ""}`} />Sincronizar
         </Button>
@@ -586,7 +591,7 @@ function Reclutamiento() {
             <section className="space-y-2">
               <h3 className="text-sm font-semibold">Documentos</h3>
               {documentosFaltantes(ver.documentos).length > 0 && <p className="text-sm text-state-error">Faltan: {documentosFaltantes(ver.documentos).join(", ")}.</p>}
-              {!ver.documentos.length ? <p className="text-sm text-state-error">La hoja no trae documentos para este candidato.</p> : (
+              {!ver.documentos.length ? <p className="text-sm text-muted-foreground">{ver.origen === "excel" ? "La hoja no trae documentos para este candidato." : "Postulación básica sin documentos adjuntos."}</p> : (
                 <ul className="grid gap-2 sm:grid-cols-2">
                   {ver.documentos.map((d) => (
                     <li key={d.url}><a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-lg border p-2 text-sm hover:border-primary hover:text-primary">
@@ -599,7 +604,7 @@ function Reclutamiento() {
 
             <HistorialEtapas id={ver.id} />
             <RespuestasHoja id={ver.id} fila={ver.fila_excel} />
-            <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>
+            {ver.origen === "excel" && <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>}
             <DialogFooter className="gap-2">
               {ver.telefono && <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: ver.telefono, destinatario: ver.nombre, plantilla: "contacto_candidato", variables: { nombre: ver.nombre, zona: zonaDe(ver), etapa: ver.etapa } })}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>}
               {TIPOS_CITA.filter((t) => ver[CITAS[t].campo] || citasPosibles(ver, etapaInicial).includes(t)).map((t) => {
