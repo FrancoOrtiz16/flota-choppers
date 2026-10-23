@@ -3335,6 +3335,7 @@ export type Database = {
         Args: { _cancelado: boolean; _estado: string }
         Returns: boolean
       }
+      recibir_postulacion_basica: { Args: { _datos: Json }; Returns: undefined }
       registrar_conteo_stock: {
         Args: {
           _contado: number
