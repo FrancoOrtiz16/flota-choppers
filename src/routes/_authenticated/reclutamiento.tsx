@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AlertTriangle, Archive, ArrowDownUp, CalendarCheck, CalendarClock, CalendarX, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, GraduationCap, MapPin, MessageCircle, RefreshCw, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, Archive, ArrowDownUp, CalendarCheck, CalendarClock, CalendarX, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, GraduationCap, MapPin, MessageCircle, RefreshCw, Trash2, Upload, UserPlus } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge } from "@/components/flota/Badges";
@@ -611,6 +611,12 @@ function Reclutamiento() {
                 const Icono = CITAS[t].icono;
                 return <Button key={t} variant="outline" onClick={() => citar(ver, t)}><Icono className="mr-1 h-4 w-4" />Citar a {CITAS[t].titulo.toLowerCase()}</Button>;
               })}
+              {esAdmin && ver.origen === "manual" && <Button variant="outline" className="text-destructive" onClick={async () => {
+                if (!window.confirm(`¿Borrar la postulación de ${ver.nombre}? No se puede deshacer.`)) return;
+                const { error, count } = await supabase.from("candidatos").delete({ count: "exact" }).eq("id", ver.id);
+                if (error || !count) { toast.error("No se pudo borrar la postulación."); return; }
+                setVer(null); await refrescar(); toast.success("Postulación borrada");
+              }}><Trash2 className="mr-1 h-4 w-4" />Borrar</Button>}
               <Button onClick={() => abrirGestion(ver)}>Gestionar etapa</Button>
             </DialogFooter>
           </>}

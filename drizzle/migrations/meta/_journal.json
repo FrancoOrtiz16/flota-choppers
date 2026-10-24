@@ -50,6 +50,13 @@
       "when": 1792773834226,
       "tag": "0006_reclutamiento_propuestas_basicas",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792800601486,
+      "tag": "0007_borrar_postulaciones",
+      "breakpoints": true
     }
   ]
 }
