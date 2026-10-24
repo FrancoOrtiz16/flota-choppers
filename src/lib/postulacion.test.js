@@ -12,6 +12,9 @@ describe("Postulación básica", () => {
     expect(postulacionSchema.safeParse(postulacionVacia).success).toBe(false);
     expect(postulacionSchema.safeParse({ ...postulacionVacia, nombre: "Prueba", telefono: "123" }).success).toBe(false);
   });
+  test("acepta celulares 0422", () => {
+    expect(postulacionSchema.safeParse({ ...postulacionVacia, nombre: "Prueba", telefono: "04221234567" }).success).toBe(true);
+  });
   test("propuestas manuales y públicas aparecen sin activar el filtro de retirados del Excel", () => {
     expect(candidatoVisible({ origen: "manual", en_excel: false }, false)).toBe(true);
     expect(candidatoVisible({ origen: "excel", en_excel: false }, false)).toBe(false);
