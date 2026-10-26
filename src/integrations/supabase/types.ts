@@ -729,6 +729,72 @@ export type Database = {
         }
         Relationships: []
       }
+      entrevistas: {
+        Row: {
+          alertas: string[]
+          candidato_id: string
+          decision_final: string | null
+          decision_sugerida: string | null
+          entrevistador: string | null
+          estado: string
+          finalizada_en: string | null
+          id: string
+          iniciada_en: string
+          motivo: string
+          puntajes: Json
+          respuestas: Json
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          alertas?: string[]
+          candidato_id: string
+          decision_final?: string | null
+          decision_sugerida?: string | null
+          entrevistador?: string | null
+          estado?: string
+          finalizada_en?: string | null
+          id?: string
+          iniciada_en?: string
+          motivo?: string
+          puntajes?: Json
+          respuestas?: Json
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          alertas?: string[]
+          candidato_id?: string
+          decision_final?: string | null
+          decision_sugerida?: string | null
+          entrevistador?: string | null
+          estado?: string
+          finalizada_en?: string | null
+          id?: string
+          iniciada_en?: string
+          motivo?: string
+          puntajes?: Json
+          respuestas?: Json
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entrevistas_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: true
+            referencedRelation: "candidatos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entrevistas_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: true
+            referencedRelation: "candidatos_lista"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       estandares_tiempo: {
         Row: {
           created_at: string
@@ -2738,6 +2804,41 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "stock_choppers"
             referencedColumns: ["chopper_id"]
+          },
+        ]
+      }
+      entrevistas_detalle: {
+        Row: {
+          alertas: string[] | null
+          candidato_id: string | null
+          decision_final: string | null
+          decision_sugerida: string | null
+          entrevistador: string | null
+          entrevistador_nombre: string | null
+          estado: string | null
+          finalizada_en: string | null
+          id: string | null
+          iniciada_en: string | null
+          motivo: string | null
+          puntajes: Json | null
+          respuestas: Json | null
+          total: number | null
+          updated_at: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entrevistas_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: true
+            referencedRelation: "candidatos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entrevistas_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: true
+            referencedRelation: "candidatos_lista"
+            referencedColumns: ["id"]
           },
         ]
       }

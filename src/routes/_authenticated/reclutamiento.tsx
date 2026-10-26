@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AlertTriangle, Archive, ArrowDownUp, CalendarCheck, CalendarClock, CalendarX, CheckCircle2, Download, ExternalLink, FileSpreadsheet, FileText, GraduationCap, MapPin, MessageCircle, RefreshCw, Trash2, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, Archive, ArrowDownUp, CalendarCheck, CalendarClock, CalendarX, CheckCircle2, ClipboardList, Download, ExternalLink, FileSpreadsheet, FileText, GraduationCap, MapPin, MessageCircle, RefreshCw, Trash2, Upload, UserPlus } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge } from "@/components/flota/Badges";
@@ -17,6 +17,9 @@ import { sincronizarCandidatos } from "@/lib/reclutamiento.functions";
 import { MINUTOS_CITA, calendarConectado, sincronizarCitaCalendar, verificarCitaCalendar, type TipoCita } from "@/lib/google-calendar.functions";
 import { EtapasReclutamiento } from "@/components/reclutamiento/EtapasReclutamiento";
 import { NuevasPropuestas } from "@/components/reclutamiento/NuevasPropuestas";
+import { EntrevistaGuiada } from "@/components/reclutamiento/EntrevistaGuiada";
+import { ResultadoEntrevista } from "@/components/reclutamiento/ResultadoEntrevista";
+import { esEtapaConvocadoEntrevista, useEntrevista } from "@/lib/entrevista";
 import { candidatoVisible } from "@/lib/postulacion";
 import {
   ARCHIVO_DIAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useEtapas, useFuenteReclutamiento, useEventosCalendar, useHistorialEtapas, useRespuestasCandidato,
@@ -143,6 +146,9 @@ function Reclutamiento() {
   // Candidato al que se va a citar (o reprogramar) a entrevista o capacitación.
   const [cita, setCita] = useState<CitaForm | null>(null);
   const [url, setUrl] = useState<string | null>(null);
+  // Entrevista guiada abierta; desde la ficha arranca sola, desde la agenda muestra primero «Iniciar».
+  const [entrevista, setEntrevista] = useState<{ c: Candidato; iniciar: boolean } | null>(null);
+  const { data: entrevistaVer } = useEntrevista(ver?.id ?? null);
 
   const refrescar = () => qc.invalidateQueries({ queryKey: ["reclutamiento"] });
   const [pestana, setPestana] = useState("candidatos");
@@ -402,7 +408,7 @@ function Reclutamiento() {
             ))}
           </div>
 
-          <AgendaCitas agenda={agenda} sinFecha={sinFecha} onVer={setVer} />
+          <AgendaCitas agenda={agenda} sinFecha={sinFecha} onVer={setVer} onEntrevista={(c) => { setVer(c); setEntrevista({ c, iniciar: false }); }} />
 
           <div className="flex flex-wrap items-center gap-3">
             <Input className="w-full sm:w-64" placeholder="Buscar nombre, cédula, teléfono…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar candidato" />
@@ -564,7 +570,7 @@ function Reclutamiento() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={!!ver && !gestion} onOpenChange={(o) => !o && setVer(null)}>
+      <Dialog open={!!ver && !gestion && !entrevista} onOpenChange={(o) => !o && setVer(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           {ver && <>
             <DialogHeader><DialogTitle className="flex flex-wrap items-center gap-2">{ver.nombre}<EtiquetaBadge valor={ver.etapa} clases={etapaClase} /></DialogTitle></DialogHeader>
@@ -602,6 +608,7 @@ function Reclutamiento() {
               )}
             </section>
 
+            {entrevistaVer?.estado === "finalizada" && <ResultadoEntrevista e={entrevistaVer} />}
             <HistorialEtapas id={ver.id} />
             <RespuestasHoja id={ver.id} fila={ver.fila_excel} />
             {ver.origen === "excel" && <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>}
@@ -611,6 +618,11 @@ function Reclutamiento() {
                 const Icono = CITAS[t].icono;
                 return <Button key={t} variant="outline" onClick={() => citar(ver, t)}><Icono className="mr-1 h-4 w-4" />Citar a {CITAS[t].titulo.toLowerCase()}</Button>;
               })}
+              {esEtapaConvocadoEntrevista(ver.etapa) && entrevistaVer?.estado !== "finalizada" && (
+                <Button className="bg-state-activo text-white hover:bg-state-activo/90" onClick={() => setEntrevista({ c: ver, iniciar: true })}>
+                  <ClipboardList className="mr-1 h-4 w-4" />{entrevistaVer ? "Continuar entrevista" : "Iniciar entrevista"}
+                </Button>
+              )}
               {esAdmin && ver.origen === "manual" && <Button variant="outline" className="text-destructive" onClick={async () => {
                 if (!window.confirm(`¿Borrar la postulación de ${ver.nombre}? No se puede deshacer.`)) return;
                 const { error, count } = await supabase.from("candidatos").delete({ count: "exact" }).eq("id", ver.id);
@@ -655,6 +667,8 @@ function Reclutamiento() {
           )}
         </DialogContent>
       </Dialog>
+      <EntrevistaGuiada candidato={entrevista?.c ?? null} iniciar={!!entrevista?.iniciar} onCerrar={() => setEntrevista(null)}
+        onEtapaCambiada={(c, etapa) => setVer((v) => v && v.id === c.id ? { ...v, etapa } : v)} />
       <Dialog open={!!cita} onOpenChange={(o) => !o && setCita(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           {cita && <FormCita cita={cita} onCambio={setCita} agenda={agenda} etapaDestino={etapaEs(cita.c.etapa, cita.tipo) ? null : etapaDeCita(cita.tipo)}
@@ -800,7 +814,7 @@ function nombreDia(dia: string) {
 }
 
 // Agenda de reclutamiento: citas de los próximos 7 días, las que ya pasaron sin registrar resultado y los convocados sin fecha.
-function AgendaCitas({ agenda, sinFecha, onVer }: { agenda: CitaAgenda[]; sinFecha: Candidato[]; onVer: (c: Candidato) => void }) {
+function AgendaCitas({ agenda, sinFecha, onVer, onEntrevista }: { agenda: CitaAgenda[]; sinFecha: Candidato[]; onVer: (c: Candidato) => void; onEntrevista: (c: Candidato) => void }) {
   const ahora = Date.now();
   const limite = sumarDias(hoyCaracas(), 7);
   const pasadas = agenda.filter((a) => Date.parse(a.iso) < ahora);
@@ -826,7 +840,7 @@ function AgendaCitas({ agenda, sinFecha, onVer }: { agenda: CitaAgenda[]; sinFec
                   const Icono = CITAS[a.tipo].icono;
                   return (
                     <li key={`${a.c.id}-${a.tipo}`}>
-                      <button type="button" className="flex w-full min-w-0 items-center gap-1.5 text-left hover:text-primary" onClick={() => onVer(a.c)} title={`${CITAS[a.tipo].titulo} · ${a.c.nombre}`}>
+                      <button type="button" className="flex w-full min-w-0 items-center gap-1.5 text-left hover:text-primary" onClick={() => a.tipo === "entrevista" && esEtapaConvocadoEntrevista(a.c.etapa) ? onEntrevista(a.c) : onVer(a.c)} title={`${CITAS[a.tipo].titulo} · ${a.c.nombre}`}>
                         <span className="shrink-0 tabular-nums text-muted-foreground">{fechaYHora(a.iso).hora}</span>
                         <Icono className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /><span className="truncate">{a.c.nombre}</span>
                         {sinEvento(a) && <CalendarX className="h-3.5 w-3.5 shrink-0 text-state-error" aria-label="No está en Google Calendar" />}
