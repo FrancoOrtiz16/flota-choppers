@@ -205,3 +205,5 @@
 
 @layer base { body { font-size: 14px; } button, input, select, textarea { font-family: inherit; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+/* Botón «Edit with Lovable» que inyecta el hosting de Lovable al publicar: se oculta en el sitio. */
+[id^="lovable-badge"], a[href*="utm_source=lovable-badge"] { display: none !important; }
