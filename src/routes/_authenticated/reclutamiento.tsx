@@ -22,7 +22,7 @@ import { ResultadoEntrevista } from "@/components/reclutamiento/ResultadoEntrevi
 import { esEtapaConvocadoEntrevista, useEntrevista } from "@/lib/entrevista";
 import { candidatoVisible } from "@/lib/postulacion";
 import {
-  ARCHIVO_DIAS, REFRESCO_MS, ZONAS, diaCaracas, documentosFaltantes, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useEtapas, useFuenteReclutamiento, useEventosCalendar, useHistorialEtapas, useRespuestasCandidato,
+  ARCHIVO_DIAS, REFRESCO_MS, limiteArchivo, ZONAS, diaCaracas, documentosFaltantes, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useEtapas, useFuenteReclutamiento, useEventosCalendar, useHistorialEtapas, useRespuestasCandidato,
   type Candidato, type Etapa,
 } from "@/lib/reclutamiento";
 import { Badge } from "@/components/ui/badge";
@@ -206,7 +206,12 @@ function Reclutamiento() {
       refrescar();
       if (deshacer) { toast.success("Cambio deshecho"); return; }
       setSeleccion(new Set());
+      // Las antiguas que entran a una etapa que no está «en proceso» salen de esta lista y quedan en el Archivo: se avisa.
+      const limite = Date.parse(limiteArchivo());
+      const alArchivo = etapas.find((e) => e.nombre === etapa)?.en_proceso ? 0
+        : (candidatos ?? []).filter((c) => c.id in anteriores && Date.parse(c.fecha_registro) < limite).length;
       toast.success(n === 1 ? `Pasó a ${etapa}` : `${n} postulaciones pasaron a ${etapa}`, {
+        ...(alArchivo ? { description: `${alArchivo === 1 ? "1 tiene" : `${alArchivo} tienen`} más de ${ARCHIVO_DIAS} días y ${etapa} no está «En proceso»: ${alArchivo === 1 ? "queda" : "quedan"} en la pestaña Archivo. Actívalo en la pestaña Etapas para verlas aquí.`, duration: 10_000 } : {}),
         action: { label: "Deshacer", onClick: () => {
           // Agrupa por la etapa que tenía cada una y la restaura.
           const porEtapa = new Map<string, Record<string, string>>();

@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { FLOTAS } from "@/lib/flota";
 import { downloadCsv, useChoppers } from "@/lib/operaciones";
 import { diaCaracas } from "@/lib/format";
-import { DIAS_CONTEO, ESTADOS_STOCK, estadoStockClase, traducirErrorStock, useProductos, useStock, type Producto } from "@/lib/stock";
+import { DIAS_CONTEO, ESTADOS_STOCK, estadoStockClase, traducirErrorStock, useProductos, useStock, type Producto, type StockChopper } from "@/lib/stock";
 import { formatUSD } from "@/lib/format";
 import { MovimientoStockDialog, type MovimientoInicial } from "@/components/stock/MovimientoStockDialog";
 import { SedeStock } from "@/components/stock/SedeStock";
@@ -63,13 +63,18 @@ function Stock() {
   const [producto, setProducto] = useState("todos");
   const [busca, setBusca] = useState("");
   const [form, setForm] = useState<FormProducto | null>(null);
+  const [verRetirados, setVerRetirados] = useState(false);
 
+  // Choppers inactivos o retirados que ya devolvieron todo: no se muestran salvo que se pida. Si aún tienen algo en mano (o negativo), siguen a la vista.
+  const sinPendiente = (s: StockChopper) => s.chopper_estado !== "Activo" && Number(s.disponible) === 0;
+  const ocultos = (stock ?? []).filter(sinPendiente).length;
+  const visibles = useMemo(() => (stock ?? []).filter((s) => verRetirados || !sinPendiente(s)), [stock, verRetirados]);
   const filas = useMemo(() => {
     const t = busca.toLowerCase().trim();
-    return (stock ?? []).filter((s) =>
+    return visibles.filter((s) =>
       (flota === "todas" || s.flota === flota) && (ciudad === "todas" || s.ciudad === ciudad) && (estado === "todos" || s.estado_stock === estado) && (producto === "todos" || s.producto_id === producto) &&
       (!t || [s.chopper_nombre, s.chopper_codigo].some((x) => x?.toLowerCase().includes(t))));
-  }, [stock, flota, ciudad, estado, producto, busca]);
+  }, [visibles, flota, ciudad, estado, producto, busca]);
 
   const guardar = useMutation({
     mutationFn: async (f: FormProducto) => {
@@ -82,7 +87,7 @@ function Stock() {
   });
 
   const editar = (p: Producto) => setForm({ id: p.id, codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, consumo_por_pedido: String(p.consumo_por_pedido), tope_fijo: String(p.tope_fijo), tope_regular: String(p.tope_regular), minimo_pct: String(p.minimo_pct), descontar_desde: p.descontar_desde, bolsas_json: p.bolsas_json, activo: p.activo, sede_minimo: String(p.sede_minimo), sede_maximo: String(p.sede_maximo), buffer_soporte: String(p.buffer_soporte), precio_venta: String(p.precio_venta) });
-  const cuenta = (e: string) => (stock ?? []).filter((s) => s.estado_stock === e).length;
+  const cuenta = (e: string) => visibles.filter((s) => s.estado_stock === e).length;
 
   return (
     <AppLayout titulo="Stock" breadcrumbs={["Inicio", "Stock"]}
@@ -97,7 +102,7 @@ function Stock() {
 
         <TabsContent value="choppers" className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-4">
-            <Card className="p-5"><p className="text-sm text-muted-foreground">Unidades en mano</p><p className="metric-value">{(stock ?? []).reduce((a, s) => a + Math.max(0, Number(s.disponible)), 0)}</p></Card>
+            <Card className="p-5"><p className="text-sm text-muted-foreground">Unidades en mano</p><p className="metric-value">{visibles.reduce((a, s) => a + Math.max(0, Number(s.disponible)), 0)}</p></Card>
             <Card className="p-5"><p className="text-sm text-muted-foreground">Stock bajo</p><p className="metric-value text-state-inactivo">{cuenta("Bajo")}</p></Card>
             <Card className="p-5"><p className="text-sm text-muted-foreground">Agotado</p><p className="metric-value text-state-error">{cuenta("Agotado")}</p></Card>
             <Card className="p-5"><p className="text-sm text-muted-foreground">Negativo</p><p className="metric-value text-state-error">{cuenta("Negativo")}</p></Card>
@@ -120,6 +125,9 @@ function Stock() {
               <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="todos">Todos los estados</SelectItem>{ESTADOS_STOCK.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
             </Select>
+            {ocultos > 0 && (
+              <label className="flex items-center gap-2 text-sm text-muted-foreground"><Switch checked={verRetirados} onCheckedChange={setVerRetirados} />Mostrar {ocultos === 1 ? "1 inactivo o retirado" : `${ocultos} inactivos o retirados`} sin stock</label>
+            )}
           </Card>
           <Card className="overflow-x-auto">
             {isLoading ? <div className="space-y-2 p-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}</div>
