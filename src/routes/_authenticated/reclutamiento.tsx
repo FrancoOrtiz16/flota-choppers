@@ -131,7 +131,8 @@ function Reclutamiento() {
   const { etapas, nombres: ETAPAS, clases: etapaClase, ayuda: etapaAyuda } = useEtapas();
   const etapaInicial = etapas.find((e) => e.inicial)?.nombre;
   // Etapa a la que pasa quien se cita: la primera cuyo nombre lleva la palabra («Convocado a entrevista»…).
-  const etapaDeCita = (tipo: TipoCita) => etapas.find((e) => etapaEs(e.nombre, tipo))?.nombre ?? null;
+  // Si hay varias con la palabra («Reagendar entrevista»…), manda la de «Convocado».
+  const etapaDeCita = (tipo: TipoCita) => (etapas.find((e) => etapaEs(e.nombre, tipo) && etapaEs(e.nombre, "convocad")) ?? etapas.find((e) => etapaEs(e.nombre, tipo)))?.nombre ?? null;
   const [busqueda, setBusqueda] = useState("");
   const [filtroEtapa, setFiltroEtapa] = useState<string>(TODAS);
   const [filtroZona, setFiltroZona] = useState(TODAS);
@@ -269,7 +270,10 @@ function Reclutamiento() {
     const iso = c[CITAS[tipo].campo];
     return iso && etapaEs(c.etapa, tipo) ? [{ c, tipo, iso }] : [];
   })).sort((a, b) => Date.parse(a.iso) - Date.parse(b.iso)), [candidatos]);
-  const sinFecha = useMemo(() => (candidatos ?? []).filter((c) => TIPOS_CITA.some((t) => etapaEs(c.etapa, t) && !c[CITAS[t].campo])), [candidatos]);
+  // Solo los que están en la etapa a la que se pasa al citar: «Reagendar entrevista» u otras con la palabra no cuentan.
+  const sinFecha = useMemo(() => (candidatos ?? []).filter((c) => TIPOS_CITA.some((t) => c.etapa === etapaDeCita(t) && !c[CITAS[t].campo])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [candidatos, etapas]);
 
   // Siempre se abre el formulario: con la cita que ya tenga (para reprogramar o reenviar) o con el primer horario libre.
   const citar = (c: Candidato, tipo: TipoCita) => {

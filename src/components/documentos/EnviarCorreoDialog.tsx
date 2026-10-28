@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { FileDown, FileText, Paperclip, Send, UserRound, X } from "lucide-react";
+import { BookmarkPlus, FileDown, FileText, Paperclip, Send, UserRound, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   esSoloDescarga,
@@ -233,7 +233,22 @@ export function EnviarCorreoDialog({
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>Mensaje guardado</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label>Mensaje guardado</Label>
+                <GuardarMensaje
+                  plantilla={plantilla}
+                  asunto={asunto}
+                  mensaje={mensaje}
+                  cc={cc}
+                  anexos={(modelos ?? [])
+                    .filter((m) => esSoloDescarga(m) && adjuntos.some((a) => a.path === m.archivo_path))
+                    .map((m) => m.id)}
+                  onGuardado={(p) => {
+                    setPlantilla(p);
+                    llenado.current = { asunto, mensaje };
+                  }}
+                />
+              </div>
               <Select value={plantilla?.id ?? ""} onValueChange={elegirPlantilla}>
                 <SelectTrigger>
                   <SelectValue
@@ -398,6 +413,123 @@ export function EnviarCorreoDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Guarda lo escrito (asunto, mensaje, CC y anexos de solo descarga) como mensaje nuevo o actualiza el elegido.
+function GuardarMensaje({
+  plantilla,
+  asunto,
+  mensaje,
+  cc,
+  anexos,
+  onGuardado,
+}: {
+  plantilla: CorreoPlantilla | null;
+  asunto: string;
+  mensaje: string;
+  cc: string[];
+  anexos: string[];
+  onGuardado: (p: CorreoPlantilla) => void;
+}) {
+  const qc = useQueryClient();
+  const [abierto, setAbierto] = useState(false);
+  const [nombre, setNombre] = useState("");
+  const guardar = useMutation({
+    mutationFn: async (actualizar: boolean) => {
+      const fila = { asunto: asunto.trim(), mensaje, cc, anexos };
+      const { data, error } =
+        actualizar && plantilla
+          ? await supabase.from("correo_plantillas").update(fila).eq("id", plantilla.id).select().single()
+          : await supabase
+              .from("correo_plantillas")
+              .insert({ ...fila, nombre: nombre.trim() })
+              .select()
+              .single();
+      if (error)
+        throw new Error(
+          error.message.includes("row-level security")
+            ? "Solo administración puede guardar mensajes."
+            : error.message.includes("nombre_check")
+              ? "El nombre debe tener al menos 2 letras."
+              : "No se pudo guardar el mensaje.",
+        );
+      return data;
+    },
+    onSuccess: (p, actualizar) => {
+      toast.success(actualizar ? `«${p.nombre}» actualizado` : `«${p.nombre}» guardado`);
+      void qc.invalidateQueries({ queryKey: ["correo_plantillas"] });
+      onGuardado(p);
+      setAbierto(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const vacio = !asunto.trim() && !mensaje.trim();
+  return (
+    <Popover
+      open={abierto}
+      onOpenChange={(o) => {
+        setAbierto(o);
+        if (o) setNombre(plantilla ? "" : asunto.trim().slice(0, 60));
+      }}
+    >
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          disabled={vacio}
+          title={vacio ? "Escribe el asunto o el mensaje para guardarlo" : undefined}
+          className="flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
+        >
+          <BookmarkPlus className="h-3.5 w-3.5" />
+          Guardar mensaje
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 space-y-3" align="start">
+        <p className="text-sm text-muted-foreground">
+          Guarda el asunto, el mensaje y las copias tal como están. Escribe {"{nombre}"} donde vaya
+          el dato de cada persona.
+        </p>
+        {plantilla && (
+          <Button
+            type="button"
+            size="sm"
+            className="w-full"
+            disabled={guardar.isPending}
+            onClick={() => guardar.mutate(true)}
+          >
+            Actualizar «{plantilla.nombre}»
+          </Button>
+        )}
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            guardar.mutate(false);
+          }}
+        >
+          <Label htmlFor="guardar-mensaje-nombre">
+            {plantilla ? "O guardar como uno nuevo" : "Nombre del mensaje"}
+          </Label>
+          <Input
+            id="guardar-mensaje-nombre"
+            placeholder="Ej.: Bienvenida a choppers"
+            value={nombre}
+            maxLength={80}
+            onChange={(e) => setNombre(e.target.value)}
+          />
+          <Button
+            type="submit"
+            size="sm"
+            variant={plantilla ? "outline" : "default"}
+            className="w-full"
+            disabled={guardar.isPending || nombre.trim().length < 2}
+          >
+            {guardar.isPending ? "Guardando…" : "Guardar como nuevo"}
+          </Button>
+        </form>
+      </PopoverContent>
+    </Popover>
   );
 }
 
