@@ -70,6 +70,12 @@ const CITAS = {
   capacitacion: { campo: "fecha_capacitacion", plantilla: "capacitacion_candidato", titulo: "Capacitación", nombre: "la capacitación", icono: GraduationCap },
 } as const satisfies Record<TipoCita, object>;
 const TIPOS_CITA = ["entrevista", "capacitacion"] as const;
+// Etapas tipo «Reagendar entrevista»: al darle nueva fecha vuelve a «Convocado» y el mensaje dice que se reagendó.
+const esReagendar = (etapa: string) => etapaEs(etapa, "reagend");
+// Es reagendar si está en esa etapa o si ya tenía otra fecha para la misma cita.
+const esReagenda = (c: Candidato, tipo: TipoCita, iso: string | null) =>
+  tipo === "entrevista" && (esReagendar(c.etapa) || (!!c.fecha_entrevista && !!iso && c.fecha_entrevista !== iso));
+const textoCitar = (c: Candidato, tipo: TipoCita) => (tipo === "entrevista" && esReagendar(c.etapa) ? "Reagendar entrevista" : `Citar a ${CITAS[tipo].titulo.toLowerCase()}`);
 // A entrevista se cita desde la etapa inicial («Propuesta») o ya en entrevista; a capacitación, en su etapa.
 const citasPosibles = (c: Candidato, inicial: string | undefined): TipoCita[] =>
   TIPOS_CITA.filter((t) => etapaEs(c.etapa, t) || (t === "entrevista" && c.etapa === inicial));
@@ -132,6 +138,11 @@ function Reclutamiento() {
   const etapaInicial = etapas.find((e) => e.inicial)?.nombre;
   // Etapa a la que pasa quien se cita: la primera cuyo nombre lleva la palabra («Convocado a entrevista»…).
   // Si hay varias con la palabra («Reagendar entrevista»…), manda la de «Convocado».
+  // Etapa a la que pasa al guardar la cita: desde «Propuesta» o «Reagendar entrevista» vuelve a la de «Convocado».
+  const destinoCita = (c: Candidato, tipo: TipoCita) => {
+    const destino = etapaEs(c.etapa, tipo) && !esReagendar(c.etapa) ? null : etapaDeCita(tipo);
+    return destino === c.etapa ? null : destino;
+  };
   const etapaDeCita = (tipo: TipoCita) => (etapas.find((e) => etapaEs(e.nombre, tipo) && etapaEs(e.nombre, "convocad")) ?? etapas.find((e) => etapaEs(e.nombre, tipo)))?.nombre ?? null;
   const [busqueda, setBusqueda] = useState("");
   const [filtroEtapa, setFiltroEtapa] = useState<string>(TODAS);
@@ -279,7 +290,8 @@ function Reclutamiento() {
   const citar = (c: Candidato, tipo: TipoCita) => {
     const whatsapp = !!c.telefono;
     const actual = c[CITAS[tipo].campo];
-    if (actual && Date.parse(actual) > Date.now()) { setCita({ c, tipo, dia: diaCaracas(actual), hora: isoAInputLocal(actual).slice(11), whatsapp }); return; }
+    // Al reagendar se busca un horario nuevo en vez de proponer la fecha vieja.
+    if (actual && Date.parse(actual) > Date.now() && !esReagendar(c.etapa)) { setCita({ c, tipo, dia: diaCaracas(actual), hora: isoAInputLocal(actual).slice(11), whatsapp }); return; }
     // A la capacitación se suma a la próxima que ya esté convocada (son grupales).
     const grupo = tipo === "capacitacion" ? agenda.find((a) => a.tipo === "capacitacion" && Date.parse(a.iso) > Date.now()) : undefined;
     if (grupo) { setCita({ c, tipo, dia: diaCaracas(grupo.iso), hora: isoAInputLocal(grupo.iso).slice(11), whatsapp }); return; }
@@ -293,20 +305,21 @@ function Reclutamiento() {
       const iso = dia && hora ? inputLocalAIso(`${dia}T${hora}`) : null;
       if (!iso) throw new Error(`Indica el día y la hora de ${CITAS[tipo].nombre}.`);
       if (Date.parse(iso) <= Date.now()) throw new Error("Ese día y hora ya pasaron: elige uno próximo.");
-      // Desde «Propuesta» (u otra etapa) pasa sola a la etapa de la cita.
-      const etapa = etapaEs(c.etapa, tipo) ? null : etapaDeCita(tipo);
+      // Desde «Propuesta» o «Reagendar entrevista» pasa sola a la etapa de la cita.
+      const etapa = destinoCita(c, tipo);
+      const reagenda = esReagenda(c, tipo, iso);
       const fecha = tipo === "entrevista" ? { fecha_entrevista: iso } : { fecha_capacitacion: iso };
       const { error } = await supabase.from("candidatos").update(etapa ? { ...fecha, etapa } : fecha).eq("id", c.id);
       if (error) throw new Error(traducirErrorReclutamiento(error.message));
-      return { c: { ...c, ...fecha, ...(etapa ? { etapa } : {}) }, tipo, iso, etapa, whatsapp };
+      return { c: { ...c, ...fecha, ...(etapa ? { etapa } : {}) }, tipo, iso, etapa, whatsapp, reagenda };
     },
-    onSuccess: ({ c, tipo, iso, etapa, whatsapp }) => {
+    onSuccess: ({ c, tipo, iso, etapa, whatsapp, reagenda }) => {
       setCita(null);
       setVer((v) => v && v.id === c.id ? c : v);
       refrescar();
       const { fecha, hora } = fechaYHora(iso);
-      toast.success(`${CITAS[tipo].titulo} de ${c.nombre}: ${fecha}, ${hora}`, { description: etapa ? `Pasó a ${etapa}.` : undefined });
-      if (whatsapp && c.telefono) enviarWhatsApp({ telefono: c.telefono, destinatario: c.nombre, plantilla: CITAS[tipo].plantilla, variables: { nombre: c.nombre, zona: zonaDe(c), fecha, hora } });
+      toast.success(`${reagenda ? "Entrevista reagendada" : CITAS[tipo].titulo} de ${c.nombre}: ${fecha}, ${hora}`, { description: etapa ? `Pasó a ${etapa}.` : undefined });
+      if (whatsapp && c.telefono) enviarWhatsApp({ telefono: c.telefono, destinatario: c.nombre, plantilla: reagenda ? "reagendar_entrevista_candidato" : CITAS[tipo].plantilla, variables: { nombre: c.nombre, zona: zonaDe(c), fecha, hora } });
       agendar(c.id, tipo);
     },
     onError: (e: Error) => toast.error(e.message),
@@ -625,7 +638,7 @@ function Reclutamiento() {
               {ver.telefono && <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: ver.telefono, destinatario: ver.nombre, plantilla: "contacto_candidato", variables: { nombre: ver.nombre, zona: zonaDe(ver), etapa: ver.etapa } })}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>}
               {TIPOS_CITA.filter((t) => ver[CITAS[t].campo] || citasPosibles(ver, etapaInicial).includes(t)).map((t) => {
                 const Icono = CITAS[t].icono;
-                return <Button key={t} variant="outline" onClick={() => citar(ver, t)}><Icono className="mr-1 h-4 w-4" />Citar a {CITAS[t].titulo.toLowerCase()}</Button>;
+                return <Button key={t} variant="outline" onClick={() => citar(ver, t)}><Icono className="mr-1 h-4 w-4" />{textoCitar(ver, t)}</Button>;
               })}
               {esEtapaConvocadoEntrevista(ver.etapa) && entrevistaVer?.estado !== "finalizada" && (
                 <Button className="bg-state-activo text-white hover:bg-state-activo/90" onClick={() => setEntrevista({ c: ver, iniciar: true })}>
@@ -680,7 +693,7 @@ function Reclutamiento() {
         onEtapaCambiada={(c, etapa) => setVer((v) => v && v.id === c.id ? { ...v, etapa } : v)} />
       <Dialog open={!!cita} onOpenChange={(o) => !o && setCita(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-          {cita && <FormCita cita={cita} onCambio={setCita} agenda={agenda} etapaDestino={etapaEs(cita.c.etapa, cita.tipo) ? null : etapaDeCita(cita.tipo)}
+          {cita && <FormCita cita={cita} onCambio={setCita} agenda={agenda} etapaDestino={destinoCita(cita.c, cita.tipo)}
             guardando={guardarCita.isPending} onGuardar={() => guardarCita.mutate(cita)} onCancelar={() => setCita(null)} />}
         </DialogContent>
       </Dialog>
@@ -795,7 +808,7 @@ function TablaCandidatos({ lista, onVer, onEtapa, onCitar, seleccion, onSeleccio
               {proximaCita(c)}
               {onCitar && citasPosibles(c, etapaInicial).map((t) => {
                 const Icono = CITAS[t].icono;
-                return <Button key={t} variant="outline" size="sm" className="mt-1 flex h-7 text-xs" onClick={(e) => { e.stopPropagation(); onCitar(c, t); }}><Icono className="mr-1 h-3.5 w-3.5" />Citar a {CITAS[t].titulo.toLowerCase()}</Button>;
+                return <Button key={t} variant="outline" size="sm" className="mt-1 flex h-7 text-xs" onClick={(e) => { e.stopPropagation(); onCitar(c, t); }}><Icono className="mr-1 h-3.5 w-3.5" />{textoCitar(c, t)}</Button>;
               })}
             </TableCell>
           </TableRow>
@@ -937,12 +950,14 @@ function FormCita({ cita, onCambio, agenda, etapaDestino, guardando, onGuardar, 
   if (!c.telefono) avisos.push({ tono: "text-state-inactivo", texto: "No tiene teléfono: se agenda, pero no se le puede escribir por WhatsApp." });
   if (tipo === "entrevista" && faltan.length) avisos.push({ tono: "text-muted-foreground", texto: `Le faltan documentos (${faltan.join(", ")}): pídele que los traiga.` });
   if (etapaDestino) avisos.push({ tono: "text-muted-foreground", texto: `Pasará de «${c.etapa}» a «${etapaDestino}».` });
+  const reagenda = esReagenda(c, tipo, iso);
+  if (reagenda) avisos.push({ tono: "text-muted-foreground", texto: `El mensaje de WhatsApp le avisa que se reagendó la entrevista.` });
   if (anterior && iso && anterior !== iso) avisos.push({ tono: "text-muted-foreground", texto: `Se reprograma: estaba para el ${formatFechaHora(anterior)}. Google Calendar se actualiza${cita.whatsapp ? " y se le envía el nuevo horario" : ""}.` });
   if (anterior && iso && anterior === iso) avisos.push({ tono: "text-muted-foreground", texto: "Es la misma cita que ya tenía: se reenvía la invitación." });
 
   return (
     <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); onGuardar(); }}>
-      <DialogHeader><DialogTitle>{anterior && Date.parse(anterior) > ahora ? `Reprogramar ${nombre}` : `Citar a ${nombre}`}</DialogTitle></DialogHeader>
+      <DialogHeader><DialogTitle>{tipo === "entrevista" && esReagendar(c.etapa) ? "Reagendar la entrevista" : anterior && Date.parse(anterior) > ahora ? `Reprogramar ${nombre}` : `Citar a ${nombre}`}</DialogTitle></DialogHeader>
       <p className="text-sm text-muted-foreground"><b className="text-foreground">{c.nombre}</b> · {zonaDe(c)}{c.telefono ? ` · ${c.telefono}` : ""}. Se guarda en su ficha, va en el mensaje y se agenda en Google Calendar.</p>
 
       <div className="space-y-2">
@@ -1000,7 +1015,7 @@ function FormCita({ cita, onCambio, agenda, etapaDestino, guardando, onGuardar, 
         <Button type="button" variant="ghost" onClick={onCancelar}>Cancelar</Button>
         <Button type="submit" disabled={guardando || !iso || pasada}>
           {cita.whatsapp && c.telefono ? <MessageCircle className="mr-1 h-4 w-4" /> : <CalendarClock className="mr-1 h-4 w-4" />}
-          {guardando ? "Guardando…" : anterior && iso !== anterior ? `Reprogramar ${titulo.toLowerCase()}` : `Citar a ${titulo.toLowerCase()}`}
+          {guardando ? "Guardando…" : reagenda ? "Reagendar entrevista" : anterior && iso !== anterior ? `Reprogramar ${titulo.toLowerCase()}` : `Citar a ${titulo.toLowerCase()}`}
         </Button>
       </DialogFooter>
     </form>
