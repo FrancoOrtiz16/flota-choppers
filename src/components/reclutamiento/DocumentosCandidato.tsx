@@ -41,9 +41,14 @@ export function DocumentosCandidato({ c, esAdmin, onCambio }: { c: Candidato; es
   }
 
   return (
-    <section className="space-y-2">
+    <section className="min-w-0 space-y-2">
       <h3 className="text-sm font-semibold">Documentos</h3>
-      {faltan.length > 0 && <p className="text-sm text-state-error">Faltan: {faltan.join(", ")}.</p>}
+      {faltan.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-medium text-state-error">Faltan {faltan.length}:</span>
+          {faltan.map((f) => <Badge key={f} variant="outline" className="border-state-error/30 font-normal text-state-error">{f}</Badge>)}
+        </div>
+      )}
       {!c.documentos.length ? <p className="text-sm text-muted-foreground">{c.origen === "excel" ? "La hoja no trae documentos para este candidato." : "Postulación básica sin documentos adjuntos."}</p> : (
         <ul className="grid gap-2 sm:grid-cols-2">
           {c.documentos.map((d) => d.ruta ? (
@@ -102,12 +107,12 @@ function EnlaceEntrega({ c, faltan }: { c: Candidato; faltan: string[] }) {
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
+    <div className="min-w-0 space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
       <p className="flex items-center gap-2 text-sm font-medium"><Link2 className="h-4 w-4 text-primary" />Enlace para entregar documentos</p>
       <p className="text-xs text-muted-foreground">Es personal de este candidato y funciona mientras esté en «{ETAPA_APROBADO}». Puede subir PDF o fotos (cada foto se guarda como un PDF aparte) y aparecen aquí al instante.</p>
-      <div className="flex gap-2">
-        <Input readOnly value={enlace} placeholder="Cargando…" className="h-8 text-xs" onFocus={(e) => e.target.select()} />
-        <Button type="button" size="sm" variant="outline" disabled={!enlace} onClick={copiar}><Copy className="mr-1 h-3.5 w-3.5" />Copiar</Button>
+      <div className="flex min-w-0 gap-2">
+        <Input readOnly value={enlace} placeholder="Cargando…" className="h-8 min-w-0 flex-1 text-xs" onFocus={(e) => e.target.select()} />
+        <Button type="button" size="sm" variant="outline" className="shrink-0" disabled={!enlace} onClick={copiar}><Copy className="mr-1 h-3.5 w-3.5" />Copiar</Button>
       </div>
       <div className="flex flex-wrap gap-2">
         {c.telefono && (

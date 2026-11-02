@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 // Sin sesión: quien abre /entrega/<token> es el candidato. El token (uuid aleatorio) es la autorización.
-const token = z.string().uuid("El enlace no es válido.");
+// El formato lo revisa el servidor, así un enlace mal copiado muestra un mensaje claro y no el error de validación.
+const token = z.string().max(100);
 
 export const obtenerEntregaDocumentos = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ token }).parse(input))

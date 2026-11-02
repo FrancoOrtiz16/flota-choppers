@@ -11,10 +11,13 @@ export type ArchivoEntregado = { id: string; archivo: string; fecha: string };
 export type EstadoDocumento = { tipo: string; nombre: string; requerido: boolean; enHoja: boolean; archivos: ArchivoEntregado[] };
 export type DatosEntrega = { nombre: string; documentos: EstadoDocumento[] };
 
+const NO_VALIDO = "Este enlace no es válido o fue reemplazado. Pide uno nuevo a Choppi.";
+
 async function candidatoDelToken(token: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)) throw new Error(NO_VALIDO);
   const { data, error } = await supabaseAdmin.from("candidatos").select("id, nombre, etapa, documentos").eq("token_entrega", token).maybeSingle();
   if (error) throw new Error("No se pudo abrir el enlace. Intenta de nuevo en unos minutos.");
-  if (!data) throw new Error("Este enlace no es válido o fue reemplazado. Pide uno nuevo a Choppi.");
+  if (!data) throw new Error(NO_VALIDO);
   if (data.etapa !== ETAPA_APROBADO) throw new Error("Este enlace ya no está activo. Si crees que es un error, escríbele a Choppi.");
   return data;
 }

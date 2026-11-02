@@ -594,7 +594,8 @@ function Reclutamiento() {
       </Tabs>
 
       <Dialog open={!!ver && !gestion && !entrevista} onOpenChange={(o) => !o && setVer(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        {/* Sin desplazamiento horizontal: cada bloque se ajusta al ancho de la ficha (min-w-0) y los textos largos se parten. */}
+        <DialogContent className="max-h-[90vh] overflow-y-auto overflow-x-hidden sm:max-w-2xl [&>*]:min-w-0">
           {ver && <>
             <DialogHeader><DialogTitle className="flex flex-wrap items-center gap-2">{ver.nombre}<EtiquetaBadge valor={ver.etapa} clases={etapaClase} /></DialogTitle></DialogHeader>
             <div className="grid gap-3 text-sm sm:grid-cols-2">
@@ -1029,7 +1030,7 @@ function DocumentosEstado({ docs }: { docs: Candidato["documentos"] }) {
 }
 
 function Dato({ titulo, valor }: { titulo: string; valor: string }) {
-  return <div><p className="text-xs text-muted-foreground">{titulo}</p><p className="font-medium">{valor || "—"}</p></div>;
+  return <div className="min-w-0"><p className="text-xs text-muted-foreground">{titulo}</p><p className="break-words font-medium">{valor || "—"}</p></div>;
 }
 
 function EstadoFuente({ fuente }: { fuente: ReturnType<typeof useFuenteReclutamiento>["data"] }) {
