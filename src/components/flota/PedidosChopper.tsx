@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Timer } from "lucide-react";
+import { ChevronDown, Link2, Plus, Share2, Slack, Timer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useEstandares } from "@/lib/feedback";
 import { useModeloEntrega } from "@/lib/operaciones";
@@ -12,9 +12,12 @@ import { COLUMNAS_TIEMPOS } from "@/lib/tiempos-chopper";
 import { EnlaceTiemposChopper } from "@/components/flota/EnlaceTiemposChopper";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; vehiculo: string | null }) {
   const [form, setForm] = useState<{ abierto: boolean; id: string | null }>({ abierto: false, id: null });
+  // Lo que se abre desde el menú «Compartir».
+  const [compartir, setCompartir] = useState<"enlace" | "slack" | null>(null);
   const { data: pedidos } = useQuery({
     queryKey: ["orders", "chopper", chopperId],
     queryFn: async () => {
@@ -56,13 +59,26 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
         }}
         onAbrirPedido={(id) => setForm({ abierto: true, id })}
         acciones={<>
-          <EnlaceTiemposChopper chopperId={chopperId} />
-          <EnviarSlack chopperId={chopperId} />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline"><Share2 className="mr-1 h-4 w-4" />Compartir<ChevronDown className="ml-0.5 h-4 w-4 opacity-60" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuItem onSelect={() => setCompartir("enlace")}>
+                <Link2 className="h-4 w-4" /><span><span className="block">Enlace para el chopper</span><span className="block text-xs text-muted-foreground">Que vea sus tiempos y pedidos</span></span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setCompartir("slack")}>
+                <Slack className="h-4 w-4" /><span><span className="block">Enviar a Slack</span><span className="block text-xs text-muted-foreground">Sus tiempos, pedido por pedido</span></span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button onClick={() => setForm({ abierto: true, id: null })}><Plus className="mr-1 h-4 w-4" />Cargar pedido</Button>
         </>}
         vacio={<Card><EstadoVacio icono={Timer} titulo="Sin pedidos registrados" descripcion="Carga un pedido con sus tiempos o impórtalos desde Tiempos." accion="Cargar pedido" onAccion={() => setForm({ abierto: true, id: null })} /></Card>}
       />
       <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. En un pedido reasignado cada etapa cuenta solo para el chopper que la hizo. Colores según Configuración: verde hasta la meta, amarillo entre la meta y el máximo, rojo por encima del máximo. «Selección de productos» toma el color de «Min / producto», porque depende de cuántos productos tenga el pedido; «Min / producto» mide desde el primer producto confirmado hasta la caja, entre los productos surtidos. «Entrega al cliente» se compara con lo esperado para los km de cada pedido (los minutos fijos solo se usan si el pedido no trae km). La calificación es la del cliente (1 a 5); pasa el mouse para leer el comentario completo. Toca un pedido para editar sus tiempos.</p>
+      <EnlaceTiemposChopper chopperId={chopperId} abierto={compartir === "enlace"} onAbiertoChange={(a) => setCompartir(a ? "enlace" : null)} />
+      <EnviarSlack chopperId={chopperId} abierto={compartir === "slack"} onAbiertoChange={(a) => setCompartir(a ? "slack" : null)} />
       <PedidoForm abierto={form.abierto} pedidoId={form.id} chopperId={chopperId} onCerrar={() => setForm({ abierto: false, id: null })} />
     </div>
   );

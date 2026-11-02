@@ -1,18 +1,16 @@
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Link2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { EnlacePublico } from "@/components/EnlacePublico";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // Enlace personal para que el chopper vea sus tiempos y pedidos sin entrar al panel (/mis-tiempos/<token>).
-export function EnlaceTiemposChopper({ chopperId }: { chopperId: string }) {
+// Se abre desde el menú «Compartir» de la pestaña Pedidos y tiempos.
+export function EnlaceTiemposChopper({ chopperId, abierto, onAbiertoChange }: { chopperId: string; abierto: boolean; onAbiertoChange: (abierto: boolean) => void }) {
   const qc = useQueryClient();
   const enviarWhatsApp = useEnviarWhatsApp();
-  const [abierto, setAbierto] = useState(false);
+  const setAbierto = onAbiertoChange;
   const clave = ["choppers", chopperId, "token-tiempos"];
   const { data: chopper } = useQuery({
     queryKey: clave,
@@ -36,21 +34,18 @@ export function EnlaceTiemposChopper({ chopperId }: { chopperId: string }) {
   });
 
   return (
-    <>
-      <Button variant="outline" onClick={() => setAbierto(true)}><Link2 className="mr-1 h-4 w-4" />Enlace para el chopper</Button>
-      <Dialog open={abierto} onOpenChange={setAbierto}>
-        <DialogContent className="sm:max-w-lg [&>*]:min-w-0">
-          <DialogHeader><DialogTitle>Tiempos y pedidos del chopper</DialogTitle></DialogHeader>
-          <EnlacePublico
-            titulo="Enlace personal"
-            descripcion="Con este enlace el chopper ve lo mismo que esta pestaña (promedios del mes y detalle de cada pedido), sin poder editar nada. Deja de funcionar si pasa a «Retirado»."
-            enlace={enlace}
-            onWhatsApp={chopper?.whatsapp ? () => { setAbierto(false); enviarWhatsApp({ telefono: chopper.whatsapp, destinatario: chopper.nombre, plantilla: "tiempos_chopper", variables: { nombre: chopper.nombre, enlace } }); } : undefined}
-            onCambiar={() => cambiar.mutateAsync()}
-            cambiando={cambiar.isPending}
-          />
-        </DialogContent>
-      </Dialog>
-    </>
+    <Dialog open={abierto} onOpenChange={setAbierto}>
+      <DialogContent className="sm:max-w-lg [&>*]:min-w-0">
+        <DialogHeader><DialogTitle>Tiempos y pedidos del chopper</DialogTitle></DialogHeader>
+        <EnlacePublico
+          titulo="Enlace personal"
+          descripcion="Con este enlace el chopper ve lo mismo que esta pestaña (promedios del mes y detalle de cada pedido), sin poder editar nada. Deja de funcionar si pasa a «Retirado»."
+          enlace={enlace}
+          onWhatsApp={chopper?.whatsapp ? () => { setAbierto(false); enviarWhatsApp({ telefono: chopper.whatsapp, destinatario: chopper.nombre, plantilla: "tiempos_chopper", variables: { nombre: chopper.nombre, enlace } }); } : undefined}
+          onCambiar={() => cambiar.mutateAsync()}
+          cambiando={cambiar.isPending}
+        />
+      </DialogContent>
+    </Dialog>
   );
 }

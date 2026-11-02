@@ -34,9 +34,18 @@ const siguiente = (dia: string) =>
 
 // Abre un diálogo para publicar en Slack los tiempos por etapa: se elige el rango de días (por defecto hoy), el chopper
 // (en la vista general) y qué pedidos entregados del rango incluir. Con chopperId fijo, solo los de ese chopper.
-export function EnviarSlack({ chopperId, className }: { chopperId?: string; className?: string }) {
+// Con «abierto» y «onAbiertoChange» lo abre otro control (p. ej. el menú Compartir del perfil) y no muestra su botón.
+export function EnviarSlack({ chopperId, className, abierto: abiertoExterno, onAbiertoChange }: {
+  chopperId?: string;
+  className?: string;
+  abierto?: boolean;
+  onAbiertoChange?: (abierto: boolean) => void;
+}) {
   const hoy = diaCaracas(new Date().toISOString());
-  const [abierto, setAbierto] = useState(false);
+  const [abiertoPropio, setAbiertoPropio] = useState(false);
+  const controlado = abiertoExterno !== undefined;
+  const abierto = controlado ? abiertoExterno : abiertoPropio;
+  const setAbierto = (v: boolean) => (controlado ? onAbiertoChange?.(v) : setAbiertoPropio(v));
   const [desde, setDesde] = useState(hoy);
   const [hasta, setHasta] = useState(hoy);
   const [chopper, setChopper] = useState(TODOS);
@@ -131,7 +140,7 @@ export function EnviarSlack({ chopperId, className }: { chopperId?: string; clas
 
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
-      <DialogTrigger asChild>
+      {!controlado && <DialogTrigger asChild>
         <Button
           variant="outline"
           className={className}
@@ -144,7 +153,7 @@ export function EnviarSlack({ chopperId, className }: { chopperId?: string; clas
           <Slack className="mr-1 h-4 w-4" />
           Enviar a Slack
         </Button>
-      </DialogTrigger>
+      </DialogTrigger>}
       <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Enviar tiempos a Slack</DialogTitle>
