@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AlertTriangle, Archive, ArrowDownUp, CalendarCheck, CalendarClock, CalendarX, CheckCircle2, ClipboardList, Download, ExternalLink, FileSpreadsheet, FileText, GraduationCap, MapPin, MessageCircle, RefreshCw, Trash2, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, Archive, ArrowDownUp, CalendarCheck, CalendarClock, CalendarX, CheckCircle2, ClipboardList, Download, FileSpreadsheet, FileText, GraduationCap, MapPin, MessageCircle, RefreshCw, Trash2, Upload, UserPlus } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge } from "@/components/flota/Badges";
@@ -21,6 +21,7 @@ import { EntrevistaGuiada } from "@/components/reclutamiento/EntrevistaGuiada";
 import { ResultadoEntrevista } from "@/components/reclutamiento/ResultadoEntrevista";
 import { esEtapaConvocadoEntrevista, useEntrevista } from "@/lib/entrevista";
 import { candidatoVisible } from "@/lib/postulacion";
+import { DocumentosCandidato } from "@/components/reclutamiento/DocumentosCandidato";
 import {
   ARCHIVO_DIAS, REFRESCO_MS, limiteArchivo, ZONAS, diaCaracas, documentosFaltantes, flotaSugerida, mesCaracas, nombreMes, zonaCandidato, traducirErrorReclutamiento, useCandidatos, useCandidatosArchivo, useCandidatosPorZona, useEtapas, useFuenteReclutamiento, useEventosCalendar, useHistorialEtapas, useRespuestasCandidato,
   type Candidato, type Etapa,
@@ -402,7 +403,7 @@ function Reclutamiento() {
   const exportar = () => downloadCsv("candidatos.csv", filtrados.map((c) => ({
     nombre: c.nombre, cedula: c.cedula, telefono: c.telefono, correo: c.correo, zona: zonaDe(c), direccion: c.direccion, vehiculo: c.vehiculo, experiencia: c.experiencia == null ? "" : c.experiencia ? "Sí" : "No", experiencia_detalle: c.experiencia_detalle, etapa: c.etapa,
     registro: formatFecha(c.fecha_registro), entrevista: formatFechaHora(c.fecha_entrevista), capacitacion: formatFechaHora(c.fecha_capacitacion),
-    documentos_faltantes: documentosFaltantes(c.documentos).join(", "), documentos: c.documentos.map((d) => d.url).join(" "), notas: c.notas,
+    documentos_faltantes: documentosFaltantes(c.documentos).join(", "), documentos: c.documentos.map((d) => d.url || `${d.nombre} (enlace)`).join(" "), notas: c.notas,
   })));
 
   return (
@@ -616,24 +617,12 @@ function Reclutamiento() {
             </div>
             {ver.notas && <p className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm">{ver.notas}</p>}
 
-            <section className="space-y-2">
-              <h3 className="text-sm font-semibold">Documentos</h3>
-              {documentosFaltantes(ver.documentos).length > 0 && <p className="text-sm text-state-error">Faltan: {documentosFaltantes(ver.documentos).join(", ")}.</p>}
-              {!ver.documentos.length ? <p className="text-sm text-muted-foreground">{ver.origen === "excel" ? "La hoja no trae documentos para este candidato." : "Postulación básica sin documentos adjuntos."}</p> : (
-                <ul className="grid gap-2 sm:grid-cols-2">
-                  {ver.documentos.map((d) => (
-                    <li key={d.url}><a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-lg border p-2 text-sm hover:border-primary hover:text-primary">
-                      <FileText className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{d.nombre}</span><ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                    </a></li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            <DocumentosCandidato c={ver} esAdmin={esAdmin} onCambio={(documentos) => setVer((v) => v && v.id === ver.id ? { ...v, documentos } : v)} />
 
             {entrevistaVer?.estado === "finalizada" && <ResultadoEntrevista e={entrevistaVer} />}
             <HistorialEtapas id={ver.id} />
             <RespuestasHoja id={ver.id} fila={ver.fila_excel} />
-            {ver.origen === "excel" && <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja: si hay un error, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>}
+            {ver.origen === "excel" && <p className="text-xs text-muted-foreground">Nombre, cédula, dirección y documentos vienen de la hoja (o del enlace de entrega, si está aprobado): si hay un error en la hoja, corrígelo allí. La zona se puede ajustar en «Gestionar».</p>}
             <DialogFooter className="gap-2">
               {ver.telefono && <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: ver.telefono, destinatario: ver.nombre, plantilla: "contacto_candidato", variables: { nombre: ver.nombre, zona: zonaDe(ver), etapa: ver.etapa } })}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>}
               {TIPOS_CITA.filter((t) => ver[CITAS[t].campo] || citasPosibles(ver, etapaInicial).includes(t)).map((t) => {

@@ -118,6 +118,57 @@ export type Database = {
         }
         Relationships: []
       }
+      candidato_documentos: {
+        Row: {
+          archivo: string
+          bytes: number
+          candidato_id: string
+          created_at: string
+          id: string
+          nombre: string
+          origen: string
+          ruta: string
+          tipo: string
+        }
+        Insert: {
+          archivo?: string
+          bytes: number
+          candidato_id: string
+          created_at?: string
+          id?: string
+          nombre: string
+          origen?: string
+          ruta: string
+          tipo: string
+        }
+        Update: {
+          archivo?: string
+          bytes?: number
+          candidato_id?: string
+          created_at?: string
+          id?: string
+          nombre?: string
+          origen?: string
+          ruta?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "candidato_documentos_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: false
+            referencedRelation: "candidatos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "candidato_documentos_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: false
+            referencedRelation: "candidatos_lista"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       candidato_etapas: {
         Row: {
           cambiado_por: string | null
@@ -189,6 +240,7 @@ export type Database = {
           notas: string
           origen: string
           telefono: string
+          token_entrega: string
           updated_at: string
           vehiculo: string
           zona: string
@@ -219,6 +271,7 @@ export type Database = {
           notas?: string
           origen?: string
           telefono?: string
+          token_entrega?: string
           updated_at?: string
           vehiculo?: string
           zona?: string
@@ -249,6 +302,7 @@ export type Database = {
           notas?: string
           origen?: string
           telefono?: string
+          token_entrega?: string
           updated_at?: string
           vehiculo?: string
           zona?: string
@@ -2557,11 +2611,14 @@ export type Database = {
           datos_extra: Json | null
           direccion: string | null
           documentos: Json | null
+          documentos_web: Json | null
           en_excel: boolean | null
           en_proceso: boolean | null
           etapa: string | null
           etapa_excel: string | null
           etapa_orden: number | null
+          evento_capacitacion: string | null
+          evento_entrevista: string | null
           experiencia: boolean | null
           experiencia_detalle: string | null
           fecha_capacitacion: string | null
@@ -2574,6 +2631,7 @@ export type Database = {
           notas: string | null
           origen: string | null
           telefono: string | null
+          token_entrega: string | null
           updated_at: string | null
           vehiculo: string | null
           zona: string | null

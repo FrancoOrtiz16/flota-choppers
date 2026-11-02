@@ -1,7 +1,8 @@
 // Datos del formulario de reclutamiento que no necesitan la librería de Excel (xlsx).
 // La pantalla importa desde aquí; xlsx solo se descarga al importar un archivo.
 
-export type Documento = { nombre: string; url: string; tipo?: string };
+// Los de la hoja traen url; los entregados por el enlace del candidato traen ruta (archivo privado: se abre con un enlace firmado).
+export type Documento = { nombre: string; url: string; tipo?: string; ruta?: string; fecha?: string };
 
 export const CAMPO_TEXTO: Record<string, string> = {
   fecha_registro: "Fecha de registro", tipo_cedula: "Tipo de cédula", cedula: "Cédula", correo: "Correo", telefono: "Teléfono", apellido: "Apellido",
@@ -30,6 +31,12 @@ export function tipoDocumento(encabezado: string): { tipo?: string; nombre: stri
   if (n.includes("segundo vehiculo")) return { tipo: `${t.tipo}_2`, nombre: `${t.nombre} (2.º vehículo)` };
   return { tipo: t.tipo, nombre: t.nombre };
 }
+
+// Documentos que se piden por el enlace de entrega (los del segundo vehículo siguen llegando por la hoja).
+export const DOCUMENTOS_ENTREGA = TIPOS_DOCUMENTO.map(({ tipo, nombre, requerido }) => ({ tipo, nombre, requerido }));
+export const PDF_MAX_BYTES = 10 * 1024 * 1024;
+// Archivos por documento (cada foto o PDF queda por separado).
+export const ARCHIVOS_MAX_POR_DOCUMENTO = 6;
 
 // Documentos obligatorios que el candidato todavía no ha subido.
 export function documentosFaltantes(docs: Documento[]): string[] {

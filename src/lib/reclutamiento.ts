@@ -7,14 +7,30 @@ import type { Documento } from "@/lib/reclutamiento-campos";
 export { ZONAS, documentosFaltantes, type Documento } from "@/lib/reclutamiento-campos";
 
 // Las respuestas completas de la hoja (datos_extra) no viajan en las listas: se piden al abrir la ficha.
-export type Candidato = Omit<Database["public"]["Tables"]["candidatos"]["Row"], "documentos" | "datos_extra" | "hash_excel" | "evento_entrevista" | "evento_capacitacion"> & {
+export type Candidato = Omit<Database["public"]["Tables"]["candidatos"]["Row"], "documentos" | "datos_extra" | "hash_excel" | "evento_entrevista" | "evento_capacitacion" | "token_entrega"> & {
   documentos: Documento[];
   // De su etapa: si está en proceso no pasa al Archivo.
   en_proceso?: boolean | null;
 };
 export type Etapa = string;
 export type EtapaReclutamiento = Database["public"]["Tables"]["reclutamiento_etapas"]["Row"];
-const COLUMNAS_LISTA = "id, clave, origen, en_excel, fila_excel, nombre, cedula, telefono, correo, zona, zona_asignada, direccion, vehiculo, experiencia, experiencia_detalle, documentos, fecha_registro, etapa, etapa_excel, fecha_entrevista, fecha_capacitacion, notas, created_at, updated_at";
+const COLUMNAS_LISTA = "id, clave, origen, en_excel, fila_excel, nombre, cedula, telefono, correo, zona, zona_asignada, direccion, vehiculo, experiencia, experiencia_detalle, documentos, fecha_registro, etapa, etapa_excel, fecha_entrevista, fecha_capacitacion, notas, created_at, updated_at, documentos_web";
+
+// Los documentos entregados por el enlace se suman a los de la hoja: así cuentan para «Faltan…».
+type FilaLista = Omit<Candidato, "documentos"> & { documentos: Documento[]; documentos_web?: { tipo: string; nombre: string; ruta: string; fecha: string }[] | null };
+// Cada archivo va por separado: si un documento tiene varios se numeran («Cédula (1/2)»).
+const conDocumentosWeb = (filas: unknown[]): Candidato[] =>
+  (filas as FilaLista[]).map(({ documentos_web, ...c }) => {
+    const web = documentos_web ?? [];
+    const total = (tipo: string) => web.filter((d) => d.tipo === tipo).length;
+    const numero = (i: number) => web.slice(0, i + 1).filter((d) => d.tipo === web[i]!.tipo).length;
+    return {
+      ...c,
+      documentos: [...c.documentos, ...web.map((d, i) => ({
+        nombre: total(d.tipo) > 1 ? `${d.nombre} (${numero(i)}/${total(d.tipo)})` : d.nombre, url: "", tipo: d.tipo, ruta: d.ruta, fecha: d.fecha,
+      }))],
+    };
+  });
 
 // Postulaciones con más de 60 días pasan al Archivo, salvo las que están en una etapa marcada «en proceso».
 export const ARCHIVO_DIAS = 60;
@@ -85,7 +101,7 @@ export function useCandidatos() {
           .or(`fecha_registro.gte.${limite},en_proceso.is.true`)
           .order("fecha_registro", { ascending: false }).order("id").range(desde, desde + PAGINA - 1);
         if (error) throw error;
-        todas.push(...(data as unknown as Candidato[]));
+        todas.push(...conDocumentosWeb(data));
         if (data.length < PAGINA) return todas;
       }
     },
@@ -106,7 +122,7 @@ export function useCandidatosArchivo(opciones: { busqueda: string; pagina: numbe
       const desde = opciones.pagina * PAGINA_ARCHIVO;
       const { data, error, count } = await consulta.order("fecha_registro", { ascending: false }).order("id").range(desde, desde + PAGINA_ARCHIVO - 1);
       if (error) throw error;
-      return { filas: data as unknown as Candidato[], total: count ?? 0, paginas: Math.max(1, Math.ceil((count ?? 0) / PAGINA_ARCHIVO)) };
+      return { filas: conDocumentosWeb(data), total: count ?? 0, paginas: Math.max(1, Math.ceil((count ?? 0) / PAGINA_ARCHIVO)) };
     },
   });
 }
@@ -189,7 +205,7 @@ export function useCandidatosAprobados() {
       const { data, error } = await supabase.from("candidatos_lista").select(COLUMNAS_LISTA)
         .eq("etapa", ETAPA_APROBADO).order("updated_at", { ascending: false }).limit(1000);
       if (error) throw error;
-      return data as unknown as Candidato[];
+      return conDocumentosWeb(data);
     },
   });
 }

@@ -36,6 +36,10 @@ export const PLANTILLAS = [
     variables: { nombre: "José Rodríguez", zona: "Caracas", fecha: "martes 7 de octubre", hora: "9:00 a. m." },
   },
   {
+    clave: "entrega_documentos", titulo: "Enlace para entregar documentos", donde: "Reclutamiento → ficha de un candidato aprobado",
+    variables: { nombre: "José Rodríguez", faltan: "RIF, RCV", enlace: "https://…/entrega/…" },
+  },
+  {
     clave: "contacto_proveedor", titulo: "Contactar a un proveedor", donde: "Uniformes → Proveedores",
     variables: { contacto: "Carlos", proveedor: "Textiles Caracas" },
   },
