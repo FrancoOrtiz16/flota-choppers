@@ -80,39 +80,27 @@ export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, 
         {/* Las acciones van en la fila del mes: junto a las tarjetas las apretaban y partían los valores. */}
         {acciones && <div className="flex flex-wrap gap-2 sm:ml-auto">{acciones}</div>}
       </div>
-      {/* Dos filas parejas: el resumen del mes y el promedio de cada etapa en el orden del pedido.
-          Se reparten según el ancho del contenido (@container), no de la pantalla, porque el panel tiene menú lateral. */}
-      <div className="@container space-y-3 [&_.metric-value]:whitespace-nowrap">
-        <section className="space-y-1.5">
-          <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Resumen · {mes === TODOS ? "todos los meses" : nombreMes(mes).toLowerCase()}</h3>
-          <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
-            <Card className="p-3"><p className="text-xs text-muted-foreground">Pedidos entregados</p><p className="metric-value text-xl">{validos.filter((o) => o.entregado_at).length}</p></Card>
-            <Card className="p-3"><p className="text-xs text-muted-foreground">Calificación de clientes</p><p className={`metric-value text-xl ${colorCalificacion(calificacionProm)}`}>{calificacionProm == null ? "—" : `${calificacionProm.toFixed(1)} / 5`}</p><p className="text-xs text-muted-foreground">{calificadas.length} de {validos.filter((o) => o.entregado_at).length} calificados</p></Card>
-            <Card className="p-3"><p className="text-xs text-muted-foreground">Tiempo por producto</p><p className={`metric-value text-xl ${colorTiempo(porProducto, estandar(ESTANDAR_POR_PRODUCTO.key))}`}>{porProducto == null ? "—" : `${porProducto.toFixed(2)} min`}</p>{productosProm != null && <p className="text-xs text-muted-foreground">{productosProm.toFixed(0)} productos prom. por pedido</p>}</Card>
-            <Card className="p-3" title="Pedidos que se reasignaron a otro chopper. No entran en los tiempos."><p className="text-xs text-muted-foreground">Reasignados a otro</p><p className="metric-value text-xl">{soltadosMes}</p><p className="text-xs text-muted-foreground">No cuentan en los tiempos</p></Card>
-          </div>
-        </section>
-        <section className="space-y-1.5">
-          <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Promedio por etapa</h3>
-          <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 @4xl:[&>*:last-child:nth-child(odd)]:col-span-1">
-          {STAGES.map((s) => {
-            const porDistancia = s.key === "entrega_cliente" && entregaReal != null && entregaEsperada != null;
-            const v = porDistancia ? entregaReal : average(validos.map((o) => o[s.key]));
-            const color = porDistancia ? colorEntregaDistancia(entregaReal, entregaEsperada, margen)
-              : s.key === "seleccion_productos" ? colorSeleccion(porProducto, v, estandar(ESTANDAR_POR_PRODUCTO.key), estandar(s.key))
-              : colorTiempo(v, estandar(s.key));
-            return (
-              <Card key={s.key} className="p-3">
-                <p className="text-xs text-muted-foreground">{s.name}</p>
-                <p className={`metric-value text-xl ${color}`}>{v == null ? "—" : `${v.toFixed(1)} min`}</p>
-                {s.key === "seleccion_productos" && porProducto != null && <p className="text-xs text-muted-foreground">{porProducto.toFixed(2)} min por producto</p>}
-                {porDistancia && <p className="text-xs text-muted-foreground">esp. {entregaEsperada.toFixed(1)} min · {kmProm?.toFixed(1)} km prom.</p>}
-                {porDistancia && <p className={`text-xs ${conRetraso ? "text-state-error" : "text-muted-foreground"}`}>{conRetraso} de {evaluadas.length} con retraso</p>}
-              </Card>
-            );
-          })}
-          </div>
-        </section>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:grid-cols-9">
+        <Card className="p-3"><p className="text-xs text-muted-foreground">Entregados · {mes === TODOS ? "todos los meses" : nombreMes(mes).toLowerCase()}</p><p className="metric-value text-xl">{validos.filter((o) => o.entregado_at).length}</p></Card>
+        {STAGES.map((s) => {
+          const porDistancia = s.key === "entrega_cliente" && entregaReal != null && entregaEsperada != null;
+          const v = porDistancia ? entregaReal : average(validos.map((o) => o[s.key]));
+          const color = porDistancia ? colorEntregaDistancia(entregaReal, entregaEsperada, margen)
+            : s.key === "seleccion_productos" ? colorSeleccion(porProducto, v, estandar(ESTANDAR_POR_PRODUCTO.key), estandar(s.key))
+            : colorTiempo(v, estandar(s.key));
+          return (
+            <Card key={s.key} className="p-3">
+              <p className="text-xs text-muted-foreground">{s.name}</p>
+              <p className={`metric-value text-xl ${color}`}>{v == null ? "—" : `${v.toFixed(1)} min`}</p>
+              {s.key === "seleccion_productos" && porProducto != null && <p className="text-xs text-muted-foreground">{productosProm?.toFixed(0)} prod. prom. · {porProducto.toFixed(2)} min/prod.</p>}
+              {porDistancia && <p className="text-xs text-muted-foreground">esp. {entregaEsperada.toFixed(1)} · {kmProm?.toFixed(1)} km prom.</p>}
+              {porDistancia && <p className={`text-xs ${conRetraso ? "text-state-error" : "text-muted-foreground"}`}>{conRetraso} de {evaluadas.length} con retraso</p>}
+            </Card>
+          );
+        })}
+        <Card className="p-3" title="Pedidos que se reasignaron a otro chopper. No entran en los tiempos."><p className="text-xs text-muted-foreground">Reasignados a otro</p><p className="metric-value text-xl">{soltadosMes}</p></Card>
+        <Card className="p-3"><p className="text-xs text-muted-foreground">Tiempo por producto</p><p className={`metric-value text-xl ${colorTiempo(porProducto, estandar(ESTANDAR_POR_PRODUCTO.key))}`}>{porProducto == null ? "—" : `${porProducto.toFixed(2)} min`}</p></Card>
+        <Card className="p-3"><p className="text-xs text-muted-foreground">Calificación de clientes</p><p className={`metric-value text-xl ${colorCalificacion(calificacionProm)}`}>{calificacionProm == null ? "—" : `${calificacionProm.toFixed(1)} / 5`}</p><p className="text-xs text-muted-foreground">{calificadas.length} de {validos.filter((o) => o.entregado_at).length} calificados</p></Card>
       </div>
 
       {!pedidos.length ? (
