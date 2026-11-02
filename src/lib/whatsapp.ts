@@ -9,6 +9,10 @@ export const PLANTILLAS = [
     variables: { nombre: "María Pérez", codigo: "MC-012" },
   },
   {
+    clave: "tiempos_chopper", titulo: "Enlace de tiempos y pedidos", donde: "Flota → perfil del chopper → Pedidos y tiempos → Enlace para el chopper",
+    variables: { nombre: "María Pérez", enlace: "https://…/mis-tiempos/…" },
+  },
+  {
     clave: "cobro_deuda", titulo: "Cobro de deuda", donde: "Bolsos y Deudas → Cobrar por WhatsApp",
     variables: { nombre: "María Pérez", codigo: "D-004", concepto: "Bolso", cuotas_pendientes: "3", saldo: "$15,00" },
   },

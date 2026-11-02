@@ -429,6 +429,7 @@ export type Database = {
           sab: string | null
           tiene_camisa: boolean
           tipo: string
+          token_tiempos: string
           updated_at: string
           vehiculo: string
           vie: string | null
@@ -455,6 +456,7 @@ export type Database = {
           sab?: string | null
           tiene_camisa?: boolean
           tipo: string
+          token_tiempos?: string
           updated_at?: string
           vehiculo: string
           vie?: string | null
@@ -481,6 +483,7 @@ export type Database = {
           sab?: string | null
           tiene_camisa?: boolean
           tipo?: string
+          token_tiempos?: string
           updated_at?: string
           vehiculo?: string
           vie?: string | null

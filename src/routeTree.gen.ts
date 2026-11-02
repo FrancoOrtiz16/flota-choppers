@@ -32,6 +32,7 @@ import { Route as AuthenticatedTurnosRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedUniformesRouteImport } from './routes/_authenticated/uniformes'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
 import { Route as EntregaTokenRouteImport } from './routes/entrega.$token'
+import { Route as MisTiemposTokenRouteImport } from './routes/mis-tiempos.$token'
 import { Route as AuthenticatedFlotaIdRouteImport } from './routes/_authenticated/flota_.$id'
 import { Route as ApiCronSincronizarCandidatosRouteImport } from './routes/api/cron/sincronizar-candidatos'
 
@@ -151,6 +152,11 @@ const EntregaTokenRoute = EntregaTokenRouteImport.update({
   path: '/entrega/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MisTiemposTokenRoute = MisTiemposTokenRouteImport.update({
+  id: '/mis-tiempos/$token',
+  path: '/mis-tiempos/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedFlotaIdRoute = AuthenticatedFlotaIdRouteImport.update({
   id: '/flota_/$id',
   path: '/flota/$id',
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/uniformes': typeof AuthenticatedUniformesRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/entrega/$token': typeof EntregaTokenRoute
+  '/mis-tiempos/$token': typeof MisTiemposTokenRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
 }
@@ -211,6 +218,7 @@ export interface FileRoutesByTo {
   '/uniformes': typeof AuthenticatedUniformesRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/entrega/$token': typeof EntregaTokenRoute
+  '/mis-tiempos/$token': typeof MisTiemposTokenRoute
   '/': typeof AuthenticatedIndexRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
@@ -239,6 +247,7 @@ export interface FileRoutesById {
   '/_authenticated/uniformes': typeof AuthenticatedUniformesRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/entrega/$token': typeof EntregaTokenRoute
+  '/mis-tiempos/$token': typeof MisTiemposTokenRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/flota_/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
@@ -268,6 +277,7 @@ export interface FileRouteTypes {
     | '/uniformes'
     | '/usuarios'
     | '/entrega/$token'
+    | '/mis-tiempos/$token'
     | '/flota/$id'
     | '/api/cron/sincronizar-candidatos'
   fileRoutesByTo: FileRoutesByTo
@@ -293,6 +303,7 @@ export interface FileRouteTypes {
     | '/uniformes'
     | '/usuarios'
     | '/entrega/$token'
+    | '/mis-tiempos/$token'
     | '/'
     | '/flota/$id'
     | '/api/cron/sincronizar-candidatos'
@@ -320,6 +331,7 @@ export interface FileRouteTypes {
     | '/_authenticated/uniformes'
     | '/_authenticated/usuarios'
     | '/entrega/$token'
+    | '/mis-tiempos/$token'
     | '/_authenticated/'
     | '/_authenticated/flota_/$id'
     | '/api/cron/sincronizar-candidatos'
@@ -332,6 +344,7 @@ export interface RootRouteChildren {
   RestablecerRoute: typeof RestablecerRoute
   ResumenReunionRoute: typeof ResumenReunionRoute
   EntregaTokenRoute: typeof EntregaTokenRoute
+  MisTiemposTokenRoute: typeof MisTiemposTokenRoute
   ApiCronSincronizarCandidatosRoute: typeof ApiCronSincronizarCandidatosRoute
 }
 
@@ -498,6 +511,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EntregaTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mis-tiempos/$token': {
+      id: '/mis-tiempos/$token'
+      path: '/mis-tiempos/$token'
+      fullPath: '/mis-tiempos/$token'
+      preLoaderRoute: typeof MisTiemposTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/flota_/$id': {
       id: '/_authenticated/flota_/$id'
       path: '/flota/$id'
@@ -567,6 +587,7 @@ const rootRouteChildren: RootRouteChildren = {
   RestablecerRoute: RestablecerRoute,
   ResumenReunionRoute: ResumenReunionRoute,
   EntregaTokenRoute: EntregaTokenRoute,
+  MisTiemposTokenRoute: MisTiemposTokenRoute,
   ApiCronSincronizarCandidatosRoute: ApiCronSincronizarCandidatosRoute,
 }
 export const routeTree = rootRouteImport
