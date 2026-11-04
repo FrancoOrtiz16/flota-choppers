@@ -85,6 +85,13 @@
       "when": 1793651778912,
       "tag": "0011_choppers_enlace_tiempos",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793798256684,
+      "tag": "0012_chopper_score",
+      "breakpoints": true
     }
   ]
 }

@@ -2673,6 +2673,50 @@ export type Database = {
           },
         ]
       }
+      chopper_score_semanal: {
+        Row: {
+          a_tiempo: number | null
+          asignados: number | null
+          calificacion: number | null
+          chopper_id: string | null
+          codigo: string | null
+          compromiso: number | null
+          efectividad: number | null
+          entregados: number | null
+          fill_rate: number | null
+          flota: string | null
+          nivel: string | null
+          nombre: string | null
+          score: number | null
+          semana: string | null
+          servicio: number | null
+          sin_confirmar: number | null
+          tiempos: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
+      }
       choppers_resumen: {
         Row: {
           alerta_por_confirmar: boolean | null
@@ -3452,6 +3496,7 @@ export type Database = {
         }[]
       }
       cancelacion_sin_fondos: { Args: { _motivo: string }; Returns: boolean }
+      chopper_score_nivel: { Args: { _score: number }; Returns: string }
       compartir_reunion: { Args: { _semana: string }; Returns: Json }
       confirmar_deuda_merma: {
         Args: { _movimiento_id: string; _numero_cuotas?: number }
