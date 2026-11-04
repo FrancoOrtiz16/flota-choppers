@@ -16,6 +16,18 @@ export const FLOTAS = [
 export type FlotaCodigo = (typeof FLOTAS)[number]["codigo"];
 export const flotaInfo = (c: string | null | undefined) => FLOTAS.find((f) => f.codigo === c) ?? FLOTAS[0];
 
+// Zona operativa de cada flota: al enviar la lista de activos se separan Caracas y Guarenas-Guatire.
+export const ZONAS = [
+  { codigo: "caracas", nombre: "Caracas", flotas: ["CC", "MC"] },
+  { codigo: "guarenas", nombre: "Guarenas-Guatire", flotas: ["CG", "MG"] },
+] as const;
+export type ZonaCodigo = (typeof ZONAS)[number]["codigo"];
+export const zonaDeFlota = (c: string | null | undefined) =>
+  ZONAS.find((z) => (z.flotas as readonly string[]).includes(c ?? "")) ?? ZONAS[0];
+export const flotasDeZona = (z: (typeof ZONAS)[number]) =>
+  FLOTAS.filter((f) => (z.flotas as readonly string[]).includes(f.codigo));
+
+
 export const DIAS = [
   { campo: "lun", corto: "Lun", largo: "Lunes" },
   { campo: "mar", corto: "Mar", largo: "Martes" },
