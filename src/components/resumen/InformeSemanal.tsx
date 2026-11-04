@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { FLOTAS } from "@/lib/flota";
 import { formatFecha } from "@/lib/format";
 import { downloadCsv, STAGES } from "@/lib/operaciones";
-import type { InformeReunion, FilaReunion } from "@/lib/reunion";
+import type { InformeReunion, FilaReunion, ScoreReunion } from "@/lib/reunion";
 import { Calificacion } from "@/components/pedidos/Calificacion";
 
 const min = (v: number | null | undefined) => v == null ? "—" : `${v.toLocaleString("es-VE", { maximumFractionDigits: 1 })} min`;
@@ -37,6 +37,7 @@ export function InformeSemanal({ informe }: { informe: InformeReunion }) {
       <div className="min-w-0"><h2 className="mb-4 text-xl font-bold">Pedidos por día</h2><div className="h-72 w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={informe.dias.map((d) => ({ ...d, fecha: formatFecha(d.dia).slice(0, 5) }))}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="fecha" stroke="var(--muted-foreground)" fontSize={12} /><YAxis allowDecimals={false} stroke="var(--muted-foreground)" fontSize={12} width={40}/><Tooltip contentStyle={{ background: "var(--card)", borderColor: "var(--border)", color: "var(--foreground)" }}/><Legend /><Bar name="Pedidos" dataKey="pedidos" fill="var(--primary)" radius={[4,4,0,0]} /><Bar name="Entregados" dataKey="entregados" fill="var(--state-activo)" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer></div></div>
       <div><h2 className="mb-4 text-xl font-bold">Tiempos del equipo</h2><dl className="divide-y border-y"><div className="flex justify-between gap-3 py-3"><dt>Entrega ASAP</dt><dd className="font-bold tabular-nums">{min(asap?.promedio_min)}</dd></div><div className="flex justify-between gap-3 py-3"><dt>Entrega programada</dt><dd className="font-bold tabular-nums">{min(prog?.promedio_min)}</dd></div>{STAGES.map((s) => <div key={s.key} className="flex justify-between gap-3 py-3 text-sm"><dt className="text-muted-foreground">{s.name}</dt><dd className="shrink-0 tabular-nums">{min(informe.etapas[s.key])}</dd></div>)}</dl></div>
     </section>
+    <ChopperScore filas={informe.score} />
     <section className="min-w-0"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Comparación entre choppers</h2><Button variant="outline" size="sm" onClick={exportar} disabled={!filas.length}><Download />CSV</Button></div>
       <div className="mb-4 flex flex-wrap gap-3"><div className="relative min-w-48 flex-1"><Search className="absolute left-3 top-3.5 size-4 text-muted-foreground"/><Input className="pl-9" placeholder="Buscar chopper…" aria-label="Buscar en la comparación" value={buscar} onChange={(e) => setBuscar(e.target.value)} /></div><Select value={flota} onValueChange={setFlota}><SelectTrigger className="w-full sm:w-64" aria-label="Flota de la comparación"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todas">Todas las flotas</SelectItem>{FLOTAS.map((f) => <SelectItem key={f.codigo} value={f.codigo}>{f.nombre}</SelectItem>)}</SelectContent></Select><Select value={orden} onValueChange={setOrden}><SelectTrigger className="w-full sm:w-48" aria-label="Ordenar comparación"><ArrowDownWideNarrow className="size-4"/><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pedidos">Más pedidos</SelectItem><SelectItem value="entregados">Más entregados</SelectItem><SelectItem value="cancelados">Más cancelados</SelectItem><SelectItem value="nombre">Nombre</SelectItem></SelectContent></Select></div>
       <Tabs defaultValue="pedidos"><TabsList className="mb-4"><TabsTrigger value="pedidos">Pedidos y participación</TabsTrigger><TabsTrigger value="tiempos">Tiempos y calidad</TabsTrigger></TabsList>
@@ -49,6 +50,17 @@ export function InformeSemanal({ informe }: { informe: InformeReunion }) {
     </section>
     {!informe.general.pedidos && <p className="border-t py-8 text-center text-muted-foreground">No hay pedidos registrados para esta semana.</p>}
   </div>;
+}
+
+const NIVEL_COLOR: Record<string, string> = { "Élite": "bg-primary text-primary-foreground", Destacado: "bg-[var(--state-activo)]/20", Regular: "bg-muted", "En observación": "bg-destructive/15 text-destructive" };
+function ChopperScore({ filas }: { filas: ScoreReunion[] }) {
+  const [flota, setFlota] = useState("todas");
+  const lista = filas.filter((f) => flota === "todas" || f.flota === flota);
+  return <section className="min-w-0"><div className="mb-1 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Chopper Score</h2><Select value={flota} onValueChange={setFlota}><SelectTrigger className="w-full sm:w-64" aria-label="Flota del Chopper Score"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todas">Todas las flotas</SelectItem>{FLOTAS.map((f) => <SelectItem key={f.codigo} value={f.codigo}>{f.nombre}</SelectItem>)}</SelectContent></Select></div>
+    <p className="mb-4 text-sm text-muted-foreground">Sobre 100: servicio al cliente 35 · tiempos 25 · efectividad 20 · compromiso y volumen 20.</p>
+    <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-muted"><tr>{["#", "Chopper", "Score", "Nivel", "Servicio /35", "Tiempos /25", "Efectividad /20", "Compromiso /20", "Entregados"].map((c) => <th key={c} className="whitespace-nowrap p-3 font-semibold">{c}</th>)}</tr></thead><tbody>{lista.map((c, i) => <tr key={c.codigo} className="border-t"><td className="p-3 font-bold tabular-nums">{i + 1}</td><th className="min-w-48 p-3 font-medium"><span className="block">{c.nombre}</span><span className="text-xs font-normal text-muted-foreground">{c.codigo}{c.flota ? ` · ${c.flota}` : ""}</span></th><td className="p-3 text-base font-bold tabular-nums">{num(c.score)}</td><td className="p-3"><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${NIVEL_COLOR[c.nivel] ?? "bg-muted"}`}>{c.nivel}</span></td>{[c.servicio, c.tiempos, c.efectividad, c.compromiso].map((v, j) => <td key={j} className="p-3 tabular-nums">{num(v)}</td>)}<td className="p-3 tabular-nums">{c.entregados} / {c.asignados}</td></tr>)}{!lista.length && <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">Sin choppers con pedidos esta semana.</td></tr>}</tbody></table></div>
+    <p className="mt-3 text-xs text-muted-foreground">Servicio: calificación promedio ÷ 5 × 35 (4,5 si no tiene calificaciones). Tiempos: % de entregas dentro del máximo de cada etapa en Configuración × 25. Efectividad: entregados ÷ asignados × 10 + fill rate × 10. Compromiso: 10 − 3 por día «por confirmar» en su horario + entregas frente al que más entregó de su flota × 10. Niveles: Élite 90+, Destacado 75+, Regular 60+, En observación menos de 60.</p>
+  </section>;
 }
 
 function Tabla({ filas, tipo }: { filas: FilaReunion[]; tipo: "pedidos" | "tiempos" }) {
