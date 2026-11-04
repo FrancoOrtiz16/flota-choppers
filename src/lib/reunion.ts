@@ -10,6 +10,14 @@ export const filaReunionSchema = z.object({
   seleccion_productos: numero, caja_pago: numero, entrega_cliente: numero,
   fill_rate: numero, calificacion: numero,
 });
+// Chopper Score: lo calcula la base (servicio 35 + tiempos 25 + efectividad 20 + compromiso 20); aquí solo se muestra.
+export const scoreReunionSchema = z.object({
+  codigo: z.string(), nombre: z.string(), flota: z.string().nullable(),
+  asignados: z.number(), entregados: z.number(), sin_confirmar: z.number(),
+  servicio: z.number(), tiempos: z.number(), efectividad: z.number(), compromiso: z.number(),
+  score: z.number(), nivel: z.string(),
+});
+export type ScoreReunion = z.infer<typeof scoreReunionSchema>;
 export const informeReunionSchema = z.object({
   semana: z.string(), fin: z.string(),
   general: z.object({ pedidos: numero, cancelados: numero, porcentaje_cancelados: numero, sin_fondos: numero }),
@@ -18,6 +26,7 @@ export const informeReunionSchema = z.object({
   choppers: z.array(filaReunionSchema),
   dias: z.array(z.object({ dia: z.string(), pedidos: z.number(), entregados: z.number(), cancelados: z.number() })),
   comentarios: z.array(z.object({ fecha: z.string(), codigo_pedido: z.string(), nombre: z.string(), codigo: z.string(), calificacion: numero, comentario: z.string().nullable().optional(), predefinidos: z.string().nullable().optional() })).default([]),
+  score: z.array(scoreReunionSchema).default([]),
   compartido_at: z.string().optional(), vence_at: z.string().optional(),
 });
 export type InformeReunion = z.infer<typeof informeReunionSchema>;
