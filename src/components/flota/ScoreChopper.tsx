@@ -48,6 +48,7 @@ export function ScoreChopper({ chopperId }: { chopperId: string }) {
   if (!filas?.length) return <EstadoVacio titulo="Sin Chopper Score todavía" descripcion="El score aparece cuando el chopper tiene pedidos asignados en la semana." />;
 
   const actual = filas.find((f) => f.semana === semanaReunionActual()) ?? filas[0];
+  if (!actual) return <EstadoVacio titulo="Sin Chopper Score todavía" />;
   const historial = filas.filter((f) => f !== actual);
   const partes: [string, number | null, number][] = [
     ["Servicio al cliente", actual.servicio, 35],
