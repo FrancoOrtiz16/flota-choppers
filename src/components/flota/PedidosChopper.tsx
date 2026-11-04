@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
+const fechaHora = (v: string | null | undefined) => v ? new Date(v).toLocaleString("es-VE", { timeZone: "America/Caracas", day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }) : "sin fecha";
+
 export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; vehiculo: string | null }) {
   const [form, setForm] = useState<{ abierto: boolean; id: string | null }>({ abierto: false, id: null });
   // Lo que se abre desde el menú «Compartir».
@@ -30,7 +32,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
   const { data: soltados } = useQuery({
     queryKey: ["orders", "chopper", chopperId, "soltados"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("pedido_asignaciones").select("order_id, orders(creado_at, created_at)").eq("chopper_id", chopperId).eq("actual", false);
+      const { data, error } = await supabase.from("pedido_asignaciones").select("order_id, desde, hasta, orders(codigo_pedido, comercio, creado_at, created_at, chopper_id, choppers(codigo, nombre))").eq("chopper_id", chopperId).eq("actual", false).order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -76,6 +78,20 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
         </>}
         vacio={<Card><EstadoVacio icono={Timer} titulo="Sin pedidos registrados" descripcion="Carga un pedido con sus tiempos o impórtalos desde Tiempos." accion="Cargar pedido" onAccion={() => setForm({ abierto: true, id: null })} /></Card>}
       />
+      {!!soltados?.length && (
+        <Card className="p-4">
+          <h3 className="font-semibold">Historial de reasignaciones ({soltados.length})</h3>
+          <p className="text-xs text-muted-foreground">Pedidos que eran de este chopper y pasaron a otro. Cuentan como reasignación suya.</p>
+          <ul className="mt-3 divide-y text-sm">
+            {soltados.map((s) => (
+              <li key={s.order_id} className="flex flex-wrap justify-between gap-2 py-2">
+                <span><span className="font-mono font-semibold">{s.orders?.codigo_pedido ?? "—"}</span> <span className="text-muted-foreground">· {s.orders?.comercio}</span></span>
+                <span className="text-muted-foreground">{fechaHora(s.hasta ?? s.orders?.creado_at ?? s.orders?.created_at)} → {s.orders?.choppers ? `${s.orders.choppers.codigo} ${s.orders.choppers.nombre}` : "sin chopper"}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. En un pedido reasignado cada etapa cuenta solo para el chopper que la hizo. Colores según Configuración: verde hasta la meta, amarillo entre la meta y el máximo, rojo por encima del máximo. «Selección de productos» toma el color de «Min / producto», porque depende de cuántos productos tenga el pedido; «Min / producto» mide desde el primer producto confirmado hasta la caja, entre los productos surtidos. «Entrega al cliente» se compara con lo esperado para los km de cada pedido (los minutos fijos solo se usan si el pedido no trae km). La calificación es la del cliente (1 a 5); pasa el mouse para leer el comentario completo. Toca un pedido para editar sus tiempos.</p>
       <EnlaceTiemposChopper chopperId={chopperId} abierto={compartir === "enlace"} onAbiertoChange={(a) => setCompartir(a ? "enlace" : null)} />
       <EnviarSlack chopperId={chopperId} abierto={compartir === "slack"} onAbiertoChange={(a) => setCompartir(a ? "slack" : null)} />

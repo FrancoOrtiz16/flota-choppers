@@ -143,7 +143,7 @@ export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, 
             <TableBody>
               {lista.map((o) => (
                 <TableRow key={o.id} className={onAbrirPedido ? "cursor-pointer" : undefined} onClick={onAbrirPedido && o.id ? () => onAbrirPedido(o.id!) : undefined}>
-                  <TableCell className="font-mono font-semibold">{o.codigo_pedido}<p className="font-sans text-xs font-normal text-muted-foreground">{o.comercio}{o.tipo_programacion === "programmed" && " · Programado"}{o.reasignado && <span title="Recibido por reasignación: sus etapas se miden desde que lo recibió"> · Reasignado</span>}{o.cancelado && <span className="text-destructive"> · Cancelado</span>}</p></TableCell>
+                  <TableCell className="font-mono font-semibold">{o.codigo_pedido}<p className="font-sans text-xs font-normal text-muted-foreground">{o.comercio}{o.tipo_programacion === "programmed" && " · Programado"}{o.reasignado && <span title="Lo recibió de otro chopper: no le cuenta como reasignación; sus etapas se miden desde que lo recibió"> · Pedido reasignado</span>}{o.cancelado && <span className="text-destructive"> · Cancelado</span>}</p></TableCell>
                   <TableCell className="whitespace-nowrap text-sm">{formatFechaHora(o.creado_at)}</TableCell>
                   {STAGES.map((s) => {
                     const v = o[s.key];
