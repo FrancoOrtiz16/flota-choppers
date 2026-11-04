@@ -102,7 +102,7 @@ function EntregaDocumentos() {
           )}
           {consulta.data && <>
             <p className={`rounded-lg p-3 text-sm ${faltan ? "bg-muted" : "bg-state-activo/10 text-state-activo"}`}>
-              {faltan ? `Te faltan ${faltan} documento${faltan === 1 ? "" : "s"} obligatorio${faltan === 1 ? "" : "s"}. Puedes subir PDF o fotos: cada foto se guarda como un PDF aparte.` : "¡Listo! Ya tenemos todos tus documentos obligatorios. Choppi te contactará para el siguiente paso."}
+              {faltan ? `Te faltan ${faltan} documento${faltan === 1 ? "" : "s"} obligatorio${faltan === 1 ? "" : "s"}. Puedes subir PDF o fotos guardados en tu teléfono (galería o archivos): cada foto se guarda como un PDF aparte.` : "¡Listo! Ya tenemos todos tus documentos obligatorios. Choppi te contactará para el siguiente paso."}
             </p>
             <ul className="space-y-2">
               {docs.map((d) => {
@@ -155,7 +155,7 @@ function EntregaDocumentos() {
                 );
               })}
             </ul>
-            <p className="text-xs text-muted-foreground">PDF de hasta 10 MB o fotos, hasta {ARCHIVOS_MAX_POR_DOCUMENTO} archivos por documento (por ejemplo, la cédula por delante y por detrás). Asegúrate de que se lean bien.</p>
+            <p className="text-xs text-muted-foreground">Sube PDF o fotos que ya estén guardados en tu teléfono (galería o archivos), hasta {ARCHIVOS_MAX_POR_DOCUMENTO} archivos por documento (por ejemplo, la cédula por delante y por detrás). Asegúrate de que se lean bien.</p>
           </>}
         </CardContent>
       </Card>
