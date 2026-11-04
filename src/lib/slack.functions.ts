@@ -256,9 +256,11 @@ export const enviarTiemposSlack = createServerFn({ method: "POST" })
     return { pedidos: pedidos.length };
   });
 
-// Envía a Slack los choppers activos en una o dos fechas (días de Caracas, por defecto hoy) con la hora de su turno de ese
-// día de la semana, agrupados por flota; un mensaje por fecha. Cuentan los choppers en estado «Activo» cuyo turno del día tiene horario; los que
-// tienen el día por confirmar (NC) se nombran aparte. Lee choppers y turnos con la sesión del usuario (RLS).
+// Envía a Slack los choppers activos de UNA zona (Caracas o Guarenas-Guatire) en una o dos fechas (días de Caracas,
+// por defecto hoy) con la hora de su turno de ese día de la semana, agrupados por flota; un mensaje por fecha.
+// Cuentan los choppers en estado «Activo» cuyo turno del día tiene horario; los que tienen el día por confirmar (NC)
+// se nombran aparte. Lee choppers y turnos con la sesión del usuario (RLS).
+
 const CAMPOS_DIA = ["dom", "lun", "mar", "mie", "jue", "vie", "sab"] as const;
 const FLOTAS_SLACK: Record<string, string> = {
   CC: "Carros Caracas",
@@ -266,13 +268,17 @@ const FLOTAS_SLACK: Record<string, string> = {
   CG: "Carros Guarenas-Guatire",
   MG: "Motos Guarenas-Guatire",
 };
-// Zonas operativas: la lista de activos se separa entre Caracas y Guarenas-Guatire.
+// Zonas operativas: cada zona se envía por separado, con su propio botón.
 const ZONAS_SLACK = [
-  { nombre: "Caracas", flotas: ["CC", "MC"] },
-  { nombre: "Guarenas-Guatire", flotas: ["CG", "MG"] },
+  { codigo: "caracas", nombre: "Caracas", flotas: ["CC", "MC"] },
+  { codigo: "guarenas", nombre: "Guarenas-Guatire", flotas: ["CG", "MG"] },
 ] as const;
+const ZONA_CODIGOS = ZONAS_SLACK.map((z) => z.codigo) as [string, ...string[]];
 const zonaDeFlotaSlack = (flota: string) =>
   ZONAS_SLACK.find((z) => (z.flotas as readonly string[]).includes(flota)) ?? ZONAS_SLACK[0]!;
+const zonaPorCodigo = (codigo: string) =>
+  ZONAS_SLACK.find((z) => z.codigo === codigo) ?? ZONAS_SLACK[0]!;
+
 
 const hora12 = (h: string | null) => {
   if (!h) return "—";
@@ -284,14 +290,22 @@ const hora12 = (h: string | null) => {
 export const enviarChoppersActivosSlack = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ fechas: z.array(dia).min(1).max(2).optional() }).parse(input ?? {}),
+    z
+      .object({
+        fechas: z.array(dia).min(1).max(2).optional(),
+        zona: z.enum(ZONA_CODIGOS),
+      })
+      .parse(input ?? {}),
   )
+
   .handler(async ({ data, context }) => {
     const webhook = process.env["SLACK_WEBHOOK_URL"];
     if (!webhook)
       throw new Error("Falta configurar el webhook de Slack (secreto SLACK_WEBHOOK_URL).");
 
     const fechas = [...new Set(data.fechas ?? [diaHoy()])].sort();
+    const zona = zonaPorCodigo(data.zona);
+
     const [choppers, turnos] = await Promise.all([
       context.supabase
         .from("choppers")
@@ -314,24 +328,24 @@ export const enviarChoppersActivosSlack = createServerFn({ method: "POST" })
         turno: c[campo] ? turno.get(c[campo]!) : undefined,
         codigo: c[campo],
       }));
-      const activos = filas
+      // Solo la zona elegida: cada zona se envía con su propio botón.
+      const delZona = filas.filter((c) => zonaDeFlotaSlack(c.flota).codigo === zona.codigo);
+      const activos = delZona
         .filter((c) => c.turno?.hora_inicio)
         .sort(
           (a, b) =>
             a.turno!.hora_inicio!.localeCompare(b.turno!.hora_inicio!) ||
             a.nombre.localeCompare(b.nombre),
         );
-      // Los días por confirmar (NC) se nombran aparte, también separados por zona.
-      const pendientes = ZONAS_SLACK.map((z) => ({
-        zona: z,
-        nombres: filas
-          .filter((c) => c.codigo === "NC" && zonaDeFlotaSlack(c.flota) === z)
-          .map((c) => c.nombre)
-          .sort(),
-      })).filter((x) => x.nombres.length);
+      // Los días por confirmar (NC) de esa zona se nombran aparte.
+      const pendientes = delZona
+        .filter((c) => c.codigo === "NC")
+        .map((c) => c.nombre)
+        .sort();
 
 
-      const titulo = `Choppers activos · ${textoDia(fecha)}`;
+
+      const titulo = `Choppers activos · ${zona.nombre} · ${textoDia(fecha)}`;
       const linea = (c: (typeof activos)[number]) => {
         const t = c.turno!;
         const brk = t.break_inicio
@@ -339,36 +353,22 @@ export const enviarChoppersActivosSlack = createServerFn({ method: "POST" })
           : "";
         return `• *${c.nombre}* — ${hora12(t.hora_inicio)} a ${hora12(t.hora_fin)}${brk}`;
       };
-      // Una sección por zona (Caracas / Guarenas-Guatire) y, dentro de cada zona, un bloque por
-      // flota; si un bloque no cabe en el límite de Slack se parte en varios.
-      const zonasConActivos = ZONAS_SLACK.map((z) => ({
-        zona: z,
-        delZona: activos.filter((c) => zonaDeFlotaSlack(c.flota) === z),
-      })).filter((x) => x.delZona.length);
-      const cuerpo = zonasConActivos.flatMap(({ zona, delZona }, i) => {
-        const bloques: object[] = [
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: `*${zona.nombre.toUpperCase()}* · ${delZona.length} ${delZona.length === 1 ? "chopper activo" : "choppers activos"}`,
-            },
-          },
-        ];
-        for (const codigo of zona.flotas) {
-          const lista = delZona.filter((c) => c.flota === codigo);
-          if (!lista.length) continue;
-          let actual = `*${FLOTAS_SLACK[codigo] ?? codigo}* · ${lista.length}`;
-          for (const l of lista.map(linea)) {
-            if (actual.length + l.length + 1 > MAX_TEXTO) {
-              bloques.push({ type: "section", text: { type: "mrkdwn", text: actual } });
-              actual = l;
-            } else actual += `\n${l}`;
-          }
-          bloques.push({ type: "section", text: { type: "mrkdwn", text: actual } });
+      // Un bloque por flota de la zona; si un bloque no cabe en el límite de Slack se parte en varios.
+      const cuerpo = zona.flotas.flatMap((codigo) => {
+        const lista = activos.filter((c) => c.flota === codigo);
+        if (!lista.length) return [];
+        const bloques: object[] = [];
+        let actual = `*${FLOTAS_SLACK[codigo] ?? codigo}* · ${lista.length}`;
+        for (const l of lista.map(linea)) {
+          if (actual.length + l.length + 1 > MAX_TEXTO) {
+            bloques.push({ type: "section", text: { type: "mrkdwn", text: actual } });
+            actual = l;
+          } else actual += `\n${l}`;
         }
-        return i < zonasConActivos.length - 1 ? [...bloques, { type: "divider" }] : bloques;
+        bloques.push({ type: "section", text: { type: "mrkdwn", text: actual } });
+        return bloques;
       });
+
 
       const todos: object[] = [
         { type: "header", text: { type: "plain_text", text: titulo.slice(0, 150) } },
@@ -377,7 +377,7 @@ export const enviarChoppersActivosSlack = createServerFn({ method: "POST" })
           elements: [
             {
               type: "mrkdwn",
-              text: `${activos.length} ${activos.length === 1 ? "chopper activo" : "choppers activos"} según su horario semanal`,
+              text: `${zona.nombre}: ${activos.length} ${activos.length === 1 ? "chopper activo" : "choppers activos"} según su horario semanal`,
             },
           ],
         },
@@ -389,18 +389,23 @@ export const enviarChoppersActivosSlack = createServerFn({ method: "POST" })
                 text: { type: "mrkdwn", text: "No hay choppers con turno ese día." },
               },
             ]),
-        ...pendientes.map((x) => ({
-          type: "context",
-          elements: [
-            {
-              type: "mrkdwn",
-              text: `Por confirmar · ${x.zona.nombre} (${x.nombres.length}): ${x.nombres.join(", ")}`.slice(
-                0,
-                MAX_TEXTO,
-              ),
-            },
-          ],
-        })),
+        ...(pendientes.length
+          ? [
+              {
+                type: "context",
+                elements: [
+                  {
+                    type: "mrkdwn",
+                    text: `Por confirmar · ${zona.nombre} (${pendientes.length}): ${pendientes.join(", ")}`.slice(
+                      0,
+                      MAX_TEXTO,
+                    ),
+                  },
+                ],
+              },
+            ]
+          : []),
+
 
       ];
 
