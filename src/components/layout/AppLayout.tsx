@@ -137,7 +137,7 @@ export function AppLayout({
       {/* Sidebar escritorio */}
       <aside
         className={cn(
-          "hidden shrink-0 border-r border-sidebar-border bg-sidebar transition-all md:flex md:flex-col",
+          "sticky top-0 hidden h-screen shrink-0 overflow-y-auto border-r border-sidebar-border bg-sidebar transition-all md:flex md:flex-col",
           colapsada ? "w-16" : "w-60",
         )}
       >
