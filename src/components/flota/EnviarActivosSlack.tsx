@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { enviarChoppersActivosSlack } from "@/lib/slack.functions";
 import { diaCaracas, formatFecha, formatHora12 } from "@/lib/format";
 import { useChoppers } from "@/lib/operaciones";
-import { DIAS, FLOTAS, useTurnos } from "@/lib/flota";
+import { DIAS, FLOTAS, ZONAS, flotasDeZona, zonaDeFlota, useTurnos } from "@/lib/flota";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -51,7 +51,7 @@ export function EnviarActivosSlack({ className }: { className?: string }) {
           (a.c.nombre ?? "").localeCompare(b.c.nombre ?? ""),
       );
     const porConfirmar = delDia.filter((x) => x.c[dia.campo] === "NC").length;
-    return { fecha: f, dia, activos, porConfirmar };
+    return { fecha: f, dia, activos, porConfirmar, delDia };
   });
 
   const enviarFn = useServerFn(enviarChoppersActivosSlack);
@@ -163,7 +163,7 @@ export function EnviarActivosSlack({ className }: { className?: string }) {
             ) : isLoading ? (
               <p className="p-3 text-sm text-muted-foreground">Cargando choppers…</p>
             ) : (
-              vistas.map(({ fecha: f, dia, activos, porConfirmar }) => (
+              vistas.map(({ fecha: f, dia, activos, porConfirmar, delDia }) => (
                 <div key={f} className="border-b last:border-b-0">
                   <p className="sticky top-0 bg-primary/10 px-3 py-1.5 text-sm font-semibold">
                     {dia.largo} {formatFecha(f)} · {activos.length}{" "}
@@ -175,27 +175,51 @@ export function EnviarActivosSlack({ className }: { className?: string }) {
                       No hay choppers con turno ese día.
                     </p>
                   ) : (
-                    FLOTAS.map((fl) => {
-                      const lista = activos.filter((x) => x.c.flota === fl.codigo);
-                      if (!lista.length) return null;
+                    ZONAS.map((z) => {
+                      const delZona = activos.filter(
+                        (x) => zonaDeFlota(x.c.flota).codigo === z.codigo,
+                      );
+                      if (!delZona.length) return null;
+                      const pendientes = delDia.filter(
+                        (x) =>
+                          x.c[dia.campo] === "NC" && zonaDeFlota(x.c.flota).codigo === z.codigo,
+                      ).length;
                       return (
-                        <div key={fl.codigo}>
-                          <p className="bg-muted px-3 py-1.5 text-xs font-semibold">
-                            {fl.nombre} · {lista.length}
+                        <div key={z.codigo} className="border-b last:border-b-0">
+                          <p className="bg-primary/15 px-3 py-1.5 text-xs font-bold uppercase tracking-wide">
+                            {z.nombre} · {delZona.length}{" "}
+                            {delZona.length === 1 ? "chopper activo" : "choppers activos"}
+                            {pendientes > 0 && ` · ${pendientes} por confirmar`}
                           </p>
-                          {lista.map(({ c, t }) => (
-                            <div key={c.id} className="flex items-center gap-3 px-3 py-1.5 text-sm">
-                              <span className="truncate font-medium">{c.nombre}</span>
-                              <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
-                                {formatHora12(t!.hora_inicio)} – {formatHora12(t!.hora_fin)}
-                                {t!.break_inicio && ` · break ${formatHora12(t!.break_inicio)}`}
-                              </span>
-                            </div>
-                          ))}
+                          {flotasDeZona(z).map((fl) => {
+                            const lista = delZona.filter((x) => x.c.flota === fl.codigo);
+                            if (!lista.length) return null;
+                            return (
+                              <div key={fl.codigo}>
+                                <p className="bg-muted px-3 py-1.5 text-xs font-semibold">
+                                  {fl.nombre} · {lista.length}
+                                </p>
+                                {lista.map(({ c, t }) => (
+                                  <div
+                                    key={c.id}
+                                    className="flex items-center gap-3 px-3 py-1.5 text-sm"
+                                  >
+                                    <span className="truncate font-medium">{c.nombre}</span>
+                                    <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
+                                      {formatHora12(t!.hora_inicio)} – {formatHora12(t!.hora_fin)}
+                                      {t!.break_inicio &&
+                                        ` · break ${formatHora12(t!.break_inicio)}`}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            );
+                          })}
                         </div>
                       );
                     })
                   )}
+
                 </div>
               ))
             )}
