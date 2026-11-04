@@ -119,12 +119,21 @@ function EntregaDocumentos() {
                           : <span className="inline-flex items-center gap-1 text-xs text-state-activo"><CheckCircle2 className="size-3.5" />{d.enHoja ? "Recibido en tu postulación" : "Recibido"}</span>}
                       </div>
                       {!d.enHoja && libres > 0 && (
-                        <label className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${ocupado ? "pointer-events-none opacity-60" : ""} ${falta ? "border-primary bg-primary text-primary-foreground hover:bg-primary-hover" : "hover:border-primary hover:text-primary"}`}>
-                          {enCurso ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />}
-                          {enCurso ? subiendo.texto : falta ? "Subir" : "Agregar otro"}
-                          <input className="sr-only" type="file" multiple accept="application/pdf,.pdf,image/*" disabled={ocupado}
-                            onChange={(e) => { const archivos = [...(e.target.files ?? [])]; e.target.value = ""; if (archivos.length) subir.mutate({ tipo: d.tipo, nombre: d.nombre, archivos, libres }); }} />
-                        </label>
+                        <div className={`flex shrink-0 flex-wrap items-center gap-1.5 ${ocupado ? "pointer-events-none opacity-60" : ""}`}>
+                          {/* Cada botón pide un solo tipo: así el teléfono abre el explorador de archivos
+                              o la galería directo, en vez del menú que ofrece la cámara. */}
+                          {([
+                            { texto: "PDF", accept: "application/pdf,.pdf" },
+                            { texto: "foto", accept: "image/*" },
+                          ] as const).map(({ texto, accept }) => (
+                            <label key={texto} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${falta ? "border-primary bg-primary text-primary-foreground hover:bg-primary-hover" : "hover:border-primary hover:text-primary"}`}>
+                              {enCurso ? <Loader2 className="size-3.5 animate-spin" /> : <FileUp className="size-3.5" />}
+                              {enCurso ? subiendo.texto : `${falta ? "Subir" : "Agregar"} ${texto}`}
+                              <input className="sr-only" type="file" multiple accept={accept} disabled={ocupado}
+                                onChange={(e) => { const archivos = [...(e.target.files ?? [])]; e.target.value = ""; if (archivos.length) subir.mutate({ tipo: d.tipo, nombre: d.nombre, archivos, libres }); }} />
+                            </label>
+                          ))}
+                        </div>
                       )}
                     </div>
                     {d.archivos.length > 0 && (
