@@ -92,6 +92,13 @@
       "when": 1793798256684,
       "tag": "0012_chopper_score",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793798463714,
+      "tag": "0013_chopper_score_dias_vacios",
+      "breakpoints": true
     }
   ]
 }
