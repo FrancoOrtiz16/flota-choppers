@@ -87,7 +87,7 @@ function Flota() {
   const quitarAprobado = async (c: Candidato) => {
     if (!confirm(`¿Quitar a ${c.nombre} de la lista? Úsalo si ya está registrado en la flota.`)) return;
     const { error } = await supabase.from("aprobados_ya_registrados").insert({ candidato_id: c.id });
-    if (error) return toast.error("No se pudo quitar: " + error.message);
+    if (error) { toast.error("No se pudo quitar: " + error.message); return; }
     toast.success("Quitado de aprobados por registrar");
     qc.invalidateQueries({ queryKey: ["aprobados_ya_registrados"] });
   };
