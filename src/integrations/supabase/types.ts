@@ -304,6 +304,7 @@ export type Database = {
           experiencia_detalle: string
           fecha_capacitacion: string | null
           fecha_entrevista: string | null
+          fecha_nacimiento: string | null
           fecha_registro: string
           fila_excel: number | null
           hash_excel: string | null
@@ -315,6 +316,8 @@ export type Database = {
           token_entrega: string
           updated_at: string
           vehiculo: string
+          vehiculo_marca: string
+          vehiculo_modelo: string
           zona: string
           zona_asignada: string
         }
@@ -335,6 +338,7 @@ export type Database = {
           experiencia_detalle?: string
           fecha_capacitacion?: string | null
           fecha_entrevista?: string | null
+          fecha_nacimiento?: string | null
           fecha_registro?: string
           fila_excel?: number | null
           hash_excel?: string | null
@@ -346,6 +350,8 @@ export type Database = {
           token_entrega?: string
           updated_at?: string
           vehiculo?: string
+          vehiculo_marca?: string
+          vehiculo_modelo?: string
           zona?: string
           zona_asignada?: string
         }
@@ -366,6 +372,7 @@ export type Database = {
           experiencia_detalle?: string
           fecha_capacitacion?: string | null
           fecha_entrevista?: string | null
+          fecha_nacimiento?: string | null
           fecha_registro?: string
           fila_excel?: number | null
           hash_excel?: string | null
@@ -377,6 +384,8 @@ export type Database = {
           token_entrega?: string
           updated_at?: string
           vehiculo?: string
+          vehiculo_marca?: string
+          vehiculo_modelo?: string
           zona?: string
           zona_asignada?: string
         }
