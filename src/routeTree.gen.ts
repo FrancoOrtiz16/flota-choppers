@@ -35,6 +35,7 @@ import { Route as EntregaTokenRouteImport } from './routes/entrega.$token'
 import { Route as MisTiemposTokenRouteImport } from './routes/mis-tiempos.$token'
 import { Route as AuthenticatedFlotaIdRouteImport } from './routes/_authenticated/flota_.$id'
 import { Route as ApiCronSincronizarCandidatosRouteImport } from './routes/api/cron/sincronizar-candidatos'
+import { Route as ApiPublicJobsAvisoSalidaRouteImport } from './routes/api/public/jobs/aviso-salida'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -168,6 +169,12 @@ const ApiCronSincronizarCandidatosRoute =
     path: '/api/cron/sincronizar-candidatos',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsAvisoSalidaRoute =
+  ApiPublicJobsAvisoSalidaRouteImport.update({
+    id: '/api/public/jobs/aviso-salida',
+    path: '/api/public/jobs/aviso-salida',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/mis-tiempos/$token': typeof MisTiemposTokenRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
+  '/api/public/jobs/aviso-salida': typeof ApiPublicJobsAvisoSalidaRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -222,6 +230,7 @@ export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
+  '/api/public/jobs/aviso-salida': typeof ApiPublicJobsAvisoSalidaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -251,6 +260,7 @@ export interface FileRoutesById {
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/flota_/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
+  '/api/public/jobs/aviso-salida': typeof ApiPublicJobsAvisoSalidaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -280,6 +290,7 @@ export interface FileRouteTypes {
     | '/mis-tiempos/$token'
     | '/flota/$id'
     | '/api/cron/sincronizar-candidatos'
+    | '/api/public/jobs/aviso-salida'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -307,6 +318,7 @@ export interface FileRouteTypes {
     | '/'
     | '/flota/$id'
     | '/api/cron/sincronizar-candidatos'
+    | '/api/public/jobs/aviso-salida'
   id:
     | '__root__'
     | '/_authenticated'
@@ -335,6 +347,7 @@ export interface FileRouteTypes {
     | '/_authenticated/'
     | '/_authenticated/flota_/$id'
     | '/api/cron/sincronizar-candidatos'
+    | '/api/public/jobs/aviso-salida'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -346,6 +359,7 @@ export interface RootRouteChildren {
   EntregaTokenRoute: typeof EntregaTokenRoute
   MisTiemposTokenRoute: typeof MisTiemposTokenRoute
   ApiCronSincronizarCandidatosRoute: typeof ApiCronSincronizarCandidatosRoute
+  ApiPublicJobsAvisoSalidaRoute: typeof ApiPublicJobsAvisoSalidaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -532,6 +546,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronSincronizarCandidatosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/aviso-salida': {
+      id: '/api/public/jobs/aviso-salida'
+      path: '/api/public/jobs/aviso-salida'
+      fullPath: '/api/public/jobs/aviso-salida'
+      preLoaderRoute: typeof ApiPublicJobsAvisoSalidaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -589,6 +610,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntregaTokenRoute: EntregaTokenRoute,
   MisTiemposTokenRoute: MisTiemposTokenRoute,
   ApiCronSincronizarCandidatosRoute: ApiCronSincronizarCandidatosRoute,
+  ApiPublicJobsAvisoSalidaRoute: ApiPublicJobsAvisoSalidaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
