@@ -118,6 +118,45 @@ export type Database = {
         }
         Relationships: []
       }
+      aviso_salida_config: {
+        Row: {
+          activo: boolean
+          id: number
+          mensaje: string
+          updated_at: string
+        }
+        Insert: {
+          activo?: boolean
+          id?: number
+          mensaje?: string
+          updated_at?: string
+        }
+        Update: {
+          activo?: boolean
+          id?: number
+          mensaje?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      aviso_salida_horarios: {
+        Row: {
+          dia: number
+          hora: string | null
+          ultimo_envio: string | null
+        }
+        Insert: {
+          dia: number
+          hora?: string | null
+          ultimo_envio?: string | null
+        }
+        Update: {
+          dia?: number
+          hora?: string | null
+          ultimo_envio?: string | null
+        }
+        Relationships: []
+      }
       candidato_documentos: {
         Row: {
           archivo: string
