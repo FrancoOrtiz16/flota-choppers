@@ -19,9 +19,9 @@ export const Route = createFileRoute("/api/public/jobs/aviso-salida")({
           new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short" })
             .formatToParts(ahora).map((p) => [p.type, p.value]),
         );
-        const hoy = `${partes.year}-${partes.month}-${partes.day}`;
-        const dia = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(partes.weekday ?? "") + 1;
-        const minutos = (Number(partes.hour) % 24) * 60 + Number(partes.minute);
+        const hoy = `${partes["year"]}-${partes["month"]}-${partes["day"]}`;
+        const dia = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(partes["weekday"] ?? "") + 1;
+        const minutos = (Number(partes["hour"]) % 24) * 60 + Number(partes["minute"]);
         const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}:00`;
 
         // Reclamo atómico: solo una ejecución marca el día y envía.
