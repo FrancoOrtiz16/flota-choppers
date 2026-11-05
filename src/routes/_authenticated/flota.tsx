@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Users, Plus, MessageCircle, ArrowUpDown, AlertTriangle, Download, UserCheck } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Users, Plus, MessageCircle, ArrowUpDown, AlertTriangle, Download, UserCheck, X } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { ChopperForm } from "@/components/flota/ChopperForm";
@@ -74,10 +75,26 @@ function Flota() {
 
   // Aprobados en Reclutamiento que todavía no están en la flota (se cruzan por cédula).
   const { data: aprobados, isLoading: cargandoAprobados } = useCandidatosAprobados();
+  const qc = useQueryClient();
+  const { data: descartados } = useQuery({
+    queryKey: ["aprobados_ya_registrados"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("aprobados_ya_registrados").select("candidato_id");
+      if (error) throw error;
+      return new Set(data.map((r) => r.candidato_id));
+    },
+  });
+  const quitarAprobado = async (c: Candidato) => {
+    if (!confirm(`¿Quitar a ${c.nombre} de la lista? Úsalo si ya está registrado en la flota.`)) return;
+    const { error } = await supabase.from("aprobados_ya_registrados").insert({ candidato_id: c.id });
+    if (error) return toast.error("No se pudo quitar: " + error.message);
+    toast.success("Quitado de aprobados por registrar");
+    qc.invalidateQueries({ queryKey: ["aprobados_ya_registrados"] });
+  };
   const porRegistrar = useMemo(() => {
     const cedulas = new Set((data ?? []).map((c) => soloDigitos(c.cedula)));
-    return (aprobados ?? []).filter((c) => !cedulas.has(soloDigitos(c.cedula)));
-  }, [aprobados, data]);
+    return (aprobados ?? []).filter((c) => !cedulas.has(soloDigitos(c.cedula)) && !descartados?.has(c.id));
+  }, [aprobados, data, descartados]);
   const inicial = useMemo(() => (registrar ? datosChopperDeCandidato(registrar) : undefined), [registrar]);
 
   const cab = (c: Orden, l: string, cls = "") => (
@@ -122,7 +139,7 @@ function Flota() {
                       <TableCell>{c.vehiculo || "—"}</TableCell>
                       <TableCell>{flotaSugerida(c) ? <FlotaBadge flota={flotaSugerida(c)!.codigo} /> : "—"}</TableCell>
                       <TableCell className="whitespace-nowrap">{formatFecha(c.fecha_registro)}</TableCell>
-                      <TableCell className="text-right"><Button size="sm" onClick={() => setRegistrar(c)}><Plus className="mr-1 h-4 w-4" />Registrar en flota</Button></TableCell>
+                      <TableCell className="text-right"><Button size="sm" onClick={() => setRegistrar(c)}><Plus className="mr-1 h-4 w-4" />Registrar en flota</Button><Button size="icon" variant="ghost" className="ml-1 h-8 w-8" title="Quitar (ya está registrado)" aria-label="Quitar (ya está registrado)" onClick={() => quitarAprobado(c)}><X className="h-4 w-4" /></Button></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
