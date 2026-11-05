@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 const DIA_MS = 86_400_000;
 const mover = (dia: string, dias: number) =>
@@ -47,6 +48,7 @@ export function EnviarActivosSlack({
   const [abierto, setAbierto] = useState(false);
   const [fecha, setFecha] = useState(hoy);
   const [fecha2, setFecha2] = useState("");
+  const [comentarios, setComentarios] = useState<Record<string, string>>({});
   const { data: choppers, isLoading } = useChoppers();
   const { data: turnos } = useTurnos();
 
@@ -70,7 +72,16 @@ export function EnviarActivosSlack({
 
   const enviarFn = useServerFn(enviarChoppersActivosSlack);
   const enviar = useMutation({
-    mutationFn: () => enviarFn({ data: { fechas, zona } }),
+    mutationFn: () =>
+      enviarFn({
+        data: {
+          fechas,
+          zona,
+          comentarios: Object.fromEntries(
+            fechas.map((f) => [f, (comentarios[f] ?? "").trim()]).filter(([, t]) => t),
+          ),
+        },
+      }),
     onSuccess: (r) => {
       const n = (k: number) => `${k} ${k === 1 ? "chopper activo" : "choppers activos"}`;
       toast.success(
@@ -93,6 +104,7 @@ export function EnviarActivosSlack({
         if (v) {
           setFecha(hoy);
           setFecha2("");
+          setComentarios({});
         }
       }}
     >
@@ -217,6 +229,20 @@ export function EnviarActivosSlack({
               ))
             )}
           </div>
+          {vistas.map(({ fecha: f, dia }) => (
+            <div key={`c-${f}`} className="space-y-1">
+              <Label htmlFor={`coment-${z.codigo}-${f}`}>
+                Comentarios del {dia.largo.toLowerCase()} {formatFecha(f)} (opcional)
+              </Label>
+              <Textarea
+                id={`coment-${z.codigo}-${f}`}
+                rows={2}
+                maxLength={1500}
+                value={comentarios[f] ?? ""}
+                onChange={(e) => setComentarios((c) => ({ ...c, [f]: e.target.value }))}
+              />
+            </div>
+          ))}
         </div>
         <DialogFooter>
           <Button
