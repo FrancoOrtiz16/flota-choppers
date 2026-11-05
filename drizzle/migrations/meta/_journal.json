@@ -113,6 +113,13 @@
       "when": 1793885052305,
       "tag": "0015_aviso_salida_slack",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793892002386,
+      "tag": "0016_aprobados_ya_registrados",
+      "breakpoints": true
     }
   ]
 }
