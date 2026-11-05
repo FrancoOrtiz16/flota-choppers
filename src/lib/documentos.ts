@@ -77,14 +77,17 @@ export function valoresCandidato(c: {
   vehiculo: string;
   zona: string;
   zona_asignada: string;
+  vehiculo_marca?: string | null;
+  vehiculo_modelo?: string | null;
 }): Record<string, string> {
+  const marcaModelo = [c.vehiculo_marca, c.vehiculo_modelo].map((s) => (s ?? "").trim()).filter(Boolean).join(" ");
   return {
     nombre: c.nombre,
     ...cedulas(c.cedula),
     whatsapp: c.telefono,
     correo: c.correo,
     direccion: c.direccion,
-    vehiculo: c.vehiculo,
+    vehiculo: marcaModelo || c.vehiculo,
     ciudad: c.zona_asignada.trim() || c.zona,
     ...valoresFecha(),
   };
@@ -144,7 +147,7 @@ export function usePersonas(origen: OrigenPersona | "manual", enabled: boolean):
       const { data, error } = await supabase
         .from("candidatos")
         .select(
-          "id, nombre, cedula, telefono, correo, direccion, vehiculo, zona, zona_asignada, etapa",
+          "id, nombre, cedula, telefono, correo, direccion, vehiculo, vehiculo_marca, vehiculo_modelo, zona, zona_asignada, etapa",
         )
         .neq("etapa", "Descartado")
         .order("fecha_registro", { ascending: false })

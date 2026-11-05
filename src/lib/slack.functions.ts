@@ -294,6 +294,7 @@ export const enviarChoppersActivosSlack = createServerFn({ method: "POST" })
       .object({
         fechas: z.array(dia).min(1).max(2).optional(),
         zona: z.enum(ZONA_CODIGOS),
+        comentarios: z.record(dia, z.string().trim().max(1500)).optional(),
       })
       .parse(input ?? {}),
   )
@@ -405,8 +406,15 @@ export const enviarChoppersActivosSlack = createServerFn({ method: "POST" })
               },
             ]
           : []),
-
-
+        ...(data.comentarios?.[fecha]
+          ? [
+              { type: "divider" },
+              {
+                type: "section",
+                text: { type: "mrkdwn", text: `*Comentarios:*\n${data.comentarios[fecha]}`.slice(0, MAX_TEXTO) },
+              },
+            ]
+          : []),
       ];
 
       for (let i = 0; i < todos.length; i += MAX_BLOQUES) {
