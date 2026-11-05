@@ -120,6 +120,13 @@
       "when": 1793892002386,
       "tag": "0016_aprobados_ya_registrados",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793912839312,
+      "tag": "0017_postulacion_campos_obligatorios",
+      "breakpoints": true
     }
   ]
 }
