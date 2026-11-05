@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      aprobados_ya_registrados: {
+        Row: {
+          candidato_id: string
+          created_at: string
+          marcado_por: string | null
+        }
+        Insert: {
+          candidato_id: string
+          created_at?: string
+          marcado_por?: string | null
+        }
+        Update: {
+          candidato_id?: string
+          created_at?: string
+          marcado_por?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aprobados_ya_registrados_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: true
+            referencedRelation: "candidatos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aprobados_ya_registrados_candidato_id_fkey"
+            columns: ["candidato_id"]
+            isOneToOne: true
+            referencedRelation: "candidatos_lista"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       asistencias: {
         Row: {
           chopper_id: string
