@@ -20,6 +20,7 @@ export type Database = {
           fill_rate_minimo: number
           id: boolean
           palabras_alerta: string[]
+          reconocimiento_min_fuera_turno: number
           updated_at: string
         }
         Insert: {
@@ -27,6 +28,7 @@ export type Database = {
           fill_rate_minimo?: number
           id?: boolean
           palabras_alerta?: string[]
+          reconocimiento_min_fuera_turno?: number
           updated_at?: string
         }
         Update: {
@@ -34,6 +36,7 @@ export type Database = {
           fill_rate_minimo?: number
           id?: boolean
           palabras_alerta?: string[]
+          reconocimiento_min_fuera_turno?: number
           updated_at?: string
         }
         Relationships: []
@@ -2446,36 +2449,39 @@ export type Database = {
           created_at: string
           id: string
           mes: string
-          nivel: string
+          nivel: string | null
           nota: string
           otorgado_por: string | null
-          posicion: number
+          pedidos_fuera_turno: number | null
+          posicion: number | null
           reconocimiento: string
-          score: number
+          score: number | null
         }
         Insert: {
           chopper_id: string
           created_at?: string
           id?: string
           mes: string
-          nivel: string
+          nivel?: string | null
           nota?: string
           otorgado_por?: string | null
-          posicion: number
+          pedidos_fuera_turno?: number | null
+          posicion?: number | null
           reconocimiento: string
-          score: number
+          score?: number | null
         }
         Update: {
           chopper_id?: string
           created_at?: string
           id?: string
           mes?: string
-          nivel?: string
+          nivel?: string | null
           nota?: string
           otorgado_por?: string | null
-          posicion?: number
+          pedidos_fuera_turno?: number | null
+          posicion?: number | null
           reconocimiento?: string
-          score?: number
+          score?: number | null
         }
         Relationships: []
       }
@@ -3843,25 +3849,6 @@ export type Database = {
         }
         Relationships: []
       }
-      ranking_mensual_score: {
-        Row: {
-          chopper_id: string | null
-          codigo: string | null
-          compromiso: number | null
-          efectividad: number | null
-          entregados: number | null
-          flota: string | null
-          mes: string | null
-          nivel: string | null
-          nombre: string | null
-          posicion: number | null
-          score: number | null
-          semanas: number | null
-          servicio: number | null
-          tiempos: number | null
-        }
-        Relationships: []
-      }
       reasignaciones_soltadas: {
         Row: {
           chopper_codigo: string | null
@@ -4280,6 +4267,22 @@ export type Database = {
         }[]
       }
       cancelacion_sin_fondos: { Args: { _motivo: string }; Returns: boolean }
+      candidatos_reconocimiento: {
+        Args: { _mes: string }
+        Returns: {
+          chopper_id: string
+          codigo: string
+          cumple: boolean
+          flota: string
+          fuera_turno: number
+          fuera_turno_a_tiempo: number
+          incidencias: number
+          minimo: number
+          nombre: string
+          pedidos: number
+          tardanzas_sin_justificar: number
+        }[]
+      }
       chopper_score_nivel: { Args: { _score: number }; Returns: string }
       clasificar_comentario: { Args: { _texto: string }; Returns: string[] }
       compartir_reunion: { Args: { _semana: string }; Returns: Json }

@@ -44,14 +44,6 @@ export const useCasosAbiertos = () => useQuery({
   },
 });
 
-// Reconocimiento G10 sugerido por puesto; «En observación» no recibe.
-export function reconocimientoSugerido(puesto: number, nivel: string | null) {
-  if (nivel === "En observación" || puesto > 10) return null;
-  if (puesto === 1) return "Chopper del mes: certificado y bono";
-  if (puesto <= 3) return "Mención especial: certificado";
-  return "G10: reconocimiento en la reunión";
-}
-
 export type PlanMejoraFila = { id: string; objetivo: string; accion: string; fecha_revision: string; resultado: string };
 export const usePlanesMejora = (chopperId: string | null | undefined) => useQuery({
   queryKey: ["planes_mejora", chopperId],

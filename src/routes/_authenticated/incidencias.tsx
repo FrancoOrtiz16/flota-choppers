@@ -4,7 +4,7 @@ import { ListaIncidencias } from "@/components/incidencias/ListaIncidencias";
 import { CasosCalificacion } from "@/components/calidad/CasosCalificacion";
 import { useCasosAbiertos } from "@/lib/calidad";
 import { Reasignaciones } from "@/components/calidad/Reasignaciones";
-import { ReconocimientoG10 } from "@/components/calidad/ReconocimientoG10";
+import { Reconocimiento } from "@/components/calidad/Reconocimiento";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const PESTANAS = ["incidencias", "casos", "reasignaciones", "g10"] as const;
@@ -15,9 +15,9 @@ export const Route = createFileRoute("/_authenticated/incidencias")({
   head: () => ({
     meta: [
       { title: "Incidencias y calidad — Choppi Flota" },
-      { name: "description", content: "Incidencias del Anexo G, casos de calificación baja, reasignaciones y reconocimiento G10." },
+      { name: "description", content: "Incidencias del Anexo G, casos de calificación baja, reasignaciones y reconocimiento a choppers fijos." },
       { property: "og:title", content: "Incidencias y calidad — Choppi Flota" },
-      { property: "og:description", content: "Incidencias del Anexo G, casos de calificación baja, reasignaciones y reconocimiento G10." },
+      { property: "og:description", content: "Incidencias del Anexo G, casos de calificación baja, reasignaciones y reconocimiento a choppers fijos." },
     ],
   }),
   component: Incidencias,
@@ -34,12 +34,12 @@ function Incidencias() {
           <TabsTrigger value="incidencias">Incidencias</TabsTrigger>
           <TabsTrigger value="casos" className="gap-1.5">Calificaciones bajas{!!abiertos && <span className="rounded-full bg-state-error px-1.5 text-xs font-semibold text-white">{abiertos}</span>}</TabsTrigger>
           <TabsTrigger value="reasignaciones">Reasignaciones</TabsTrigger>
-          <TabsTrigger value="g10">Reconocimiento G10</TabsTrigger>
+          <TabsTrigger value="g10">Reconocimiento</TabsTrigger>
         </TabsList>
         <TabsContent value="incidencias"><ListaIncidencias /></TabsContent>
         <TabsContent value="casos"><CasosCalificacion /></TabsContent>
         <TabsContent value="reasignaciones"><Reasignaciones /></TabsContent>
-        <TabsContent value="g10"><ReconocimientoG10 /></TabsContent>
+        <TabsContent value="g10"><Reconocimiento /></TabsContent>
       </Tabs>
     </AppLayout>
   );

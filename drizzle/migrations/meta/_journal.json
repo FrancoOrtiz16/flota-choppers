@@ -169,6 +169,13 @@
       "when": 1794241781083,
       "tag": "0023_calidad_servicio",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794245024144,
+      "tag": "0024_reconocimiento_fuera_de_turno",
+      "breakpoints": true
     }
   ]
 }
