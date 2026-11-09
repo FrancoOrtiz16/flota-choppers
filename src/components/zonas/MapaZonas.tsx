@@ -32,8 +32,8 @@ export default function MapaZonas({ ciudad, zonas, onTocar, seleccion, onElegir,
     <div className={`${alto} relative isolate z-0 w-full overflow-hidden rounded-lg border`}>
       <MapContainer center={c.centro} zoom={c.zoom} minZoom={11} maxBounds={limites(ciudad)} maxBoundsViscosity={1} zoomControl={false} className="h-full w-full" scrollWheelZoom>
         {/* Estilo claro tipo Google Maps (CARTO Voyager, datos de OpenStreetMap), sin clave. */}
-        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" subdomains="abcd" maxZoom={20} />
+        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         <ZoomControl position="bottomright" />
         {/* Borde del área que se puede marcar. */}
         <Rectangle bounds={[[c.lat[0], c.lng[0]], [c.lat[1], c.lng[1]]]} pathOptions={{ color: "#52514e", weight: 1.5, dashArray: "6 6", fill: false, interactive: false }} />
