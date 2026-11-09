@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      ajustes_operacion: {
+        Row: {
+          capacidad_pedidos_hora: number
+          fill_rate_minimo: number
+          id: boolean
+          updated_at: string
+        }
+        Insert: {
+          capacidad_pedidos_hora?: number
+          fill_rate_minimo?: number
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          capacidad_pedidos_hora?: number
+          fill_rate_minimo?: number
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ajustes_puntualidad: {
         Row: {
           a_tiempo_max_min: number
@@ -642,6 +663,42 @@ export type Database = {
             referencedColumns: ["codigo"]
           },
         ]
+      }
+      comercios: {
+        Row: {
+          contacto: string
+          created_at: string
+          direccion: string
+          horario: string
+          id: string
+          nombre: string
+          notas: string
+          updated_at: string
+          zona: string | null
+        }
+        Insert: {
+          contacto?: string
+          created_at?: string
+          direccion?: string
+          horario?: string
+          id?: string
+          nombre: string
+          notas?: string
+          updated_at?: string
+          zona?: string | null
+        }
+        Update: {
+          contacto?: string
+          created_at?: string
+          direccion?: string
+          horario?: string
+          id?: string
+          nombre?: string
+          notas?: string
+          updated_at?: string
+          zona?: string | null
+        }
+        Relationships: []
       }
       correo_envios: {
         Row: {
@@ -3441,6 +3498,15 @@ export type Database = {
           },
         ]
       }
+      pedidos_por_zona_semanal: {
+        Row: {
+          entregados: number | null
+          pedidos: number | null
+          semana: string | null
+          zona: string | null
+        }
+        Relationships: []
+      }
       query_pedidos_detalle: {
         Row: {
           created_at: string | null
@@ -3869,6 +3935,15 @@ export type Database = {
       }
       crear_choppers_por_completar: { Args: { _choppers: Json }; Returns: number }
       cron_token_valido: { Args: { _token: string }; Returns: boolean }
+      demanda_por_hora: {
+        Args: { _semana: string }
+        Returns: {
+          dia: number
+          hora: number
+          promedio: number
+          zona: string
+        }[]
+      }
       dia_pedido: {
         Args: { _creado_at: string; _created_at: string }
         Returns: string
@@ -3904,6 +3979,32 @@ export type Database = {
       leer_reunion_compartida: { Args: { _token: string }; Returns: Json }
       marcar_etapa_inicial: { Args: { _id: string }; Returns: undefined }
       mes_caracas: { Args: { _t: string }; Returns: string }
+      metricas_comercios: {
+        Args: { _desde: string; _hasta: string }
+        Returns: {
+          caja: number
+          cancelados: number
+          comercio: string
+          comercio_id: string
+          con_fill_rate: number
+          entregados: number
+          fill_rate: number
+          justificadas_cola: number
+          justificadas_stock: number
+          llegada: number
+          min_por_producto: number
+          pedidos: number
+          productos_eliminados: number
+          productos_pedidos: number
+          productos_surtidos: number
+          reemplazos_aceptados: number
+          reemplazos_ofrecidos: number
+          reemplazos_rechazados: number
+          seleccion: number
+          tardanzas: number
+          zona: string
+        }[]
+      }
       nombre_ubicacion: { Args: { _ubicacion: string }; Returns: string }
       normalizar_telefono_ve: { Args: { _t: string }; Returns: string }
       normalizar_texto_etapa: { Args: { _t: string }; Returns: string }

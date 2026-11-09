@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, Clock, Info, PackageMinus, Shuffle } from "lucide-react";
+import { ArrowRight, Clock, Info, PackageMinus, Shuffle, Store } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useChoppers } from "@/lib/operaciones";
 import { useProductos } from "@/lib/stock";
@@ -20,6 +20,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TardanzasPedido } from "@/components/pedidos/TardanzasPedido";
+import { useComercioPorNombre } from "@/lib/comercios";
 
 // Marcas de tiempo del pedido en orden; cada etapa se mide entre una marca y la siguiente (vista orders_tiempos).
 export const MARCAS = [
@@ -175,6 +176,9 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId, etapaFoco }
   const marcas = watch(MARCAS.map((m) => m.campo));
   const cancelado = watch("cancelado");
   const tipoProgramacion = watch("tipo_programacion");
+  // Ficha del comercio (Comercios): sus notas operativas se muestran aquí.
+  const { data: fichaComercio } = useComercioPorNombre(watch("comercio") ?? "");
+  const infoComercio = fichaComercio && [fichaComercio.direccion, fichaComercio.horario, fichaComercio.contacto, fichaComercio.notas].some((x) => x.trim());
   const seleccionado = watch("chopper_id");
   const anterior = existente?.o.chopper_id ?? null;
   // Pasar de un chopper a otro (no de «sin asignar» a un chopper) puede ser una reasignación o una corrección.
@@ -220,6 +224,17 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId, etapaFoco }
               )} />
             </div>
           </div>
+
+          {infoComercio && fichaComercio && (
+            <Alert>
+              <Store className="h-4 w-4" />
+              <AlertDescription className="space-y-1 text-sm">
+                <p className="font-medium text-foreground">{fichaComercio.nombre}{fichaComercio.zona && <span className="font-normal text-muted-foreground"> · {fichaComercio.zona}</span>}</p>
+                {[fichaComercio.direccion, fichaComercio.horario, fichaComercio.contacto].some((x) => x.trim()) && <p className="text-muted-foreground">{[fichaComercio.direccion, fichaComercio.horario, fichaComercio.contacto].filter((x) => x.trim()).join(" · ")}</p>}
+                {fichaComercio.notas.trim() && <p className="whitespace-pre-line text-foreground">{fichaComercio.notas}</p>}
+              </AlertDescription>
+            </Alert>
+          )}
 
           {tipoProgramacion === "programmed" && (
             <div className="space-y-1 sm:max-w-sm">

@@ -34,6 +34,7 @@ const TABLAS: Record<string, string> = {
   documento_modelos: "Modelos de documentos", chopper_documentos: "Documentos de choppers",
   justificaciones: "Justificaciones de tardanzas", motivos_demora: "Motivos de demora",
   ajustes_puntualidad: "Puntualidad de programados", query_pedidos: "Query de pedidos",
+  comercios: "Comercios", ajustes_operacion: "Ajustes de comercios y capacidad",
 };
 
 function HistorialPage() {

@@ -20,6 +20,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DemandaCobertura } from "@/components/turnos/DemandaCobertura";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -29,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/turnos")({
   head: () => ({
     meta: [
       { title: "Turnos — Choppi Flota" },
-      { name: "description", content: "Catálogo de turnos con horas, breaks y horas efectivas." },
+      { name: "description", content: "Catálogo de turnos y demanda de pedidos frente a la cobertura de la flota." },
       { property: "og:title", content: "Turnos — Choppi Flota" },
       { property: "og:description", content: "Catálogo de turnos con horas, breaks y horas efectivas." },
     ],
@@ -101,6 +103,10 @@ function Turnos() {
   return (
     <AppLayout titulo="Turnos" breadcrumbs={["Inicio", "Turnos"]}
       acciones={<Button onClick={() => setForm(vacio)}><Plus className="mr-1 h-4 w-4" />Nuevo turno</Button>}>
+      <Tabs defaultValue="catalogo" className="space-y-4">
+      <TabsList><TabsTrigger value="catalogo">Catálogo de turnos</TabsTrigger><TabsTrigger value="demanda">Demanda vs cobertura</TabsTrigger></TabsList>
+      <TabsContent value="demanda"><DemandaCobertura /></TabsContent>
+      <TabsContent value="catalogo">
       <Card className="overflow-x-auto">
         {isLoading ? <div className="space-y-2 p-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}</div>
         : !turnos?.length ? <EstadoVacio icono={Clock} titulo="Aún no hay turnos" descripcion="Crea el primer turno del catálogo." accion="Nuevo turno" onAccion={() => setForm(vacio)} />
@@ -131,6 +137,8 @@ function Turnos() {
           </Table>
         )}
       </Card>
+      </TabsContent>
+      </Tabs>
 
       <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
         <DialogContent className="max-w-lg">

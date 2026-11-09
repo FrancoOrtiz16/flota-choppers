@@ -4,6 +4,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { useChoppers, downloadCsv } from "@/lib/operaciones";
 import { DIAS, useTurnos, turnoTexto, flotaInfo } from "@/lib/flota";
 import { formatHora12 } from "@/lib/format";
+import { enTurno } from "@/lib/cobertura";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
@@ -13,15 +14,8 @@ export const Route = createFileRoute("/_authenticated/mapas")({ head: () => ({me
 function Mapas(){
  const {data:choppers,isLoading,error}=useChoppers(); const {data:turnos}=useTurnos(); const [tipo,setTipo]=useState("Todos");
  const activos=(choppers??[]).filter(c=>c.estado==="Activo"&&(tipo==="Todos"||c.tipo===tipo));
- const coverage=(ciudad:string,dia:typeof DIAS[number]["campo"],hora:number)=>{
-  const conectados:string[]=[]; const breakList:string[]=[];
-  for(const c of activos.filter(c=>ciudad==="Caracas"?["CC","MC"].includes(c.flota??""):["CG","MG"].includes(c.flota??""))){
-   const t=turnos?.find(t=>t.codigo===c[dia]); if(!t?.cuenta_cobertura||!t.hora_inicio||!t.hora_fin) continue;
-   const minute=hora*60, start=Number(t.hora_inicio.slice(0,2))*60+Number(t.hora_inicio.slice(3,5)),end=Number(t.hora_fin.slice(0,2))*60+Number(t.hora_fin.slice(3,5));
-   if(minute>=start&&minute<end){if(t.break_inicio&&t.break_fin&&minute>=Number(t.break_inicio.slice(0,2))*60+Number(t.break_inicio.slice(3,5))&&minute<Number(t.break_fin.slice(0,2))*60+Number(t.break_fin.slice(3,5)))breakList.push(c.nombre??"Sin nombre");else conectados.push(c.nombre??"Sin nombre");}
-  }
-  return {conectados,breakList};
- };
+ // Misma regla que «Demanda vs cobertura» en Turnos (lib/cobertura).
+ const coverage=(ciudad:string,dia:typeof DIAS[number]["campo"],hora:number)=>{const {conectados,enBreak}=enTurno(activos,turnos,ciudad,dia,hora);return {conectados,breakList:enBreak};};
  const exportar=()=>downloadCsv("cobertura-semanal.csv",["Caracas","Guarenas-Guatire"].flatMap(ciudad=>Array.from({length:15},(_,i)=>i+7).flatMap(hora=>DIAS.map(d=>({ciudad,dia:d.largo,hora:formatHora12(`${hora}:00`),conectados:coverage(ciudad,d.campo,hora).conectados.length})))));
  return <AppLayout titulo="Mapas" breadcrumbs={["Inicio","Mapas"]} acciones={<Button variant="outline" onClick={exportar}>Exportar CSV</Button>}>
  <div className="space-y-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Cobertura por hora</h2><p className="text-sm text-muted-foreground">Personal activo disponible, sin contar descansos.</p></div><Tabs value={tipo} onValueChange={setTipo}><TabsList><TabsTrigger value="Todos">Fijos + Regulares</TabsTrigger><TabsTrigger value="Fijo">Fijos</TabsTrigger><TabsTrigger value="Regular">Regulares</TabsTrigger></TabsList></Tabs></div>

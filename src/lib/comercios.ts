@@ -1,0 +1,44 @@
+// Comercios: la ficha la crea la base para cada comercio de los pedidos; las métricas las calcula metricas_comercios.
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+export type Comercio = Database["public"]["Tables"]["comercios"]["Row"];
+export type MetricaComercio = Database["public"]["Functions"]["metricas_comercios"]["Returns"][number];
+export const ZONAS_COMERCIO = ["Caracas", "Guarenas-Guatire"] as const;
+// Con menos pedidos con fill rate en el rango, el % no alcanza para alertar ni para el ranking.
+export const MIN_PEDIDOS_FILL = 3;
+
+export const useComercios = () => useQuery({
+  queryKey: ["comercios"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("comercios").select("*").order("nombre");
+    if (error) throw error;
+    return data;
+  },
+});
+
+export const useMetricasComercios = (desde: string, hasta: string) => useQuery({
+  queryKey: ["comercios", "metricas", desde, hasta],
+  enabled: !!desde && !!hasta && desde <= hasta,
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("metricas_comercios", { _desde: desde, _hasta: hasta });
+    if (error) throw error;
+    return data ?? [];
+  },
+});
+
+// Ficha por nombre exacto del pedido (para mostrar sus notas en el diálogo del pedido).
+export const useComercioPorNombre = (nombre: string) => useQuery({
+  queryKey: ["comercios", "nombre", nombre],
+  enabled: nombre.trim().length > 0,
+  queryFn: async () => {
+    const { data, error } = await supabase.from("comercios").select("*").eq("nombre", nombre.trim()).maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+});
+
+// % de las tardanzas del comercio justificadas por cola en caja o falta de stock (lo que depende del comercio).
+export const pctJustificadasComercio = (m: Pick<MetricaComercio, "tardanzas" | "justificadas_cola" | "justificadas_stock">) =>
+  m.tardanzas ? ((m.justificadas_cola + m.justificadas_stock) / m.tardanzas) * 100 : null;

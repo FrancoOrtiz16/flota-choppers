@@ -16,6 +16,7 @@ import { Route as RestablecerRouteImport } from './routes/restablecer'
 import { Route as ResumenReunionRouteImport } from './routes/resumen-reunion'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAsistenciaRouteImport } from './routes/_authenticated/asistencia'
+import { Route as AuthenticatedComerciosRouteImport } from './routes/_authenticated/comercios'
 import { Route as AuthenticatedConfiguracionRouteImport } from './routes/_authenticated/configuracion'
 import { Route as AuthenticatedDeudasRouteImport } from './routes/_authenticated/deudas'
 import { Route as AuthenticatedDocumentosRouteImport } from './routes/_authenticated/documentos'
@@ -34,6 +35,7 @@ import { Route as AuthenticatedUniformesRouteImport } from './routes/_authentica
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
 import { Route as EntregaTokenRouteImport } from './routes/entrega.$token'
 import { Route as MisTiemposTokenRouteImport } from './routes/mis-tiempos.$token'
+import { Route as AuthenticatedComerciosIdRouteImport } from './routes/_authenticated/comercios_.$id'
 import { Route as AuthenticatedFlotaIdRouteImport } from './routes/_authenticated/flota_.$id'
 import { Route as ApiCronSincronizarCandidatosRouteImport } from './routes/api/cron/sincronizar-candidatos'
 import { Route as ApiPublicJobsAvisoSalidaRouteImport } from './routes/api/public/jobs/aviso-salida'
@@ -70,6 +72,11 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
 const AuthenticatedAsistenciaRoute = AuthenticatedAsistenciaRouteImport.update({
   id: '/asistencia',
   path: '/asistencia',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedComerciosRoute = AuthenticatedComerciosRouteImport.update({
+  id: '/comercios',
+  path: '/comercios',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedConfiguracionRoute =
@@ -165,6 +172,12 @@ const MisTiemposTokenRoute = MisTiemposTokenRouteImport.update({
   path: '/mis-tiempos/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedComerciosIdRoute =
+  AuthenticatedComerciosIdRouteImport.update({
+    id: '/comercios_/$id',
+    path: '/comercios/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedFlotaIdRoute = AuthenticatedFlotaIdRouteImport.update({
   id: '/flota_/$id',
   path: '/flota/$id',
@@ -190,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/restablecer': typeof RestablecerRoute
   '/resumen-reunion': typeof ResumenReunionRoute
   '/asistencia': typeof AuthenticatedAsistenciaRoute
+  '/comercios': typeof AuthenticatedComerciosRoute
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/deudas': typeof AuthenticatedDeudasRoute
   '/documentos': typeof AuthenticatedDocumentosRoute
@@ -208,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/entrega/$token': typeof EntregaTokenRoute
   '/mis-tiempos/$token': typeof MisTiemposTokenRoute
+  '/comercios/$id': typeof AuthenticatedComerciosIdRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
   '/api/public/jobs/aviso-salida': typeof ApiPublicJobsAvisoSalidaRoute
@@ -218,6 +233,7 @@ export interface FileRoutesByTo {
   '/restablecer': typeof RestablecerRoute
   '/resumen-reunion': typeof ResumenReunionRoute
   '/asistencia': typeof AuthenticatedAsistenciaRoute
+  '/comercios': typeof AuthenticatedComerciosRoute
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/deudas': typeof AuthenticatedDeudasRoute
   '/documentos': typeof AuthenticatedDocumentosRoute
@@ -237,6 +253,7 @@ export interface FileRoutesByTo {
   '/entrega/$token': typeof EntregaTokenRoute
   '/mis-tiempos/$token': typeof MisTiemposTokenRoute
   '/': typeof AuthenticatedIndexRoute
+  '/comercios/$id': typeof AuthenticatedComerciosIdRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
   '/api/public/jobs/aviso-salida': typeof ApiPublicJobsAvisoSalidaRoute
@@ -249,6 +266,7 @@ export interface FileRoutesById {
   '/restablecer': typeof RestablecerRoute
   '/resumen-reunion': typeof ResumenReunionRoute
   '/_authenticated/asistencia': typeof AuthenticatedAsistenciaRoute
+  '/_authenticated/comercios': typeof AuthenticatedComerciosRoute
   '/_authenticated/configuracion': typeof AuthenticatedConfiguracionRoute
   '/_authenticated/deudas': typeof AuthenticatedDeudasRoute
   '/_authenticated/documentos': typeof AuthenticatedDocumentosRoute
@@ -268,6 +286,7 @@ export interface FileRoutesById {
   '/entrega/$token': typeof EntregaTokenRoute
   '/mis-tiempos/$token': typeof MisTiemposTokenRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/comercios_/$id': typeof AuthenticatedComerciosIdRoute
   '/_authenticated/flota_/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
   '/api/public/jobs/aviso-salida': typeof ApiPublicJobsAvisoSalidaRoute
@@ -281,6 +300,7 @@ export interface FileRouteTypes {
     | '/restablecer'
     | '/resumen-reunion'
     | '/asistencia'
+    | '/comercios'
     | '/configuracion'
     | '/deudas'
     | '/documentos'
@@ -299,6 +319,7 @@ export interface FileRouteTypes {
     | '/usuarios'
     | '/entrega/$token'
     | '/mis-tiempos/$token'
+    | '/comercios/$id'
     | '/flota/$id'
     | '/api/cron/sincronizar-candidatos'
     | '/api/public/jobs/aviso-salida'
@@ -309,6 +330,7 @@ export interface FileRouteTypes {
     | '/restablecer'
     | '/resumen-reunion'
     | '/asistencia'
+    | '/comercios'
     | '/configuracion'
     | '/deudas'
     | '/documentos'
@@ -328,6 +350,7 @@ export interface FileRouteTypes {
     | '/entrega/$token'
     | '/mis-tiempos/$token'
     | '/'
+    | '/comercios/$id'
     | '/flota/$id'
     | '/api/cron/sincronizar-candidatos'
     | '/api/public/jobs/aviso-salida'
@@ -339,6 +362,7 @@ export interface FileRouteTypes {
     | '/restablecer'
     | '/resumen-reunion'
     | '/_authenticated/asistencia'
+    | '/_authenticated/comercios'
     | '/_authenticated/configuracion'
     | '/_authenticated/deudas'
     | '/_authenticated/documentos'
@@ -358,6 +382,7 @@ export interface FileRouteTypes {
     | '/entrega/$token'
     | '/mis-tiempos/$token'
     | '/_authenticated/'
+    | '/_authenticated/comercios_/$id'
     | '/_authenticated/flota_/$id'
     | '/api/cron/sincronizar-candidatos'
     | '/api/public/jobs/aviso-salida'
@@ -424,6 +449,13 @@ declare module '@tanstack/react-router' {
       path: '/asistencia'
       fullPath: '/asistencia'
       preLoaderRoute: typeof AuthenticatedAsistenciaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/comercios': {
+      id: '/_authenticated/comercios'
+      path: '/comercios'
+      fullPath: '/comercios'
+      preLoaderRoute: typeof AuthenticatedComerciosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/configuracion': {
@@ -552,6 +584,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MisTiemposTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/comercios_/$id': {
+      id: '/_authenticated/comercios_/$id'
+      path: '/comercios/$id'
+      fullPath: '/comercios/$id'
+      preLoaderRoute: typeof AuthenticatedComerciosIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/flota_/$id': {
       id: '/_authenticated/flota_/$id'
       path: '/flota/$id'
@@ -578,6 +617,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAsistenciaRoute: typeof AuthenticatedAsistenciaRoute
+  AuthenticatedComerciosRoute: typeof AuthenticatedComerciosRoute
   AuthenticatedConfiguracionRoute: typeof AuthenticatedConfiguracionRoute
   AuthenticatedDeudasRoute: typeof AuthenticatedDeudasRoute
   AuthenticatedDocumentosRoute: typeof AuthenticatedDocumentosRoute
@@ -595,11 +635,13 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUniformesRoute: typeof AuthenticatedUniformesRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedComerciosIdRoute: typeof AuthenticatedComerciosIdRoute
   AuthenticatedFlotaIdRoute: typeof AuthenticatedFlotaIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAsistenciaRoute: AuthenticatedAsistenciaRoute,
+  AuthenticatedComerciosRoute: AuthenticatedComerciosRoute,
   AuthenticatedConfiguracionRoute: AuthenticatedConfiguracionRoute,
   AuthenticatedDeudasRoute: AuthenticatedDeudasRoute,
   AuthenticatedDocumentosRoute: AuthenticatedDocumentosRoute,
@@ -617,6 +659,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUniformesRoute: AuthenticatedUniformesRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedComerciosIdRoute: AuthenticatedComerciosIdRoute,
   AuthenticatedFlotaIdRoute: AuthenticatedFlotaIdRoute,
 }
 

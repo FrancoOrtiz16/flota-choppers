@@ -1,0 +1,40 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { useAjustesOperacion } from "@/lib/cobertura";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+// Umbral de fill rate de los comercios (alerta del Resumen) y capacidad por chopper (sugerencia de turnos).
+export function AjustesOperacion() {
+  const { esAdmin } = useAuth();
+  const qc = useQueryClient();
+  const { data } = useAjustesOperacion();
+  const [fill, setFill] = useState("90");
+  const [capacidad, setCapacidad] = useState("1");
+  useEffect(() => { if (data) { setFill(String(data.fill_rate_minimo)); setCapacidad(String(data.capacidad_pedidos_hora)); } }, [data]);
+  const guardar = useMutation({
+    mutationFn: async () => {
+      const f = Number(fill), c = Number(capacidad);
+      if (!Number.isFinite(f) || f < 0 || f > 100) throw new Error("El fill rate mínimo va de 0 a 100 %.");
+      if (!Number.isFinite(c) || c <= 0) throw new Error("La capacidad debe ser mayor que 0.");
+      const { error } = await supabase.from("ajustes_operacion").update({ fill_rate_minimo: f, capacidad_pedidos_hora: c }).eq("id", true);
+      if (error) throw new Error(error.message.includes("row-level security") ? "Solo Administración puede cambiar estos ajustes." : "No se pudieron guardar los ajustes.");
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["ajustes_operacion"] }); toast.success("Ajustes guardados"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <section className="rounded-xl border bg-card p-5">
+      <h3 className="text-lg font-bold">Comercios y capacidad</h3>
+      <p className="text-sm text-muted-foreground">Fill rate mínimo semanal de un comercio antes de alertar en el Resumen, y cuántos pedidos atiende un chopper por hora para la sugerencia de turnos (Turnos → Demanda vs cobertura).</p>
+      <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
+        <label className="text-sm">Fill rate mínimo (%)<Input aria-label="Fill rate mínimo" className="mt-1 w-28" type="number" min="0" max="100" step="1" value={fill} disabled={!esAdmin} onChange={(e) => setFill(e.target.value)} /></label>
+        <label className="text-sm">Pedidos por chopper por hora<Input aria-label="Pedidos por chopper por hora" className="mt-1 w-28" type="number" min="0.1" step="0.1" value={capacidad} disabled={!esAdmin} onChange={(e) => setCapacidad(e.target.value)} /></label>
+        {esAdmin && <Button type="submit" variant="outline" disabled={guardar.isPending}>Guardar</Button>}
+      </form>
+    </section>
+  );
+}
