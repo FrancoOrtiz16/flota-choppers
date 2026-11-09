@@ -113,8 +113,22 @@ export function valoresChopper(c: Chopper): Record<string, string> {
 // Tipo de modelo (columna documento_modelos.tipo).
 export const esSoloDescarga = (m: Pick<DocumentoModelo, "tipo">) => m.tipo === "solo_descarga";
 export const esPdfRellenable = (m: Pick<DocumentoModelo, "tipo">) => m.tipo === "pdf_rellenable";
-// Modelos .docx de antes (se convertían con un servicio externo): hay que reemplazarlos por un PDF rellenable.
-export const requiereConversion = (m: Pick<DocumentoModelo, "tipo">) => m.tipo === "word";
+// Modelos .docx con llaves: el PDF lo convierte ConvertAPI en el servidor; «Descargar Word lleno» es el respaldo.
+export const esWord = (m: Pick<DocumentoModelo, "tipo">) => m.tipo === "word";
+
+// Respaldo cuando ConvertAPI falla: el Word del modelo con las llaves llenas, en el navegador (no queda en el historial).
+export async function descargarWordLleno(modelo: Pick<DocumentoModelo, "nombre" | "archivo_path">, destinatario: string, valores: Record<string, string>) {
+  const { data: archivo, error } = await supabase.storage.from("documentos").download(modelo.archivo_path);
+  if (error || !archivo) throw new Error("No se pudo leer el archivo del modelo.");
+  const { rellenarDocx, MIME_DOCX } = await import("@/lib/documentos-word");
+  const docx = rellenarDocx(await archivo.arrayBuffer(), valores);
+  const url = URL.createObjectURL(new Blob([docx as BlobPart], { type: MIME_DOCX }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${nombreDocumento(modelo.nombre, destinatario)}.docx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 // Genera el PDF de un modelo rellenable para una persona, todo en el navegador, y lo deja en «PDF generados».
 // RLS decide quién puede leer el modelo, subir el PDF y registrarlo; el modelo original no se toca.
