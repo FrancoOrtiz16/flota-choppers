@@ -183,6 +183,13 @@
       "when": 1794246027599,
       "tag": "0025_zona_operativa",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794246920912,
+      "tag": "0026_zona_operativa_guarenas_guatire",
+      "breakpoints": true
     }
   ]
 }

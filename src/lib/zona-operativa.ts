@@ -2,9 +2,11 @@
 // La página pública y el servidor validan con el mismo esquema; la base vuelve a validar (responder_encuesta_zonas).
 import { z } from "zod";
 
+// Área que se puede marcar (la base aplica los mismos límites) y margen extra que el mapa deja ver alrededor.
+// Guarenas-Guatire: solo Guarenas y Guatire, sin pasar al este de Guatire.
 export const CIUDADES = [
-  { nombre: "Caracas", centro: [10.4900, -66.8700] as [number, number], zoom: 12, lat: [10.30, 10.62], lng: [-67.15, -66.68] },
-  { nombre: "Guarenas-Guatire", centro: [10.4720, -66.5750] as [number, number], zoom: 13, lat: [10.38, 10.58], lng: [-66.72, -66.40] },
+  { nombre: "Caracas", centro: [10.4900, -66.8700] as [number, number], zoom: 12, lat: [10.30, 10.62], lng: [-67.15, -66.68], margen: 0.05 },
+  { nombre: "Guarenas-Guatire", centro: [10.4750, -66.5750] as [number, number], zoom: 13, lat: [10.43, 10.52], lng: [-66.66, -66.49], margen: 0.02 },
 ] as const;
 export type Ciudad = (typeof CIUDADES)[number]["nombre"];
 export const ciudadInfo = (c: string) => CIUDADES.find((x) => x.nombre === c) ?? CIUDADES[0];

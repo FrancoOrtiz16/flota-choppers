@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, CircleAlert, MapPin, Trash2 } from "lucide-react";
 import { ThemeToggle } from "@/lib/theme";
 import { leerEncuestaZonas, responderEncuestaZonas } from "@/lib/zona-operativa.functions";
-import { CIUDADES, MOTIVOS_ZONA, RADIOS, colorMotivo, respuestaZonasSchema, textoRadio, type Ciudad } from "@/lib/zona-operativa";
+import { CIUDADES, MOTIVOS_ZONA, RADIOS, colorMotivo, dentroDe, respuestaZonasSchema, textoRadio, type Ciudad } from "@/lib/zona-operativa";
 import { MapaZonasLazy } from "@/components/zonas/MapaZonasLazy";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -57,6 +57,8 @@ function ZonaOperativaPublica() {
     onError: (e: Error) => setErrorForm(e.message),
   });
   const tocar = (lat: number, lng: number) => {
+    if (!dentroDe(ciudad, lat, lng)) { setErrorForm(`Ese punto queda fuera de ${ciudad}: marca dentro del recuadro punteado.`); return; }
+    setErrorForm("");
     const clave = crypto.randomUUID();
     setZonas((z) => [...z, { clave, ciudad, lat, lng, radio_m: 500, motivo: "", detalle: "" }]);
     setElegida(clave);
@@ -88,7 +90,7 @@ function ZonaOperativaPublica() {
             </Tabs>
             <MapaZonasLazy ciudad={ciudad} onTocar={tocar} seleccion={elegida} onElegir={setElegida}
               zonas={deCiudad.map((z) => ({ clave: z.clave, lat: z.lat, lng: z.lng, radio_m: z.radio_m, motivo: z.motivo || null }))} />
-            <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3.5" />Toca el mapa para marcar una zona; toca un círculo para editarlo. Puedes marcar zonas en las dos ciudades.</p>
+            <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3.5" />Toca el mapa dentro del recuadro punteado para marcar una zona; toca un círculo para editarlo. Puedes marcar zonas en las dos ciudades.</p>
 
             {zonas.map((z, i) => (
               <Card key={z.clave} className={`space-y-3 p-4 ${elegida === z.clave ? "ring-2 ring-primary" : ""}`} onClick={() => { setElegida(z.clave); if (z.ciudad !== ciudad) setCiudad(z.ciudad); }}>
