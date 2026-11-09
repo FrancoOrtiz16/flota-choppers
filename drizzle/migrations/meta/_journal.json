@@ -176,6 +176,13 @@
       "when": 1794245024144,
       "tag": "0024_reconocimiento_fuera_de_turno",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794246027599,
+      "tag": "0025_zona_operativa",
+      "breakpoints": true
     }
   ]
 }

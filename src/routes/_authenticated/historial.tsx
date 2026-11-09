@@ -36,6 +36,7 @@ const TABLAS: Record<string, string> = {
   ajustes_puntualidad: "Puntualidad de programados", query_pedidos: "Query de pedidos",
   comercios: "Comercios", ajustes_operacion: "Ajustes de comercios y capacidad",
   tipos_incidencia: "Tipos de incidencia", consecuencias_incidencia: "Consecuencias de incidencias", motivos_pedido: "Motivos de reasignación y cancelación",
+  zonas_encuestas: "Encuestas de zona operativa",
   temas_comentario: "Temas de comentarios", casos_calificacion: "Casos de calificación baja", planes_mejora: "Planes de mejora", reconocimientos: "Reconocimientos G10",
 };
 

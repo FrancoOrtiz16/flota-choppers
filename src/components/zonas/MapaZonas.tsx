@@ -1,0 +1,44 @@
+// Mapa de zonas con Leaflet y OpenStreetMap. Solo en el navegador: se carga con lazy() desde MapaZonasLazy.
+import { useEffect, type ReactNode } from "react";
+import { Circle, MapContainer, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import { ciudadInfo, colorMotivo } from "@/lib/zona-operativa";
+
+export type ZonaMapa = { clave: string; lat: number; lng: number; radio_m: number; motivo: string | null; popup?: ReactNode };
+
+function Centrar({ ciudad }: { ciudad: string }) {
+  const mapa = useMap();
+  useEffect(() => { const c = ciudadInfo(ciudad); mapa.setView(c.centro, c.zoom); }, [ciudad, mapa]);
+  return null;
+}
+function AlTocar({ onTocar }: { onTocar: (lat: number, lng: number) => void }) {
+  useMapEvents({ click: (e) => onTocar(e.latlng.lat, e.latlng.lng) });
+  return null;
+}
+
+export default function MapaZonas({ ciudad, zonas, onTocar, seleccion, onElegir, alto = "h-[420px]" }: {
+  ciudad: string; zonas: ZonaMapa[]; onTocar?: (lat: number, lng: number) => void;
+  seleccion?: string | null; onElegir?: (clave: string) => void; alto?: string;
+}) {
+  const c = ciudadInfo(ciudad);
+  return (
+    <div className={`${alto} w-full overflow-hidden rounded-lg border`}>
+      <MapContainer center={c.centro} zoom={c.zoom} minZoom={10} maxBounds={[[c.lat[0] - 0.05, c.lng[0] - 0.05], [c.lat[1] + 0.05, c.lng[1] + 0.05]]} className="h-full w-full" scrollWheelZoom>
+        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
+        <Centrar ciudad={ciudad} />
+        {onTocar && <AlTocar onTocar={onTocar} />}
+        {zonas.map((z) => {
+          const color = z.motivo ? colorMotivo(z.motivo) : "#52514e";
+          const activa = seleccion === z.clave;
+          return (
+            <Circle key={z.clave} center={[z.lat, z.lng]} radius={z.radio_m}
+              pathOptions={{ color, fillColor: color, fillOpacity: activa ? 0.35 : 0.2, weight: activa ? 4 : 2, dashArray: z.motivo ? undefined : "6 6" }}
+              eventHandlers={onElegir ? { click: (e) => { e.originalEvent.stopPropagation(); onElegir(z.clave); } } : {}}>
+              {z.popup && <Popup>{z.popup}</Popup>}
+            </Circle>
+          );
+        })}
+      </MapContainer>
+    </div>
+  );
+}

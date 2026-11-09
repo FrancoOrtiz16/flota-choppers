@@ -3155,6 +3155,99 @@ export type Database = {
         }
         Relationships: []
       }
+      zonas_encuestas: {
+        Row: {
+          activa: boolean
+          creado_por: string | null
+          created_at: string
+          id: string
+          pregunta: string
+          titulo: string
+          token_hash: string
+          vence_at: string
+        }
+        Insert: {
+          activa?: boolean
+          creado_por?: string | null
+          created_at?: string
+          id?: string
+          pregunta: string
+          titulo: string
+          token_hash: string
+          vence_at: string
+        }
+        Update: {
+          activa?: boolean
+          creado_por?: string | null
+          created_at?: string
+          id?: string
+          pregunta?: string
+          titulo?: string
+          token_hash?: string
+          vence_at?: string
+        }
+        Relationships: []
+      }
+      zonas_marcadas: {
+        Row: {
+          ciudad: string
+          detalle: string
+          id: string
+          lat: number
+          lng: number
+          motivo: string
+          radio_m: number
+          respuesta_id: string
+        }
+        Insert: {
+          ciudad: string
+          detalle?: string
+          id?: string
+          lat: number
+          lng: number
+          motivo: string
+          radio_m: number
+          respuesta_id: string
+        }
+        Update: {
+          ciudad?: string
+          detalle?: string
+          id?: string
+          lat?: number
+          lng?: number
+          motivo?: string
+          radio_m?: number
+          respuesta_id?: string
+        }
+        Relationships: []
+      }
+      zonas_respuestas: {
+        Row: {
+          chopper_id: string
+          comentario: string
+          created_at: string
+          encuesta_id: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          chopper_id: string
+          comentario?: string
+          created_at?: string
+          encuesta_id: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          chopper_id?: string
+          comentario?: string
+          created_at?: string
+          encuesta_id?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       candidato_etapas_detalle: {
@@ -4233,6 +4326,26 @@ export type Database = {
         }
         Relationships: []
       }
+      zonas_reportadas: {
+        Row: {
+          chopper_codigo: string | null
+          chopper_id: string | null
+          chopper_nombre: string | null
+          ciudad: string | null
+          comentario: string | null
+          detalle: string | null
+          encuesta: string | null
+          encuesta_id: string | null
+          flota: string | null
+          id: string | null
+          lat: number | null
+          lng: number | null
+          motivo: string | null
+          radio_m: number | null
+          respondido_at: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       asistencia_chopper: {
@@ -4299,6 +4412,10 @@ export type Database = {
         Returns: undefined
       }
       crear_choppers_por_completar: { Args: { _choppers: Json }; Returns: number }
+      crear_encuesta_zonas: {
+        Args: { _dias?: number; _pregunta: string; _titulo: string }
+        Returns: Json
+      }
       cron_token_valido: { Args: { _token: string }; Returns: boolean }
       demanda_por_hora: {
         Args: { _semana: string }
@@ -4341,6 +4458,7 @@ export type Database = {
       }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
       is_active_staff: { Args: never; Returns: boolean }
+      leer_encuesta_zonas: { Args: { _token: string }; Returns: Json }
       leer_reunion_compartida: { Args: { _token: string }; Returns: Json }
       marcar_etapa_inicial: { Args: { _id: string }; Returns: undefined }
       mes_caracas: { Args: { _t: string }; Returns: string }
@@ -4405,6 +4523,10 @@ export type Database = {
           _tipo: string
         }
         Returns: string
+      }
+      responder_encuesta_zonas: {
+        Args: { _cedula: string; _comentario: string; _token: string; _zonas: Json }
+        Returns: Json
       }
       reunion_semanal: { Args: { _semana: string }; Returns: Json }
       revisar_conteo_stock: {

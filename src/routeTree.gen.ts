@@ -36,6 +36,7 @@ import { Route as AuthenticatedUniformesRouteImport } from './routes/_authentica
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
 import { Route as EntregaTokenRouteImport } from './routes/entrega.$token'
 import { Route as MisTiemposTokenRouteImport } from './routes/mis-tiempos.$token'
+import { Route as ZonaOperativaTokenRouteImport } from './routes/zona-operativa.$token'
 import { Route as AuthenticatedComerciosIdRouteImport } from './routes/_authenticated/comercios_.$id'
 import { Route as AuthenticatedFlotaIdRouteImport } from './routes/_authenticated/flota_.$id'
 import { Route as ApiCronSincronizarCandidatosRouteImport } from './routes/api/cron/sincronizar-candidatos'
@@ -179,6 +180,11 @@ const MisTiemposTokenRoute = MisTiemposTokenRouteImport.update({
   path: '/mis-tiempos/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ZonaOperativaTokenRoute = ZonaOperativaTokenRouteImport.update({
+  id: '/zona-operativa/$token',
+  path: '/zona-operativa/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedComerciosIdRoute =
   AuthenticatedComerciosIdRouteImport.update({
     id: '/comercios_/$id',
@@ -230,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/entrega/$token': typeof EntregaTokenRoute
   '/mis-tiempos/$token': typeof MisTiemposTokenRoute
+  '/zona-operativa/$token': typeof ZonaOperativaTokenRoute
   '/comercios/$id': typeof AuthenticatedComerciosIdRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
@@ -261,6 +268,7 @@ export interface FileRoutesByTo {
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/entrega/$token': typeof EntregaTokenRoute
   '/mis-tiempos/$token': typeof MisTiemposTokenRoute
+  '/zona-operativa/$token': typeof ZonaOperativaTokenRoute
   '/': typeof AuthenticatedIndexRoute
   '/comercios/$id': typeof AuthenticatedComerciosIdRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
@@ -295,6 +303,7 @@ export interface FileRoutesById {
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/entrega/$token': typeof EntregaTokenRoute
   '/mis-tiempos/$token': typeof MisTiemposTokenRoute
+  '/zona-operativa/$token': typeof ZonaOperativaTokenRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/comercios_/$id': typeof AuthenticatedComerciosIdRoute
   '/_authenticated/flota_/$id': typeof AuthenticatedFlotaIdRoute
@@ -330,6 +339,7 @@ export interface FileRouteTypes {
     | '/usuarios'
     | '/entrega/$token'
     | '/mis-tiempos/$token'
+    | '/zona-operativa/$token'
     | '/comercios/$id'
     | '/flota/$id'
     | '/api/cron/sincronizar-candidatos'
@@ -361,6 +371,7 @@ export interface FileRouteTypes {
     | '/usuarios'
     | '/entrega/$token'
     | '/mis-tiempos/$token'
+    | '/zona-operativa/$token'
     | '/'
     | '/comercios/$id'
     | '/flota/$id'
@@ -394,6 +405,7 @@ export interface FileRouteTypes {
     | '/_authenticated/usuarios'
     | '/entrega/$token'
     | '/mis-tiempos/$token'
+    | '/zona-operativa/$token'
     | '/_authenticated/'
     | '/_authenticated/comercios_/$id'
     | '/_authenticated/flota_/$id'
@@ -409,6 +421,7 @@ export interface RootRouteChildren {
   ResumenReunionRoute: typeof ResumenReunionRoute
   EntregaTokenRoute: typeof EntregaTokenRoute
   MisTiemposTokenRoute: typeof MisTiemposTokenRoute
+  ZonaOperativaTokenRoute: typeof ZonaOperativaTokenRoute
   ApiCronSincronizarCandidatosRoute: typeof ApiCronSincronizarCandidatosRoute
   ApiPublicJobsAvisoSalidaRoute: typeof ApiPublicJobsAvisoSalidaRoute
 }
@@ -604,6 +617,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MisTiemposTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/zona-operativa/$token': {
+      id: '/zona-operativa/$token'
+      path: '/zona-operativa/$token'
+      fullPath: '/zona-operativa/$token'
+      preLoaderRoute: typeof ZonaOperativaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/comercios_/$id': {
       id: '/_authenticated/comercios_/$id'
       path: '/comercios/$id'
@@ -696,6 +716,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResumenReunionRoute: ResumenReunionRoute,
   EntregaTokenRoute: EntregaTokenRoute,
   MisTiemposTokenRoute: MisTiemposTokenRoute,
+  ZonaOperativaTokenRoute: ZonaOperativaTokenRoute,
   ApiCronSincronizarCandidatosRoute: ApiCronSincronizarCandidatosRoute,
   ApiPublicJobsAvisoSalidaRoute: ApiPublicJobsAvisoSalidaRoute,
 }
