@@ -1,19 +1,19 @@
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
 import {
   CAMPOS_AUTOMATICOS,
+  claveCampo,
   descargarDocumento,
   esAutomatico,
+  generarPdfRellenable,
   usePersonas,
   valoresFecha,
   type DocumentoModelo,
   type OrigenPersona,
   type Persona,
 } from "@/lib/documentos";
-import { generarDocumento } from "@/lib/documentos.functions";
 import type { BorradorCorreo } from "@/components/documentos/EnviarCorreoDialog";
 import { nombreDocumento } from "@/lib/documentos-plantilla";
 import { Button } from "@/components/ui/button";
@@ -31,13 +31,14 @@ import {
 
 type Origen = OrigenPersona | "manual";
 
-const ayuda = (campo: string) => CAMPOS_AUTOMATICOS.find((c) => c.campo === campo)?.ayuda;
+const ayuda = (campo: string) => CAMPOS_AUTOMATICOS.find((c) => c.campo === claveCampo(campo))?.ayuda;
 // «fecha_ingreso» → «Fecha ingreso»
 const etiqueta = (campo: string) =>
   ayuda(campo) ?? campo.replace(/[_-]+/g, " ").replace(/^./, (l) => l.toUpperCase());
 const normal = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-// Genera el PDF de un modelo para un candidato de Reclutamiento, un chopper o datos escritos a mano.
+// Genera el PDF de un modelo rellenable para un candidato de Reclutamiento, un chopper o datos escritos a mano.
+// Cada campo del formulario se llena con el dato de su mismo nombre (nombre, cedula…); los demás se piden aquí.
 export function GenerarDocumentoDialog({
   modelo,
   onCerrar,
@@ -48,7 +49,6 @@ export function GenerarDocumentoDialog({
   // Atajo para mandar por correo el PDF recién generado.
   onEnviar?: (borrador: BorradorCorreo) => void;
 }) {
-  const generarFn = useServerFn(generarDocumento);
   const [origen, setOrigen] = useState<Origen>("candidato");
   const [busca, setBusca] = useState("");
   const [persona, setPersona] = useState<Persona | null>(null);
@@ -62,7 +62,7 @@ export function GenerarDocumentoDialog({
     setBusca("");
     setPersona(null);
     setDestinatario("");
-    setValores(Object.fromEntries(modelo.campos.map((c) => [c, valoresFecha()[c] ?? ""])));
+    setValores(Object.fromEntries(modelo.campos.map((c) => [c, valoresFecha()[claveCampo(c)] ?? ""])));
   }, [modelo]);
 
   const personas = usePersonas(origen, !!modelo);
@@ -76,7 +76,7 @@ export function GenerarDocumentoDialog({
     setDestinatario(p.nombre);
     // Lo que la persona no tenga se deja como estaba (lo escrito a mano no se pierde).
     setValores(
-      Object.fromEntries((modelo?.campos ?? []).map((c) => [c, p.valores[c] || valores[c] || ""])),
+      Object.fromEntries((modelo?.campos ?? []).map((c) => [c, p.valores[claveCampo(c)] || valores[c] || ""])),
     );
   };
   const cambiarOrigen = (o: Origen) => {
@@ -85,7 +85,10 @@ export function GenerarDocumentoDialog({
     setPersona(null);
   };
 
-  const paraQuien = (destinatario || valores["nombre"] || "").trim();
+  // Campo del PDF que corresponde a un dato (p. ej. «Nombre completo» no, «Nombre» sí).
+  const campoDe = (dato: string) => modelo?.campos.find((c) => claveCampo(c) === dato);
+  const campoNombre = campoDe("nombre");
+  const paraQuien = (destinatario || (campoNombre ? valores[campoNombre] : "") || "").trim();
 
   const generar = useMutation({
     mutationFn: async () => {
@@ -94,22 +97,22 @@ export function GenerarDocumentoDialog({
       if (nombre.length < 2) throw new Error("Escribe el nombre de la persona.");
       const vacios = modelo.campos.filter((c) => !valores[c]?.trim());
       if (vacios.length) throw new Error(`Completa: ${vacios.map(etiqueta).join(", ")}.`);
-      const r = await generarFn({
-        data: {
-          modeloId: modelo.id,
-          destinatario: nombre,
-          ...(persona && origen === "chopper" ? { chopperId: persona.id } : {}),
-          ...(persona && origen === "candidato" ? { candidatoId: persona.id } : {}),
-          valores: Object.fromEntries(Object.entries(valores).map(([k, v]) => [k, v.trim()])),
-        },
+      const llenos = Object.fromEntries(Object.entries(valores).map(([k, v]) => [k, v.trim()]));
+      const r = await generarPdfRellenable({
+        modelo,
+        destinatario: nombre,
+        chopperId: persona && origen === "chopper" ? persona.id : undefined,
+        candidatoId: persona && origen === "candidato" ? persona.id : undefined,
+        valores: llenos,
       });
       await descargarDocumento(r.pdfPath, r.nombre);
-      const correo = valores["correo"]?.trim() || persona?.valores["correo"] || "";
+      const campoCorreo = campoDe("correo");
+      const correo = (campoCorreo ? llenos[campoCorreo] : "") || persona?.valores["correo"] || "";
       const borrador: BorradorCorreo = {
         adjuntos: [{ path: r.pdfPath, nombre: r.nombre }],
         para: correo ? [correo.toLowerCase()] : [],
         destinatario: nombre,
-        valores: { ...(persona?.valores ?? {}), ...valores, nombre },
+        valores: { ...(persona?.valores ?? {}), ...Object.fromEntries(Object.entries(llenos).map(([k, v]) => [claveCampo(k), v])), nombre },
         ...(persona && origen === "chopper" ? { chopperId: persona.id } : {}),
         ...(persona && origen === "candidato" ? { candidatoId: persona.id } : {}),
       };
@@ -139,8 +142,9 @@ export function GenerarDocumentoDialog({
             {paraQuien.length >= 2 && ` de ${paraQuien}`}
           </DialogTitle>
           <DialogDescription>
-            Elige para quién es o escribe los datos. Solo se reemplazan las llaves del Word; el
-            resto queda igual al modelo.
+            Elige para quién es o escribe los datos. Se llenan los campos del PDF y el formulario
+            queda cerrado (no editable); el resto queda igual al modelo. Todo se hace en este
+            navegador, sin servicios externos.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -194,7 +198,7 @@ export function GenerarDocumentoDialog({
 
           {modelo && (
             <div className="grid gap-3 sm:grid-cols-2">
-              {!modelo.campos.includes("nombre") && (
+              {!campoNombre && (
                 <div className="space-y-1 sm:col-span-2">
                   <Label htmlFor="destinatario">Nombre de la persona (para el historial)</Label>
                   <Input
@@ -212,7 +216,7 @@ export function GenerarDocumentoDialog({
                   <div key={c} className="space-y-1">
                     <Label htmlFor={`campo-${c}`}>
                       {etiqueta(c)}{" "}
-                      <span className="font-mono text-xs text-muted-foreground">{`{${c}}`}</span>
+                      <span className="font-mono text-xs text-muted-foreground">{c}</span>
                     </Label>
                     <Input
                       id={`campo-${c}`}
@@ -220,14 +224,14 @@ export function GenerarDocumentoDialog({
                       value={valores[c] ?? ""}
                       onChange={(e) => {
                         setValores({ ...valores, [c]: e.target.value });
-                        if (c === "nombre") setDestinatario(e.target.value);
+                        if (c === campoNombre) setDestinatario(e.target.value);
                       }}
                     />
                   </div>
                 ))}
               {!modelo.campos.length && (
                 <p className="text-sm text-muted-foreground sm:col-span-2">
-                  Este modelo no tiene campos variables: el PDF sale igual al Word.
+                  Este modelo no tiene campos de texto: el PDF sale igual al modelo.
                 </p>
               )}
             </div>

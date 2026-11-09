@@ -1,18 +1,18 @@
-import PizZip from "pizzip";
-import Docxtemplater from "docxtemplater";
-import InspectModule from "docxtemplater/js/inspect-module.js";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { flotaInfo, type Chopper } from "@/lib/flota";
 import { useChoppers } from "@/lib/operaciones";
-import { explicarErrorPlantilla, nombreDocumento } from "@/lib/documentos-plantilla";
+import { claveCampo, nombreDocumento } from "@/lib/documentos-plantilla";
+import { leerCamposPdf, rellenarPdf } from "@/lib/documentos-pdf";
+
+export { claveCampo, leerCamposPdf };
 
 export type DocumentoModelo = Database["public"]["Tables"]["documento_modelos"]["Row"];
 export type ChopperDocumento = Database["public"]["Tables"]["chopper_documentos"]["Row"];
 
-// Datos que se rellenan solos al elegir un chopper o un candidato de Reclutamiento. En el Word se escriben entre
-// llaves: {nombre}, {cedula}… Cualquier otra llave del modelo (y las que la persona no tenga) se pide al generar.
+// Datos que se rellenan solos al elegir un chopper o un candidato de Reclutamiento. En el PDF rellenable son los
+// nombres de los campos del formulario: nombre, cedula… Cualquier otro campo (y los que la persona no tenga) se pide al generar.
 export const CAMPOS_AUTOMATICOS = [
   { campo: "nombre", ayuda: "Nombre completo", ejemplo: "María Pérez" },
   { campo: "cedula", ayuda: "Cédula con formato", ejemplo: "V-12.345.678" },
@@ -32,7 +32,7 @@ export const CAMPOS_AUTOMATICOS = [
   { campo: "anio", ayuda: "Año", ejemplo: "2026" },
 ] as const;
 const AUTOMATICOS = new Set<string>(CAMPOS_AUTOMATICOS.map((c) => c.campo));
-export const esAutomatico = (campo: string) => AUTOMATICOS.has(campo);
+export const esAutomatico = (campo: string) => AUTOMATICOS.has(claveCampo(campo));
 
 const hoyCaracas = () => {
   const partes = new Intl.DateTimeFormat("es-VE", {
@@ -110,24 +110,46 @@ export function valoresChopper(c: Chopper): Record<string, string> {
   };
 }
 
-// Lee un .docx y devuelve las llaves que contiene. Lanza un error explicado si el archivo o las llaves están mal.
-export function detectarCampos(archivo: ArrayBuffer): string[] {
-  try {
-    const inspector = new InspectModule();
-    new Docxtemplater(new PizZip(archivo), {
-      paragraphLoop: true,
-      linebreaks: true,
-      modules: [inspector],
-    });
-    return Object.keys(inspector.getAllTags());
-  } catch (e) {
-    throw new Error(explicarErrorPlantilla(e));
-  }
-}
+// Tipo de modelo (columna documento_modelos.tipo).
+export const esSoloDescarga = (m: Pick<DocumentoModelo, "tipo">) => m.tipo === "solo_descarga";
+export const esPdfRellenable = (m: Pick<DocumentoModelo, "tipo">) => m.tipo === "pdf_rellenable";
+// Modelos .docx de antes (se convertían con un servicio externo): hay que reemplazarlos por un PDF rellenable.
+export const requiereConversion = (m: Pick<DocumentoModelo, "tipo">) => m.tipo === "word";
 
-// Anexos de solo lectura: se suben ya en PDF y se descargan tal cual, sin persona, sin conversión y sin historial.
-export const esSoloDescarga = (m: Pick<DocumentoModelo, "archivo_path">) =>
-  m.archivo_path.toLowerCase().endsWith(".pdf");
+// Genera el PDF de un modelo rellenable para una persona, todo en el navegador, y lo deja en «PDF generados».
+// RLS decide quién puede leer el modelo, subir el PDF y registrarlo; el modelo original no se toca.
+export async function generarPdfRellenable(p: {
+  modelo: Pick<DocumentoModelo, "id" | "nombre" | "archivo_path" | "tipo" | "activo">;
+  destinatario: string;
+  chopperId?: string | undefined;
+  candidatoId?: string | undefined;
+  valores: Record<string, string>;
+}) {
+  if (!p.modelo.activo) throw new Error("El modelo está desactivado.");
+  if (!esPdfRellenable(p.modelo)) throw new Error("Este modelo no es un PDF rellenable.");
+  const { data: archivo, error: eA } = await supabase.storage.from("documentos").download(p.modelo.archivo_path);
+  if (eA || !archivo) throw new Error("No se pudo leer el archivo del modelo.");
+  const pdf = await rellenarPdf(await archivo.arrayBuffer(), p.valores);
+  const nombre = nombreDocumento(p.modelo.nombre, p.destinatario);
+  const pdfPath = `generados/${crypto.randomUUID()}.pdf`;
+  const { error: eS } = await supabase.storage
+    .from("documentos")
+    .upload(pdfPath, new Blob([pdf as BlobPart], { type: "application/pdf" }), { contentType: "application/pdf" });
+  if (eS) throw new Error("No se pudo guardar el PDF.");
+  // En el historial los datos quedan con su nombre de dato (nombre, correo…), como los usa el correo.
+  const guardados = Object.fromEntries(Object.entries(p.valores).map(([k, v]) => [claveCampo(k), v]));
+  const { error: eD } = await supabase.from("chopper_documentos").insert({
+    modelo_id: p.modelo.id,
+    chopper_id: p.chopperId ?? null,
+    candidato_id: p.candidatoId ?? null,
+    destinatario: p.destinatario,
+    nombre,
+    pdf_path: pdfPath,
+    valores: guardados,
+  });
+  if (eD) throw new Error(eD.message.includes("row-level security") ? "No tienes permiso para generar documentos." : "No se pudo registrar el PDF.");
+  return { pdfPath, nombre: `${nombre}.pdf` };
+}
 
 // Personas para las que se genera un documento o se envía un correo: candidatos de Reclutamiento o choppers.
 export type OrigenPersona = "candidato" | "chopper";

@@ -141,6 +141,13 @@
       "when": 1794236447050,
       "tag": "0019_importacion_calidad_datos",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1794238490021,
+      "tag": "0020_documentos_pdf_rellenable",
+      "breakpoints": true
     }
   ]
 }

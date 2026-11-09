@@ -860,6 +860,7 @@ export type Database = {
           descripcion: string
           id: string
           nombre: string
+          tipo: string
           updated_at: string
         }
         Insert: {
@@ -872,6 +873,7 @@ export type Database = {
           descripcion?: string
           id?: string
           nombre: string
+          tipo?: string
           updated_at?: string
         }
         Update: {
@@ -884,6 +886,7 @@ export type Database = {
           descripcion?: string
           id?: string
           nombre?: string
+          tipo?: string
           updated_at?: string
         }
         Relationships: []

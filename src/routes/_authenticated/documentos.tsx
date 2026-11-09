@@ -18,16 +18,17 @@ import { CorreosEnviados, MensajesGuardados } from "@/components/documentos/Corr
 import {
   CAMPOS_AUTOMATICOS,
   descargarDocumento,
-  detectarCampos,
   esAutomatico,
+  esPdfRellenable,
   esSoloDescarga,
+  leerCamposPdf,
+  requiereConversion,
   nombrePdfGenerado,
   useDocumentosGenerados,
   useModelos,
   type ChopperDocumento,
   type DocumentoModelo,
 } from "@/lib/documentos";
-import { estadoConversion } from "@/lib/documentos.functions";
 import { estadoCorreo } from "@/lib/correo.functions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -51,39 +53,37 @@ export const Route = createFileRoute("/_authenticated/documentos")({
       { title: "Documentos — Choppi Flota" },
       {
         name: "description",
-        content: "Modelos de contratos y anexos en Word para generar el PDF de cada chopper.",
+        content: "Modelos de contratos y anexos en PDF rellenable para generar el PDF de cada chopper.",
       },
       { property: "og:title", content: "Documentos — Choppi Flota" },
       {
         property: "og:description",
-        content: "Modelos de contratos y anexos en Word para generar el PDF de cada chopper.",
+        content: "Modelos de contratos y anexos en PDF rellenable para generar el PDF de cada chopper.",
       },
     ],
   }),
   component: Documentos,
 });
 
-const MIME_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const esPdf = (nombre: string) => nombre.toLowerCase().endsWith(".pdf");
+type TipoPdf = "pdf_rellenable" | "solo_descarga";
 type Form = {
   id?: string;
   nombre: string;
   descripcion: string;
   activo: boolean;
   archivo: File | null;
+  // Campos de texto del PDF elegido y cuántos de otro tipo (casillas, firmas) tiene.
   campos: string[] | null;
+  otros: number;
+  tipo: TipoPdf;
   error: string;
 };
+const FORM_VACIO: Form = { nombre: "", descripcion: "", activo: true, archivo: null, campos: null, otros: 0, tipo: "pdf_rellenable", error: "" };
 
 function Documentos() {
   const { esAdmin, cargando } = useAuth();
   const { data: modelos, isLoading } = useModelos();
-  const consultarConversion = useServerFn(estadoConversion);
-  const { data: conversion } = useQuery({
-    queryKey: ["documentos", "conversion"],
-    enabled: esAdmin,
-    queryFn: () => consultarConversion(),
-  });
   const consultarCorreo = useServerFn(estadoCorreo);
   const { data: gmail } = useQuery({
     queryKey: ["documentos", "gmail"],
@@ -118,54 +118,55 @@ function Documentos() {
       `${d.destinatario} ${d.nombre}`.toLowerCase().includes(busca.trim().toLowerCase()),
   );
 
-  // Al elegir el Word se leen sus llaves; si están mal escritas se avisa antes de subirlo.
-  // Un PDF no tiene llaves: queda como documento de solo descarga.
+  // Al elegir el PDF se leen sus campos de formulario. Con campos se propone «PDF rellenable»; sin campos, «Solo descarga».
   const elegirArchivo = async (archivo: File | null) => {
     if (!form) return;
-    if (!archivo) return setForm({ ...form, archivo: null, campos: null, error: "" });
-    if (esPdf(archivo.name))
-      return setForm({
-        ...form,
-        archivo,
-        campos: [],
-        error: "",
-        nombre: form.nombre || archivo.name.replace(/\.pdf$/i, ""),
-      });
-    if (!archivo.name.toLowerCase().endsWith(".docx"))
+    if (!archivo) return setForm({ ...form, archivo: null, campos: null, otros: 0, error: "" });
+    if (!esPdf(archivo.name))
       return setForm({
         ...form,
         archivo: null,
         campos: null,
-        error:
-          "Solo se aceptan Word .docx o PDF. Si es un .doc antiguo, ábrelo en Word y guárdalo como .docx.",
+        otros: 0,
+        error: /\.docx?$/i.test(archivo.name)
+          ? "Ya no se aceptan modelos en Word. Conviértelo a PDF rellenable (con campos de formulario) y súbelo."
+          : "Solo se aceptan archivos PDF.",
       });
     try {
-      const campos = detectarCampos(await archivo.arrayBuffer());
+      const { campos, otros } = await leerCamposPdf(await archivo.arrayBuffer());
       setForm({
         ...form,
         archivo,
         campos,
+        otros,
+        tipo: campos.length ? "pdf_rellenable" : "solo_descarga",
         error: "",
-        nombre: form.nombre || archivo.name.replace(/\.docx$/i, ""),
+        nombre: form.nombre || archivo.name.replace(/\.pdf$/i, ""),
       });
     } catch (e) {
-      setForm({ ...form, archivo: null, campos: null, error: (e as Error).message });
+      setForm({ ...form, archivo: null, campos: null, otros: 0, error: (e as Error).message });
     }
   };
 
   const guardar = useMutation({
     mutationFn: async (f: Form) => {
-      if (!f.id && !f.archivo) throw new Error("Elige el archivo de Word.");
-      let archivo: { archivo_path: string; archivo_nombre: string; campos: string[] } | object = {};
+      if (!f.id && !f.archivo) throw new Error("Elige el archivo PDF.");
+      if (f.archivo && f.tipo === "pdf_rellenable" && !f.campos?.length)
+        throw new Error("Este PDF no tiene campos de formulario: súbelo como «Solo descarga» o agrégale campos.");
+      let archivo: { archivo_path: string; archivo_nombre: string; campos: string[]; tipo: TipoPdf } | object = {};
       if (f.archivo && f.campos) {
         // Cada versión se guarda aparte: el archivo subido no se sobrescribe nunca.
-        const pdf = esPdf(f.archivo.name);
-        const path = `modelos/${crypto.randomUUID()}.${pdf ? "pdf" : "docx"}`;
+        const path = `modelos/${crypto.randomUUID()}.pdf`;
         const { error } = await supabase.storage
           .from("documentos")
-          .upload(path, f.archivo, { contentType: pdf ? "application/pdf" : MIME_DOCX });
+          .upload(path, f.archivo, { contentType: "application/pdf" });
         if (error) throw new Error("No se pudo subir el archivo.");
-        archivo = { archivo_path: path, archivo_nombre: f.archivo.name, campos: f.campos };
+        archivo = {
+          archivo_path: path,
+          archivo_nombre: f.archivo.name,
+          campos: f.tipo === "pdf_rellenable" ? f.campos : [],
+          tipo: f.tipo,
+        };
       }
       const fila = {
         nombre: f.nombre.trim(),
@@ -201,8 +202,11 @@ function Documentos() {
       activo: m.activo,
       archivo: null,
       campos: null,
+      otros: 0,
+      tipo: m.tipo === "solo_descarga" ? "solo_descarga" : "pdf_rellenable",
       error: "",
     });
+  const pendientes = (modelos ?? []).filter((m) => m.activo && requiereConversion(m));
 
   return (
     <AppLayout
@@ -214,18 +218,7 @@ function Documentos() {
             <Mail className="mr-1 h-4 w-4" />
             Enviar correo
           </Button>
-          <Button
-            onClick={() =>
-              setForm({
-                nombre: "",
-                descripcion: "",
-                activo: true,
-                archivo: null,
-                campos: null,
-                error: "",
-              })
-            }
-          >
+          <Button onClick={() => setForm(FORM_VACIO)}>
             <Upload className="mr-1 h-4 w-4" />
             Subir modelo
           </Button>
@@ -233,13 +226,15 @@ function Documentos() {
       }
     >
       <div className="space-y-6">
-        {conversion && !conversion.configurada && (
+        {pendientes.length > 0 && (
           <Card className="flex gap-3 border-state-inactivo/40 bg-state-inactivo/5 p-4 text-sm">
             <AlertTriangle className="h-5 w-5 shrink-0 text-state-inactivo" />
             <p>
-              Falta la clave de ConvertAPI para generar los PDF. En Lovable, agrega el secreto{" "}
-              <b className="font-mono">CONVERTAPI_SECRET</b> con el API Token de tu cuenta en
-              convertapi.com. Mientras tanto puedes subir los modelos.
+              Los PDF ya no se generan desde Word: ahora se llenan en este navegador a partir de un
+              PDF rellenable, sin servicios externos ni costo.{" "}
+              {pendientes.length === 1 ? "1 modelo en Word requiere" : `${pendientes.length} modelos en Word requieren`}{" "}
+              convertirse: descarga el Word, guárdalo como PDF, agrégale campos de formulario con los
+              nombres de los datos (nombre, cedula, fecha…) y súbelo con el lápiz del modelo.
             </p>
           </Card>
         )}
@@ -256,15 +251,14 @@ function Documentos() {
         )}
 
         <Card className="space-y-3 p-5">
-          <h2 className="font-semibold">Cómo preparar el Word</h2>
+          <h2 className="font-semibold">Cómo preparar el PDF rellenable</h2>
           <p className="text-sm text-muted-foreground">
-            Escribe en el documento, entre llaves, los datos que cambian para cada chopper; todo lo
-            demás (texto, formato, logos, tablas, firmas) queda exactamente igual en el PDF. Por
-            ejemplo:{" "}
-            <span className="font-mono text-foreground">
-              Yo, {"{nombre}"}, titular de la cédula {"{cedula}"}…
-            </span>
-            . Estas llaves se llenan solas al elegir un candidato de Reclutamiento o un chopper:
+            Abre el contrato en PDF con un editor de formularios (Adobe Acrobat → «Preparar
+            formulario», LibreOffice o cualquier editor gratuito) y agrega un campo de texto donde va
+            cada dato que cambia. El nombre del campo dice qué dato lleva; todo lo demás (texto,
+            logos, tablas, firmas) queda igual. Al generar, el formulario se cierra y el PDF ya no se
+            puede editar. Estos nombres de campo se llenan solos al elegir un candidato de
+            Reclutamiento o un chopper:
           </p>
           <div className="flex flex-wrap gap-2">
             {CAMPOS_AUTOMATICOS.map((c) => (
@@ -274,14 +268,15 @@ function Documentos() {
                 className="font-normal"
                 title={`Ejemplo: ${c.ejemplo}`}
               >
-                <span className="mr-1 font-mono">{`{${c.campo}}`}</span>
+                <span className="mr-1 font-mono">{c.campo}</span>
                 <span className="text-muted-foreground">{c.ayuda}</span>
               </Badge>
             ))}
           </div>
           <p className="text-sm text-muted-foreground">
-            Cualquier otra llave (por ejemplo <span className="font-mono">{"{placa}"}</span> o{" "}
-            <span className="font-mono">{"{direccion}"}</span>) se pide al generar el documento.
+            Cualquier otro campo (por ejemplo <span className="font-mono">placa</span>) se pide al
+            generar el documento. Mayúsculas, tildes y espacios no importan: «Fecha corta» es
+            fecha_corta.
           </p>
         </Card>
 
@@ -289,7 +284,7 @@ function Documentos() {
           <EstadoVacio
             icono={FileText}
             titulo="Sin modelos"
-            descripcion="Sube el contrato y los anexos en Word para generarlos en PDF con los datos de cada persona nueva."
+            descripcion="Sube el contrato y los anexos en PDF rellenable para generarlos con los datos de cada persona nueva."
           />
         ) : (
           <div className="grid gap-4 lg:grid-cols-2">
@@ -306,6 +301,16 @@ function Documentos() {
                         Solo descarga
                       </Badge>
                     )}
+                    {esPdfRellenable(m) && (
+                      <Badge variant="outline" className="mt-1 font-normal">
+                        PDF rellenable
+                      </Badge>
+                    )}
+                    {requiereConversion(m) && (
+                      <Badge variant="outline" className="mt-1 border-state-inactivo/40 font-normal text-state-inactivo">
+                        Requiere convertir a PDF rellenable
+                      </Badge>
+                    )}
                     {m.descripcion && (
                       <p className="text-sm text-muted-foreground">{m.descripcion}</p>
                     )}
@@ -318,8 +323,8 @@ function Documentos() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        aria-label="Descargar Word original"
-                        title="Descargar Word original"
+                        aria-label={requiereConversion(m) ? "Descargar Word original" : "Descargar PDF en blanco"}
+                        title={requiereConversion(m) ? "Descargar Word original" : "Descargar PDF en blanco"}
                         onClick={() =>
                           descargarDocumento(m.archivo_path, m.archivo_nombre).catch((e: Error) =>
                             toast.error(e.message),
@@ -367,6 +372,13 @@ function Documentos() {
                       </Button>
                     </div>
                   )
+                ) : requiereConversion(m) ? (
+                  <p className="flex gap-2 text-sm text-state-inactivo">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    Este modelo es un Word y ya no se convierte a PDF. Conviértelo a PDF rellenable
+                    y súbelo con el lápiz para volver a generarlo; mientras tanto puedes descargar
+                    el Word original.
+                  </p>
                 ) : (
                   <>
                     <Campos campos={m.campos} />
@@ -453,9 +465,9 @@ function Documentos() {
           <DialogHeader>
             <DialogTitle>{form?.id ? "Editar modelo" : "Subir modelo"}</DialogTitle>
             <DialogDescription>
-              Word (.docx) con llaves para generarlo con los datos de cada persona, o PDF para
-              anexos de solo lectura que se descargan tal cual. El archivo se guarda sin cambios;
-              para cambiarlo, sube una versión nueva.
+              PDF rellenable (con campos de formulario) para generarlo con los datos de cada
+              persona, o PDF de solo descarga para anexos que se bajan tal cual. El archivo se guarda
+              sin cambios; para cambiarlo, sube una versión nueva.
             </DialogDescription>
           </DialogHeader>
           {form && (
@@ -468,35 +480,59 @@ function Documentos() {
             >
               <div className="space-y-1">
                 <Label htmlFor="archivo">
-                  {form.id ? "Reemplazar por otro archivo (opcional)" : "Archivo de Word o PDF"}
+                  {form.id ? "Reemplazar por otro PDF (opcional)" : "Archivo PDF"}
                 </Label>
                 <Input
                   id="archivo"
                   type="file"
-                  accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf"
+                  accept=".pdf,application/pdf"
                   required={!form.id}
                   onChange={(e) => void elegirArchivo(e.target.files?.[0] ?? null)}
                 />
                 {form.error && <p className="text-sm text-state-error">{form.error}</p>}
               </div>
-              {form.archivo && esPdf(form.archivo.name) ? (
-                <p className="text-sm text-muted-foreground">
-                  PDF de solo descarga: se baja tal cual, sin pedir persona ni datos.
-                </p>
-              ) : (
-                form.campos && (
-                  <div className="space-y-1">
-                    <Label>Campos encontrados</Label>
-                    {form.campos.length ? (
-                      <Campos campos={form.campos} />
-                    ) : (
-                      <p className="text-sm text-state-inactivo">
-                        No encontramos llaves {"{ }"} en el Word: el PDF saldrá igual para todos. Si
-                        es un anexo de solo lectura, súbelo mejor en PDF y se descargará directo.
-                      </p>
-                    )}
-                  </div>
-                )
+              {form.archivo && form.campos && (
+                <div className="space-y-3">
+                  <RadioGroup
+                    value={form.tipo}
+                    onValueChange={(v) => setForm({ ...form, tipo: v as TipoPdf })}
+                    className="gap-2"
+                  >
+                    <div className="flex items-start gap-2">
+                      <RadioGroupItem value="pdf_rellenable" id="tipo-rellenable" className="mt-0.5" />
+                      <Label htmlFor="tipo-rellenable" className="font-normal">
+                        <span className="font-medium">PDF rellenable</span>: se llenan sus campos con
+                        los datos de cada persona y se genera un PDF cerrado.
+                      </Label>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <RadioGroupItem value="solo_descarga" id="tipo-descarga" className="mt-0.5" />
+                      <Label htmlFor="tipo-descarga" className="font-normal">
+                        <span className="font-medium">Solo descarga</span>: se baja tal cual, sin
+                        pedir persona ni datos.
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                  {form.tipo === "pdf_rellenable" && (
+                    <div className="space-y-1">
+                      <Label>Campos encontrados</Label>
+                      {form.campos.length ? (
+                        <Campos campos={form.campos} />
+                      ) : (
+                        <p className="text-sm text-state-error">
+                          Este PDF no tiene campos de texto de formulario. Agrégalos con un editor de
+                          PDF o súbelo como «Solo descarga».
+                        </p>
+                      )}
+                      {form.otros > 0 && (
+                        <p className="text-xs text-muted-foreground">
+                          {form.otros === 1 ? "1 campo" : `${form.otros} campos`} de otro tipo
+                          (casillas, botones o firmas) quedan como están en el modelo.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
               <div className="space-y-1">
                 <Label>Nombre</Label>
@@ -551,7 +587,7 @@ function Campos({ campos }: { campos: string[] }) {
           className={`font-mono font-normal ${esAutomatico(c) ? "border-state-activo/40 text-state-activo" : ""}`}
           title={esAutomatico(c) ? "Se llena solo al elegir la persona" : "Se pide al generar"}
         >
-          {`{${c}}`}
+          {c}
         </Badge>
       ))}
     </div>
