@@ -24,6 +24,7 @@ import { Route as AuthenticatedEstadoDatosRouteImport } from './routes/_authenti
 import { Route as AuthenticatedFeedbackRouteImport } from './routes/_authenticated/feedback'
 import { Route as AuthenticatedFlotaRouteImport } from './routes/_authenticated/flota'
 import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
+import { Route as AuthenticatedIncidenciasRouteImport } from './routes/_authenticated/incidencias'
 import { Route as AuthenticatedMapasRouteImport } from './routes/_authenticated/mapas'
 import { Route as AuthenticatedPagosRouteImport } from './routes/_authenticated/pagos'
 import { Route as AuthenticatedReclutamientoRouteImport } from './routes/_authenticated/reclutamiento'
@@ -116,6 +117,12 @@ const AuthenticatedHistorialRoute = AuthenticatedHistorialRouteImport.update({
   path: '/historial',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedIncidenciasRoute =
+  AuthenticatedIncidenciasRouteImport.update({
+    id: '/incidencias',
+    path: '/incidencias',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMapasRoute = AuthenticatedMapasRouteImport.update({
   id: '/mapas',
   path: '/mapas',
@@ -211,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/feedback': typeof AuthenticatedFeedbackRoute
   '/flota': typeof AuthenticatedFlotaRoute
   '/historial': typeof AuthenticatedHistorialRoute
+  '/incidencias': typeof AuthenticatedIncidenciasRoute
   '/mapas': typeof AuthenticatedMapasRoute
   '/pagos': typeof AuthenticatedPagosRoute
   '/reclutamiento': typeof AuthenticatedReclutamientoRoute
@@ -241,6 +249,7 @@ export interface FileRoutesByTo {
   '/feedback': typeof AuthenticatedFeedbackRoute
   '/flota': typeof AuthenticatedFlotaRoute
   '/historial': typeof AuthenticatedHistorialRoute
+  '/incidencias': typeof AuthenticatedIncidenciasRoute
   '/mapas': typeof AuthenticatedMapasRoute
   '/pagos': typeof AuthenticatedPagosRoute
   '/reclutamiento': typeof AuthenticatedReclutamientoRoute
@@ -274,6 +283,7 @@ export interface FileRoutesById {
   '/_authenticated/feedback': typeof AuthenticatedFeedbackRoute
   '/_authenticated/flota': typeof AuthenticatedFlotaRoute
   '/_authenticated/historial': typeof AuthenticatedHistorialRoute
+  '/_authenticated/incidencias': typeof AuthenticatedIncidenciasRoute
   '/_authenticated/mapas': typeof AuthenticatedMapasRoute
   '/_authenticated/pagos': typeof AuthenticatedPagosRoute
   '/_authenticated/reclutamiento': typeof AuthenticatedReclutamientoRoute
@@ -308,6 +318,7 @@ export interface FileRouteTypes {
     | '/feedback'
     | '/flota'
     | '/historial'
+    | '/incidencias'
     | '/mapas'
     | '/pagos'
     | '/reclutamiento'
@@ -338,6 +349,7 @@ export interface FileRouteTypes {
     | '/feedback'
     | '/flota'
     | '/historial'
+    | '/incidencias'
     | '/mapas'
     | '/pagos'
     | '/reclutamiento'
@@ -370,6 +382,7 @@ export interface FileRouteTypes {
     | '/_authenticated/feedback'
     | '/_authenticated/flota'
     | '/_authenticated/historial'
+    | '/_authenticated/incidencias'
     | '/_authenticated/mapas'
     | '/_authenticated/pagos'
     | '/_authenticated/reclutamiento'
@@ -507,6 +520,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHistorialRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/incidencias': {
+      id: '/_authenticated/incidencias'
+      path: '/incidencias'
+      fullPath: '/incidencias'
+      preLoaderRoute: typeof AuthenticatedIncidenciasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mapas': {
       id: '/_authenticated/mapas'
       path: '/mapas'
@@ -625,6 +645,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFeedbackRoute: typeof AuthenticatedFeedbackRoute
   AuthenticatedFlotaRoute: typeof AuthenticatedFlotaRoute
   AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
+  AuthenticatedIncidenciasRoute: typeof AuthenticatedIncidenciasRoute
   AuthenticatedMapasRoute: typeof AuthenticatedMapasRoute
   AuthenticatedPagosRoute: typeof AuthenticatedPagosRoute
   AuthenticatedReclutamientoRoute: typeof AuthenticatedReclutamientoRoute
@@ -649,6 +670,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFeedbackRoute: AuthenticatedFeedbackRoute,
   AuthenticatedFlotaRoute: AuthenticatedFlotaRoute,
   AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,
+  AuthenticatedIncidenciasRoute: AuthenticatedIncidenciasRoute,
   AuthenticatedMapasRoute: AuthenticatedMapasRoute,
   AuthenticatedPagosRoute: AuthenticatedPagosRoute,
   AuthenticatedReclutamientoRoute: AuthenticatedReclutamientoRoute,

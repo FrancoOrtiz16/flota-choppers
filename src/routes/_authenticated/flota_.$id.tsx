@@ -12,6 +12,7 @@ import { StockChopper } from "@/components/flota/StockChopper";
 import { DeudasChopper } from "@/components/flota/DeudasChopper";
 import { AsistenciaChopper } from "@/components/flota/AsistenciaChopper";
 import { ScoreChopper } from "@/components/flota/ScoreChopper";
+import { PlanMejora } from "@/components/flota/PlanMejora";
 import { EstadoBadge, FlotaBadge, TipoBadge } from "@/components/flota/Badges";
 import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { supabase } from "@/integrations/supabase/client";
@@ -112,6 +113,7 @@ function Ficha() {
             <TabsTrigger value="deudas">Deudas y pagos</TabsTrigger>
             <TabsTrigger value="tiempos">Pedidos y tiempos</TabsTrigger>
             <TabsTrigger value="score">Score</TabsTrigger>
+            <TabsTrigger value="plan">Plan de mejora</TabsTrigger>
             <TabsTrigger value="stock">Stock</TabsTrigger>
             <TabsTrigger value="incidencias">Incidencias</TabsTrigger>
             <TabsTrigger value="historial">Historial de cambios</TabsTrigger>
@@ -145,6 +147,7 @@ function Ficha() {
           <TabsContent value="deudas"><DeudasChopper chopperId={id} vehiculo={c.vehiculo} /></TabsContent>
           <TabsContent value="tiempos"><PedidosChopper chopperId={id} vehiculo={c.vehiculo} /></TabsContent>
           <TabsContent value="score"><ScoreChopper chopperId={id} /></TabsContent>
+          <TabsContent value="plan"><PlanMejora chopperId={id} /></TabsContent>
           <TabsContent value="stock"><StockChopper chopperId={id} nombre={c.nombre ?? "Chopper"} whatsapp={c.whatsapp} /></TabsContent>
           <TabsContent value="incidencias"><IncidenciasChopper chopperId={id} /></TabsContent>
           <TabsContent value="historial">

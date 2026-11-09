@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, ImageIcon, Paperclip, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ImageIcon, Paperclip, ShieldAlert, XCircle } from "lucide-react";
+import { IncidenciaForm, type InicialIncidencia } from "@/components/incidencias/IncidenciaForm";
 import { supabase } from "@/integrations/supabase/client";
 import { formatFechaHora } from "@/lib/format";
 import { nombreEstado, nombreEtapa, useMotivos, useTardanzasPedido, type EstadoJustificacion, type FilaTardanza } from "@/lib/tardanzas";
@@ -56,6 +57,17 @@ function EditorTardanza({ t, resaltar }: { t: FilaTardanza; resaltar: boolean })
   const [motivo, setMotivo] = useState(t.motivo_id ?? SIN);
   const [detalle, setDetalle] = useState(t.detalle ?? "");
   const [archivo, setArchivo] = useState<File | null>(null);
+  const [incidencia, setIncidencia] = useState<InicialIncidencia | null>(null);
+  // Tardanza «No justificado»: ¿ya tiene su incidencia?
+  const { data: yaRegistrada } = useQuery({
+    queryKey: ["incidencias", "justificacion", t.justificacion_id],
+    enabled: t.estado === "no_justificado" && !!t.justificacion_id,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("incidencias").select("id, estado, consecuencia").eq("justificacion_id", t.justificacion_id!).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
   useEffect(() => { setMotivo(t.motivo_id ?? SIN); setDetalle(t.detalle ?? ""); setArchivo(null); }, [t.justificacion_id, t.motivo_id, t.detalle, t.actualizado_at]);
   // Motivos activos que aplican a la etapa; el ya elegido se muestra aunque se haya desactivado.
   const opciones = (motivos ?? []).filter((m) => (m.activo && m.etapas.includes(t.etapa ?? "")) || m.id === t.motivo_id);
@@ -135,8 +147,15 @@ function EditorTardanza({ t, resaltar }: { t: FilaTardanza; resaltar: boolean })
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" size="sm" variant={t.estado === "justificado" ? "default" : "outline"} disabled={guardar.isPending} onClick={() => guardar.mutate("justificado")}><CheckCircle2 className="mr-1 h-4 w-4" />Justificado</Button>
         <Button type="button" size="sm" variant={t.estado === "no_justificado" ? "destructive" : "outline"} disabled={guardar.isPending} onClick={() => guardar.mutate("no_justificado")}><XCircle className="mr-1 h-4 w-4" />No justificado</Button>
+        {t.estado === "no_justificado" && t.justificacion_id && (yaRegistrada
+          ? <span className="flex items-center gap-1 text-xs text-muted-foreground"><ShieldAlert className="h-3.5 w-3.5" />Incidencia {yaRegistrada.estado?.toLowerCase()}{yaRegistrada.consecuencia ? ` · ${yaRegistrada.consecuencia}` : ""}</span>
+          : <Button type="button" size="sm" variant="outline" disabled={!t.chopper_id} title={t.chopper_id ? undefined : "El pedido no tiene chopper"} onClick={() => setIncidencia({
+              chopperId: t.chopper_id, pedidoId: t.pedido_id, tipo: "Tardanza no justificada", justificacionId: t.justificacion_id,
+              descripcion: `Pedido ${t.codigo_pedido}: ${nombreEtapa(t.etapa)} ${t.minutos} min (máximo ${t.maximo} min, +${t.exceso} min), marcada como no justificada.${detalle.trim() ? ` ${detalle.trim()}` : ""}`,
+            })}><ShieldAlert className="mr-1 h-4 w-4" />Crear incidencia</Button>)}
         {t.actualizado_por_nombre && t.actualizado_at && <span className="text-xs text-muted-foreground">{nombreEstado(t.estado)} por {t.actualizado_por_nombre} · {formatFechaHora(t.actualizado_at)}</span>}
       </div>
+      <IncidenciaForm inicial={incidencia} onCerrar={() => setIncidencia(null)} />
     </div>
   );
 }

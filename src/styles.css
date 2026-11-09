@@ -108,6 +108,11 @@
   --fleet-mc: rgb(250 150 7);
   --fleet-cg: oklch(0.54 0.25 293);
   --fleet-mg: oklch(0.58 0.11 187);
+  /* Series de gráficos (orden fijo, validado para daltonismo): Score y sus componentes. */
+  --serie-1: #2a78d6;
+  --serie-2: #eb6834;
+  --serie-3: #1baf7a;
+  --serie-4: #eda100;
 
   --state-activo: rgb(79 131 55);
   --state-inactivo: oklch(0.65 0.15 66);
@@ -160,6 +165,10 @@
   --fleet-mc: oklch(0.7 0.17 45);
   --fleet-cg: oklch(0.65 0.2 293);
   --fleet-mg: oklch(0.68 0.11 187);
+  --serie-1: #3987e5;
+  --serie-2: #d95926;
+  --serie-3: #199e70;
+  --serie-4: #c98500;
 
   --state-activo: oklch(0.72 0.17 149);
   --state-inactivo: oklch(0.75 0.14 70);

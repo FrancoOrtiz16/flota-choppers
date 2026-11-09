@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TardanzasPedido } from "@/components/pedidos/TardanzasPedido";
 import { useComercioPorNombre } from "@/lib/comercios";
+import { useMotivosPedido, useTemasAutomaticos, useTemasComentario } from "@/lib/calidad";
 
 // Marcas de tiempo del pedido en orden; cada etapa se mide entre una marca y la siguiente (vista orders_tiempos).
 export const MARCAS = [
@@ -52,6 +53,8 @@ const esquema = z.object({
   comentario_cliente: z.string(),
   cancelado: z.boolean(),
   motivo_cancelacion: z.string(),
+  motivo_cancelacion_catalogo: z.string(),
+  motivo_reasignacion: z.string(),
   // Pedido que pasó por otro chopper: el anterior pudo llegar al comercio antes de la última asignación.
   reasignado: z.boolean(),
 }).superRefine((v, ctx) => {
@@ -73,7 +76,7 @@ const vacio = (chopperId?: string): Valores => ({
   codigo_pedido: "", chopper_id: chopperId ?? SIN, comercio: "", tipo_programacion: "asap", programado_para: "", es_prueba: false,
   creado_at: ahoraInputLocal(), asignado_at: "", picking_at: "", inicio_picking_at: "", ultimo_producto_at: "", checkout_at: "", en_camino_at: "", entregado_at: "",
   cantidad_productos_pedidos: "", cantidad_productos_surtidos: "", distancia_km: "", calificacion_cliente: SIN, comentario_cliente: "",
-  cancelado: false, motivo_cancelacion: "", reasignado: false,
+  cancelado: false, motivo_cancelacion: "", motivo_cancelacion_catalogo: SIN, motivo_reasignacion: SIN, reasignado: false,
 });
 type CambioChopper = "reasignacion" | "correccion";
 
@@ -87,6 +90,10 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId, etapaFoco }
   const { data: productos } = useProductos();
   const [cantidades, setCantidades] = useState<Record<string, string>>({});
   const [cambio, setCambio] = useState<CambioChopper>("reasignacion");
+  // Temas del comentario corregidos a mano; null = automáticos por palabras clave.
+  const [temasManual, setTemasManual] = useState<string[] | null>(null);
+  const { data: motivosPedido } = useMotivosPedido();
+  const { data: temasCatalogo } = useTemasComentario();
   const { register, handleSubmit, control, reset, watch, setValue, formState: { errors } } = useForm<Valores>({ resolver: zodResolver(esquema), defaultValues: vacio(chopperId) });
 
   const { data: existente } = useQuery({
@@ -126,12 +133,15 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId, etapaFoco }
         cantidad_productos_pedidos: o.cantidad_productos_pedidos?.toString() ?? "", cantidad_productos_surtidos: o.cantidad_productos_surtidos?.toString() ?? "",
         distancia_km: o.distancia_km?.toString() ?? "", calificacion_cliente: o.calificacion_cliente?.toString() ?? SIN, comentario_cliente: o.comentario_cliente ?? "",
         cancelado: o.cancelado, motivo_cancelacion: o.motivo_cancelacion ?? "",
+        motivo_cancelacion_catalogo: o.motivo_cancelacion_catalogo ?? SIN, motivo_reasignacion: o.motivo_reasignacion ?? SIN,
         reasignado: o.reasignaciones > 0 || !!(o.primera_asignacion_at && o.asignado_at && o.primera_asignacion_at < o.asignado_at),
       });
       setCambio("reasignacion");
+      setTemasManual(o.temas_comentario);
       setCantidades(Object.fromEntries(items.map((i) => [i.producto_id, String(i.cantidad)])));
     } else {
       reset(vacio(chopperId));
+      setTemasManual(null);
       setCantidades(Object.fromEntries(activos.map((p) => [p.id, String(p.consumo_por_pedido)])));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -146,6 +156,9 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId, etapaFoco }
         cantidad_productos_pedidos: numOrNull(v.cantidad_productos_pedidos), cantidad_productos_surtidos: numOrNull(v.cantidad_productos_surtidos),
         distancia_km: numOrNull(v.distancia_km), calificacion_cliente: v.calificacion_cliente === SIN ? null : Number(v.calificacion_cliente),
         comentario_cliente: v.comentario_cliente.trim() || null, cancelado: v.cancelado, motivo_cancelacion: v.cancelado ? v.motivo_cancelacion.trim() : null,
+        motivo_cancelacion_catalogo: v.cancelado && v.motivo_cancelacion_catalogo !== SIN ? v.motivo_cancelacion_catalogo : null,
+        motivo_reasignacion: v.reasignado && v.motivo_reasignacion !== SIN ? v.motivo_reasignacion : null,
+        temas_comentario: temasManual,
       };
       // Una corrección cambia el chopper sin contarlo como reasignación; luego se guarda el resto igual que siempre.
       if (pedidoId && cambiaChopper && cambio === "correccion") {
@@ -176,6 +189,12 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId, etapaFoco }
   const marcas = watch(MARCAS.map((m) => m.campo));
   const cancelado = watch("cancelado");
   const tipoProgramacion = watch("tipo_programacion");
+  const reasignado = watch("reasignado");
+  const comentario = [watch("comentario_cliente"), existente?.o.comentarios_predefinidos].filter(Boolean).join(" · ");
+  const { data: temasAuto } = useTemasAutomaticos(comentario);
+  const temas = temasManual ?? temasAuto ?? [];
+  const opcionesTemas = [...(temasCatalogo ?? []).map((t) => t.tema), "Otro"];
+  const motivos = (tipo: "reasignacion" | "cancelacion", actual: string) => (motivosPedido ?? []).filter((m) => m.tipo === tipo && (m.activo || m.nombre === actual));
   // Ficha del comercio (Comercios): sus notas operativas se muestran aquí.
   const { data: fichaComercio } = useComercioPorNombre(watch("comercio") ?? "");
   const infoComercio = fichaComercio && [fichaComercio.direccion, fichaComercio.horario, fichaComercio.contacto, fichaComercio.notas].some((x) => x.trim());
@@ -273,6 +292,18 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId, etapaFoco }
             </div>
           )}
 
+          {(reasignado || (historial?.length ?? 0) > 1) && (
+            <div className="space-y-1 sm:max-w-sm">
+              <Label>Motivo de la reasignación</Label>
+              <Controller control={control} name="motivo_reasignacion" render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value={SIN}>Sin motivo</SelectItem>{motivos("reasignacion", field.value).map((m) => <SelectItem key={m.id} value={m.nombre}>{m.nombre}</SelectItem>)}</SelectContent>
+                </Select>
+              )} />
+            </div>
+          )}
+
           <div className="space-y-3">
             <div>
               <h3 className="font-semibold">Tiempos del pedido</h3>
@@ -333,10 +364,31 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId, etapaFoco }
               )} />
             </div>
             <div className="space-y-1 sm:col-span-4"><Label className="text-xs">Comentario del cliente</Label><Textarea rows={2} {...register("comentario_cliente")} /></div>
+            {comentario.trim() && (
+              <div className="space-y-1 sm:col-span-4">
+                <Label className="text-xs">Temas del comentario {temasManual ? "(corregidos a mano)" : "(automáticos)"}</Label>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {opcionesTemas.map((t) => {
+                    const activo = temas.includes(t);
+                    return <button key={t} type="button" aria-pressed={activo} onClick={() => setTemasManual(activo ? temas.filter((x) => x !== t) : [...temas, t])}
+                      className={`rounded-full border px-2.5 py-0.5 text-xs ${activo ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted"}`}>{t}</button>;
+                  })}
+                  {temasManual && <Button type="button" size="sm" variant="ghost" onClick={() => setTemasManual(null)}>Usar automáticos</Button>}
+                </div>
+              </div>
+            )}
             <Controller control={control} name="cancelado" render={({ field }) => (
               <div className="flex items-center gap-2 sm:col-span-4"><Switch checked={field.value} onCheckedChange={field.onChange} /><Label>Pedido cancelado</Label></div>
             )} />
-            {cancelado && <div className="space-y-1 sm:col-span-4"><Label className="text-xs">Motivo de cancelación</Label><Input {...register("motivo_cancelacion")} />{err("motivo_cancelacion")}</div>}
+            {cancelado && <div className="space-y-1 sm:col-span-2"><Label className="text-xs">Motivo de cancelación (del sistema)</Label><Input {...register("motivo_cancelacion")} />{err("motivo_cancelacion")}</div>}
+            {cancelado && <div className="space-y-1 sm:col-span-2"><Label className="text-xs">Motivo (catálogo propio)</Label>
+              <Controller control={control} name="motivo_cancelacion_catalogo" render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value={SIN}>Sin clasificar</SelectItem>{motivos("cancelacion", field.value).map((m) => <SelectItem key={m.id} value={m.nombre}>{m.nombre}</SelectItem>)}</SelectContent>
+                </Select>
+              )} />
+            </div>}
             <Controller control={control} name="es_prueba" render={({ field }) => (
               <div className="flex items-start gap-2 sm:col-span-4">
                 <Checkbox id="pedido-prueba" checked={field.value} onCheckedChange={(c) => field.onChange(c === true)} className="mt-0.5" />

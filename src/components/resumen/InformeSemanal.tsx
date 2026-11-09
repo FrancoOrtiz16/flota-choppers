@@ -38,6 +38,7 @@ export function InformeSemanal({ informe }: { informe: InformeReunion }) {
       <div className="min-w-0"><h2 className="mb-4 text-xl font-bold">Pedidos por día</h2><div className="h-72 w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={informe.dias.map((d) => ({ ...d, fecha: formatFecha(d.dia).slice(0, 5) }))}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="fecha" stroke="var(--muted-foreground)" fontSize={12} /><YAxis allowDecimals={false} stroke="var(--muted-foreground)" fontSize={12} width={40}/><Tooltip contentStyle={{ background: "var(--card)", borderColor: "var(--border)", color: "var(--foreground)" }}/><Legend /><Bar name="Pedidos" dataKey="pedidos" fill="var(--primary)" radius={[4,4,0,0]} /><Bar name="Entregados" dataKey="entregados" fill="var(--state-activo)" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer></div></div>
       <div><h2 className="mb-4 text-xl font-bold">Tiempos del equipo</h2><dl className="divide-y border-y"><div className="flex justify-between gap-3 py-3"><dt>Entrega ASAP</dt><dd className="font-bold tabular-nums">{min(asap?.promedio_min)}</dd></div><div className="flex justify-between gap-3 py-3"><dt>Entrega programada</dt><dd className="font-bold tabular-nums">{min(prog?.promedio_min)}</dd></div>{!!informe.puntualidad?.con_hora && <div className="flex justify-between gap-3 py-3"><dt>Programados a tiempo</dt><dd className="text-right font-bold tabular-nums">{pct(informe.puntualidad.porcentaje_a_tiempo)}<span className="block text-xs font-normal text-muted-foreground">{informe.puntualidad.a_tiempo} de {informe.puntualidad.con_hora} · {informe.puntualidad.tarde_leve} tarde leve · {informe.puntualidad.tarde} tarde</span></dd></div>}{STAGES.map((s) => { const sinJust = s.key === "espera_asignacion" ? undefined : informe.etapas[`${s.key}_sin_justificadas`]; return <div key={s.key} className="flex justify-between gap-3 py-3 text-sm"><dt className="text-muted-foreground">{s.name}</dt><dd className="shrink-0 text-right tabular-nums">{min(informe.etapas[s.key])}{s.key !== "espera_asignacion" && <span className="block text-xs text-muted-foreground" title="Sin los pedidos con esta etapa justificada">sin justificadas {min(sinJust)}</span>}</dd></div>; })}</dl><p className="mt-2 text-xs text-muted-foreground">Arriba, el promedio real; debajo, sin los pedidos que tienen esa etapa justificada.</p></div>
     </section>
+    <CalidadSemana informe={informe} />
     <ChopperScore filas={informe.score} />
     <Tardanzas filas={informe.tardanzas.filter((t) => visibles.has(t.codigo))} filtrado={flota !== "todas" || !!buscar} />
     <section className="min-w-0"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Comparación entre choppers</h2><Button variant="outline" size="sm" onClick={exportar} disabled={!filas.length}><Download />CSV</Button></div>
@@ -52,6 +53,22 @@ export function InformeSemanal({ informe }: { informe: InformeReunion }) {
     </section>
     {!informe.general.pedidos && <p className="border-t py-8 text-center text-muted-foreground">No hay pedidos registrados para esta semana.</p>}
   </div>;
+}
+
+// Tasa de calificación, casos de calificación baja y temas de los comentarios de la semana.
+function CalidadSemana({ informe }: { informe: InformeReunion }) {
+  const c = informe.calidad;
+  if (!c?.entregados && !informe.temas.length) return null;
+  const max = Math.max(1, ...informe.temas.map((t) => t.pedidos));
+  return <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    <div><h2 className="mb-4 text-xl font-bold">Calidad del servicio</h2><dl className="divide-y border-y">
+      <div className="flex justify-between gap-3 py-3"><dt>Pedidos calificados</dt><dd className="text-right font-bold tabular-nums">{pct(c?.tasa_calificacion)}<span className="block text-xs font-normal text-muted-foreground">{c?.calificados ?? 0} de {c?.entregados ?? 0} entregados</span></dd></div>
+      <div className="flex justify-between gap-3 py-3"><dt>Casos de calificación baja</dt><dd className="text-right font-bold tabular-nums">{c?.casos ?? 0}<span className="block text-xs font-normal text-muted-foreground">{c?.casos_abiertos ?? 0} abiertos</span></dd></div>
+    </dl></div>
+    <div className="min-w-0"><h2 className="mb-1 text-xl font-bold">Temas de los comentarios</h2><p className="mb-4 text-sm text-muted-foreground">Por palabras clave (o corregidos a mano en el pedido). Un comentario puede tener varios temas.</p>
+      {!informe.temas.length ? <p className="text-sm text-muted-foreground">Sin comentarios esta semana.</p> : <ul className="space-y-2">{informe.temas.map((t) => <li key={t.tema} className="grid grid-cols-[9rem_minmax(0,1fr)_auto] items-center gap-3 text-sm"><span>{t.tema}</span><span className="h-2 rounded-full bg-muted"><span className="block h-2 rounded-full bg-[var(--serie-1)]" style={{ width: `${(t.pedidos / max) * 100}%` }} /></span><span className="tabular-nums">{t.pedidos}{t.malas > 0 && <span className="text-muted-foreground"> · {t.malas} con ≤ 3</span>}</span></li>)}</ul>}
+    </div>
+  </section>;
 }
 
 const COLOR_ESTADO: Record<string, string> = { pendiente: "text-state-error", justificado: "text-foreground", no_justificado: "font-semibold text-state-error" };

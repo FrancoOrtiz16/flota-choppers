@@ -1,10 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { formatFecha } from "@/lib/format";
 import { semanaReunionActual, sumarDiasReunion } from "@/lib/reunion";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EstadoVacio } from "@/components/EstadoVacio";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const NIVEL_COLOR: Record<string, string> = {
   "Élite": "bg-primary text-primary-foreground",
@@ -14,6 +19,14 @@ const NIVEL_COLOR: Record<string, string> = {
 };
 
 const num = (v: number | null) => (v ?? 0).toLocaleString("es-VE", { maximumFractionDigits: 1 });
+const pctDe = (v: number | null, max: number) => (v == null ? null : Math.round((v / max) * 1000) / 10);
+// Orden fijo de colores (tokens --serie-n): cada componente conserva su color.
+const COMPONENTES = [
+  { clave: "servicio", nombre: "Servicio", max: 35, color: "var(--serie-1)" },
+  { clave: "tiempos", nombre: "Tiempos", max: 25, color: "var(--serie-2)" },
+  { clave: "efectividad", nombre: "Efectividad", max: 20, color: "var(--serie-3)" },
+  { clave: "compromiso", nombre: "Compromiso", max: 20, color: "var(--serie-4)" },
+] as const;
 
 type FilaScore = {
   semana: string | null;
@@ -38,10 +51,33 @@ export function ScoreChopper({ chopperId }: { chopperId: string }) {
         .select("semana, score, nivel, servicio, tiempos, efectividad, compromiso, entregados, asignados, sin_confirmar, calificacion")
         .eq("chopper_id", chopperId)
         .order("semana", { ascending: false })
-        .limit(8);
+        .limit(12);
       if (error) throw error;
       return (data ?? []) as FilaScore[];
     },
+  });
+
+  // Meta personal de Score (choppers.meta_score), editable aquí.
+  const qc = useQueryClient();
+  const { data: meta } = useQuery({
+    queryKey: ["choppers", chopperId, "meta_score"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("choppers").select("meta_score").eq("id", chopperId).maybeSingle();
+      if (error) throw error;
+      return data?.meta_score == null ? null : Number(data.meta_score);
+    },
+  });
+  const [metaTexto, setMetaTexto] = useState("");
+  useEffect(() => setMetaTexto(meta == null ? "" : String(meta)), [meta]);
+  const guardarMeta = useMutation({
+    mutationFn: async () => {
+      const v = metaTexto.trim() === "" ? null : Number(metaTexto);
+      if (v != null && (!Number.isFinite(v) || v < 0 || v > 100)) throw new Error("La meta va de 0 a 100.");
+      const { error } = await supabase.from("choppers").update({ meta_score: v }).eq("id", chopperId);
+      if (error) throw new Error(error.message.includes("row-level security") ? "No tienes permiso para editar la meta." : "No se pudo guardar la meta.");
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["choppers", chopperId, "meta_score"] }); toast.success("Meta guardada"); },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   if (isLoading) return <Skeleton className="h-48" />;
@@ -50,6 +86,11 @@ export function ScoreChopper({ chopperId }: { chopperId: string }) {
   const actual = filas.find((f) => f.semana === semanaReunionActual()) ?? filas[0];
   if (!actual) return <EstadoVacio titulo="Sin Chopper Score todavía" />;
   const historial = filas.filter((f) => f !== actual);
+  // Tendencia: de la semana más antigua a la más reciente. Los componentes van en % de su máximo para compararlos en una escala.
+  const tendencia = [...filas].reverse().map((f) => ({
+    semana: f.semana ? formatFecha(f.semana).slice(0, 5) : "—",
+    score: f.score, servicio: pctDe(f.servicio, 35), tiempos: pctDe(f.tiempos, 25), efectividad: pctDe(f.efectividad, 20), compromiso: pctDe(f.compromiso, 20),
+  }));
   const partes: [string, number | null, number][] = [
     ["Servicio al cliente", actual.servicio, 35],
     ["Tiempos", actual.tiempos, 25],
@@ -84,6 +125,44 @@ export function ScoreChopper({ chopperId }: { chopperId: string }) {
               </div>
             </div>
           ))}
+        </div>
+      </Card>
+
+      <Card className="space-y-3 p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 className="font-semibold">Score de las últimas {filas.length} semanas</h3>
+            <p className="text-xs text-muted-foreground">{meta != null ? `Meta personal: ${num(meta)} (línea punteada).` : "Sin meta personal."}</p>
+          </div>
+          <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); guardarMeta.mutate(); }}>
+            <label className="text-xs text-muted-foreground">Meta personal<Input aria-label="Meta personal de Score" className="mt-1 w-24" type="number" min="0" max="100" step="1" placeholder="—" value={metaTexto} onChange={(e) => setMetaTexto(e.target.value)} /></label>
+            <Button size="sm" variant="outline" type="submit" disabled={guardarMeta.isPending || metaTexto === (meta == null ? "" : String(meta))}>Guardar</Button>
+          </form>
+        </div>
+        <div className="h-56 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={tendencia} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--border)" />
+              <XAxis dataKey="semana" stroke="var(--muted-foreground)" fontSize={12} tickLine={false} />
+              <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} stroke="var(--muted-foreground)" fontSize={12} width={32} tickLine={false} />
+              <Tooltip contentStyle={{ background: "var(--card)", borderColor: "var(--border)", color: "var(--foreground)" }} formatter={(v) => [num(v as number), "Score"]} />
+              {meta != null && <ReferenceLine y={meta} stroke="var(--muted-foreground)" strokeDasharray="4 4" label={{ value: `Meta ${num(meta)}`, position: "insideTopRight", fill: "var(--muted-foreground)", fontSize: 12 }} />}
+              <Line type="monotone" dataKey="score" name="Score" stroke="var(--serie-1)" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, stroke: "var(--card)", fill: "var(--serie-1)" }} activeDot={{ r: 5 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        <h3 className="pt-2 font-semibold">Componentes (% de su máximo)</h3>
+        <div className="h-56 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={tendencia} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--border)" />
+              <XAxis dataKey="semana" stroke="var(--muted-foreground)" fontSize={12} tickLine={false} />
+              <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit=" %" stroke="var(--muted-foreground)" fontSize={12} width={44} tickLine={false} />
+              <Tooltip contentStyle={{ background: "var(--card)", borderColor: "var(--border)", color: "var(--foreground)" }} formatter={(v, n) => [`${num(v as number)} %`, n]} />
+              <Legend iconType="plainline" wrapperStyle={{ fontSize: 12, color: "var(--foreground)" }} />
+              {COMPONENTES.map((c) => <Line key={c.clave} type="monotone" dataKey={c.clave} name={`${c.nombre} /${c.max}`} stroke={c.color} strokeWidth={2} dot={{ r: 4, strokeWidth: 2, stroke: "var(--card)", fill: c.color }} activeDot={{ r: 5 }} />)}
+            </LineChart>
+          </ResponsiveContainer>
         </div>
       </Card>
 

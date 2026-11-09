@@ -41,6 +41,9 @@ export const informeReunionSchema = z.object({
   tardanzas: z.array(tardanzaReunionSchema).default([]),
   // Programados con hora pedida: a tiempo / tarde leve / tarde según los límites de Configuración.
   puntualidad: z.object({ con_hora: numero, a_tiempo: numero, tarde_leve: numero, tarde: numero, porcentaje_a_tiempo: numero }).nullable().optional(),
+  // Tasa de calificación y casos de calificación baja; temas de los comentarios (sin el texto de los comentarios).
+  calidad: z.object({ entregados: numero, calificados: numero, tasa_calificacion: numero, casos: numero, casos_abiertos: numero }).nullable().optional(),
+  temas: z.array(z.object({ tema: z.string(), pedidos: z.number(), malas: z.number() })).default([]),
   compartido_at: z.string().optional(), vence_at: z.string().optional(),
 });
 export type InformeReunion = z.infer<typeof informeReunionSchema>;
