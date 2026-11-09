@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { FileDown } from "lucide-react";
 import {
-  COLUMNAS_EXPORT, cargarMetas, cargarPedidosFeedback, descargarCsv, estandarVigente, filaExport, formatDia, lunesDe,
+  COLUMNAS_EXPORT, reales, cargarMetas, cargarPedidosFeedback, descargarCsv, estandarVigente, filaExport, formatDia, lunesDe,
   metasPorChopper, periodoAnterior, useEstandares,
 } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
@@ -23,9 +23,10 @@ export function ExportarFeedback({ desde, hasta, onDesde, onHasta }: { desde: st
     setCargando(true);
     try {
       const previo2 = periodoAnterior(previo.desde, previo.hasta);
+      // El reporte no lleva pedidos de prueba.
       const [actuales, anteriores, metas] = await Promise.all([
-        cargarPedidosFeedback(desde, hasta),
-        anterior ? cargarPedidosFeedback(previo.desde, previo.hasta) : Promise.resolve([]),
+        cargarPedidosFeedback(desde, hasta).then(reales),
+        anterior ? cargarPedidosFeedback(previo.desde, previo.hasta).then(reales) : Promise.resolve([]),
         cargarMetas(lunesDe(anterior ? previo2.desde : previo.desde), previo.hasta),
       ]);
       // Mismos estándares en todas las filas: los vigentes al cierre del período actual.

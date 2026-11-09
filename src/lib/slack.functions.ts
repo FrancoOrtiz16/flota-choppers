@@ -122,6 +122,7 @@ export const enviarTiemposSlack = createServerFn({ method: "POST" })
         .gte("entregado_at", `${desde}T00:00:00-04:00`)
         .lt("entregado_at", `${diaSiguiente(hasta)}T00:00:00-04:00`)
         .or("cancelado.is.null,cancelado.eq.false")
+        .eq("es_prueba", false)
         .order("entregado_at")
         .range(pag, pag + PAGINA - 1);
       if (data.chopperId) q = q.eq("chopper_id", data.chopperId);

@@ -151,8 +151,8 @@ function Flota() {
           <Input placeholder="Buscar por nombre, cédula o ID…" value={busca} onChange={(e) => setBusca(e.target.value)} className="max-w-xs" />
           {tab !== "retirados" && (
             <Select value={estado} onValueChange={setEstado}>
-              <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="todos">Activos e inactivos</SelectItem>{["Activo", "Inactivo"].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+              <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="todos">Activos, inactivos y por completar</SelectItem>{["Activo", "Inactivo", "Por completar"].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
             </Select>
           )}
           <Select value={tipo} onValueChange={setTipo}>

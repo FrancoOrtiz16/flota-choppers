@@ -19,6 +19,7 @@ import { Route as AuthenticatedAsistenciaRouteImport } from './routes/_authentic
 import { Route as AuthenticatedConfiguracionRouteImport } from './routes/_authenticated/configuracion'
 import { Route as AuthenticatedDeudasRouteImport } from './routes/_authenticated/deudas'
 import { Route as AuthenticatedDocumentosRouteImport } from './routes/_authenticated/documentos'
+import { Route as AuthenticatedEstadoDatosRouteImport } from './routes/_authenticated/estado-datos'
 import { Route as AuthenticatedFeedbackRouteImport } from './routes/_authenticated/feedback'
 import { Route as AuthenticatedFlotaRouteImport } from './routes/_authenticated/flota'
 import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
@@ -87,6 +88,12 @@ const AuthenticatedDocumentosRoute = AuthenticatedDocumentosRouteImport.update({
   path: '/documentos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEstadoDatosRoute =
+  AuthenticatedEstadoDatosRouteImport.update({
+    id: '/estado-datos',
+    path: '/estado-datos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedFeedbackRoute = AuthenticatedFeedbackRouteImport.update({
   id: '/feedback',
   path: '/feedback',
@@ -186,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/deudas': typeof AuthenticatedDeudasRoute
   '/documentos': typeof AuthenticatedDocumentosRoute
+  '/estado-datos': typeof AuthenticatedEstadoDatosRoute
   '/feedback': typeof AuthenticatedFeedbackRoute
   '/flota': typeof AuthenticatedFlotaRoute
   '/historial': typeof AuthenticatedHistorialRoute
@@ -213,6 +221,7 @@ export interface FileRoutesByTo {
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/deudas': typeof AuthenticatedDeudasRoute
   '/documentos': typeof AuthenticatedDocumentosRoute
+  '/estado-datos': typeof AuthenticatedEstadoDatosRoute
   '/feedback': typeof AuthenticatedFeedbackRoute
   '/flota': typeof AuthenticatedFlotaRoute
   '/historial': typeof AuthenticatedHistorialRoute
@@ -243,6 +252,7 @@ export interface FileRoutesById {
   '/_authenticated/configuracion': typeof AuthenticatedConfiguracionRoute
   '/_authenticated/deudas': typeof AuthenticatedDeudasRoute
   '/_authenticated/documentos': typeof AuthenticatedDocumentosRoute
+  '/_authenticated/estado-datos': typeof AuthenticatedEstadoDatosRoute
   '/_authenticated/feedback': typeof AuthenticatedFeedbackRoute
   '/_authenticated/flota': typeof AuthenticatedFlotaRoute
   '/_authenticated/historial': typeof AuthenticatedHistorialRoute
@@ -274,6 +284,7 @@ export interface FileRouteTypes {
     | '/configuracion'
     | '/deudas'
     | '/documentos'
+    | '/estado-datos'
     | '/feedback'
     | '/flota'
     | '/historial'
@@ -301,6 +312,7 @@ export interface FileRouteTypes {
     | '/configuracion'
     | '/deudas'
     | '/documentos'
+    | '/estado-datos'
     | '/feedback'
     | '/flota'
     | '/historial'
@@ -330,6 +342,7 @@ export interface FileRouteTypes {
     | '/_authenticated/configuracion'
     | '/_authenticated/deudas'
     | '/_authenticated/documentos'
+    | '/_authenticated/estado-datos'
     | '/_authenticated/feedback'
     | '/_authenticated/flota'
     | '/_authenticated/historial'
@@ -432,6 +445,13 @@ declare module '@tanstack/react-router' {
       path: '/documentos'
       fullPath: '/documentos'
       preLoaderRoute: typeof AuthenticatedDocumentosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/estado-datos': {
+      id: '/_authenticated/estado-datos'
+      path: '/estado-datos'
+      fullPath: '/estado-datos'
+      preLoaderRoute: typeof AuthenticatedEstadoDatosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/feedback': {
@@ -561,6 +581,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConfiguracionRoute: typeof AuthenticatedConfiguracionRoute
   AuthenticatedDeudasRoute: typeof AuthenticatedDeudasRoute
   AuthenticatedDocumentosRoute: typeof AuthenticatedDocumentosRoute
+  AuthenticatedEstadoDatosRoute: typeof AuthenticatedEstadoDatosRoute
   AuthenticatedFeedbackRoute: typeof AuthenticatedFeedbackRoute
   AuthenticatedFlotaRoute: typeof AuthenticatedFlotaRoute
   AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
@@ -582,6 +603,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedConfiguracionRoute: AuthenticatedConfiguracionRoute,
   AuthenticatedDeudasRoute: AuthenticatedDeudasRoute,
   AuthenticatedDocumentosRoute: AuthenticatedDocumentosRoute,
+  AuthenticatedEstadoDatosRoute: AuthenticatedEstadoDatosRoute,
   AuthenticatedFeedbackRoute: AuthenticatedFeedbackRoute,
   AuthenticatedFlotaRoute: AuthenticatedFlotaRoute,
   AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,

@@ -14,7 +14,9 @@ export const FLOTAS = [
   { codigo: "MG", nombre: "Motos Guarenas-Guatire", clase: "bg-fleet-mg", texto: "text-fleet-mg", borde: "border-fleet-mg" },
 ] as const;
 export type FlotaCodigo = (typeof FLOTAS)[number]["codigo"];
-export const flotaInfo = (c: string | null | undefined) => FLOTAS.find((f) => f.codigo === c) ?? FLOTAS[0];
+// Flota provisional de los choppers «Por completar» que crea la importación de pedidos.
+export const FLOTA_PENDIENTE = { codigo: "PC", nombre: "Flota por completar", clase: "bg-muted", texto: "text-muted-foreground", borde: "border-muted" } as const;
+export const flotaInfo = (c: string | null | undefined) => (c === FLOTA_PENDIENTE.codigo ? FLOTA_PENDIENTE : FLOTAS.find((f) => f.codigo === c) ?? FLOTAS[0]);
 
 // Zona operativa de cada flota: al enviar la lista de activos se separan Caracas y Guarenas-Guatire.
 export const ZONAS = [
@@ -77,4 +79,5 @@ export const estadoClase: Record<string, string> = {
   Activo: "bg-state-activo/15 text-state-activo border-state-activo/30",
   Inactivo: "bg-state-inactivo/15 text-state-inactivo border-state-inactivo/30",
   Retirado: "bg-state-retirado/15 text-state-retirado border-state-retirado/30",
+  "Por completar": "bg-state-error/10 text-state-error border-state-error/30 border-dashed",
 };

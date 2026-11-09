@@ -18,20 +18,28 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const SIN = "__sin";
+// «Por completar»: chopper creado por la importación de pedidos; mientras siga así puede tener flota «PC»,
+// cédula provisional y WhatsApp vacío (la base exige los datos reales para pasarlo a otro estado).
+const POR_COMPLETAR = "Por completar";
 const esquema = z.object({
   nombre: z.string().trim().min(3, "Escribe el nombre completo"),
-  cedula: z.string().regex(/^[0-9]{5,10}$/, "La cédula debe ser numérica (5 a 10 dígitos)"),
+  cedula: z.string(),
   correo: z.string().trim().email("Correo no válido").or(z.literal("")),
-  whatsapp: z.string().regex(/^04[0-9]{9}$/, "11 dígitos y empieza por 04 (ej. 04141234567)"),
-  flota: z.enum(["CC", "MC", "CG", "MG"]),
+  whatsapp: z.string(),
+  flota: z.enum(["CC", "MC", "CG", "MG", "PC"]),
   vehiculo: z.enum(["Carro", "Moto", "Ambos"]),
   tipo: z.enum(["Fijo", "Regular"]),
-  estado: z.enum(["Activo", "Inactivo", "Retirado"]),
+  estado: z.enum(["Activo", "Inactivo", "Retirado", POR_COMPLETAR]),
   tiene_camisa: z.boolean(),
   firmo_contrato: z.boolean(),
   comentarios: z.string(),
   id_sistema: z.string().trim(),
   lun: z.string(), mar: z.string(), mie: z.string(), jue: z.string(), vie: z.string(), sab: z.string(), dom: z.string(),
+}).superRefine((v, ctx) => {
+  const pendiente = v.estado === POR_COMPLETAR;
+  if (!/^[0-9]{5,10}$/.test(v.cedula) && !(pendiente && v.cedula.startsWith("PC-"))) ctx.addIssue({ code: "custom", path: ["cedula"], message: "La cédula debe ser numérica (5 a 10 dígitos)" });
+  if (!/^04[0-9]{9}$/.test(v.whatsapp) && !(pendiente && v.whatsapp === "")) ctx.addIssue({ code: "custom", path: ["whatsapp"], message: "11 dígitos y empieza por 04 (ej. 04141234567)" });
+  if (!pendiente && v.flota === "PC") ctx.addIssue({ code: "custom", path: ["flota"], message: "Elige la flota" });
 });
 type Valores = z.infer<typeof esquema>;
 
@@ -84,13 +92,15 @@ export function ChopperForm({ abierto, onCerrar, chopper, inicial }: { abierto: 
   });
 
   const tipo = watch("tipo");
+  // La flota provisional se elige al completar el chopper (después ya no se cambia).
+  const porCompletar = chopper?.estado === POR_COMPLETAR;
   const semana = watch(["lun", "mar", "mie", "jue", "vie", "sab", "dom"]);
   const horas = semana.reduce((s, c) => s + Number(turnos?.find((t) => t.codigo === c)?.horas_efectivas ?? 0), 0);
   const turnosDisp = (turnos ?? []).filter((t) => t.aplica_a === "Ambos" || t.aplica_a === tipo);
   const err = (k: keyof Valores) => errors[k] && <p className="text-xs text-destructive">{errors[k]?.message as string}</p>;
   const sel = (name: "flota" | "vehiculo" | "tipo" | "estado", opciones: { v: string; l: string }[]) => (
     <Controller control={control} name={name} render={({ field }) => (
-      <Select value={field.value} onValueChange={field.onChange} disabled={name === "flota" && !!chopper}>
+      <Select value={field.value} onValueChange={field.onChange} disabled={name === "flota" && !!chopper && !porCompletar}>
         <SelectTrigger><SelectValue /></SelectTrigger>
         <SelectContent>{opciones.map((o) => <SelectItem key={o.v} value={o.v}>{o.l}</SelectItem>)}</SelectContent>
       </Select>
@@ -102,16 +112,19 @@ export function ChopperForm({ abierto, onCerrar, chopper, inicial }: { abierto: 
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
         <DialogHeader><DialogTitle>{chopper ? `Editar ${chopper.codigo}` : "Nuevo chopper"}</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit((v) => guardar.mutate(v))} className="space-y-6">
+          {porCompletar && (
+            <Alert><Info className="h-4 w-4" /><AlertDescription>Lo creó la importación de pedidos porque su ID del sistema o su cédula no estaban en la flota. Completa nombre, cédula, WhatsApp, flota, tipo y vehículo y pásalo a Activo o Inactivo.</AlertDescription></Alert>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1 sm:col-span-2"><Label>Nombre completo</Label><Input {...register("nombre")} />{err("nombre")}</div>
             <div className="space-y-1"><Label>Cédula</Label><Input inputMode="numeric" {...register("cedula")} />{err("cedula")}</div>
             <div className="space-y-1"><Label>WhatsApp</Label><Input inputMode="numeric" placeholder="04141234567" {...register("whatsapp")} />{err("whatsapp")}</div>
             <div className="space-y-1"><Label>Correo (opcional)</Label><Input type="email" {...register("correo")} />{err("correo")}</div>
             <div className="space-y-1"><Label>ID en el sistema de pedidos (opcional)</Label><Input {...register("id_sistema")} /></div>
-            <div className="space-y-1"><Label>Flota{chopper && " (no editable)"}</Label>{sel("flota", FLOTAS.map((f) => ({ v: f.codigo, l: `${f.codigo} · ${f.nombre}` })))}</div>
+            <div className="space-y-1"><Label>Flota{chopper && !porCompletar && " (no editable)"}</Label>{sel("flota", [...(porCompletar ? [{ v: "PC", l: "Por elegir" }] : []), ...FLOTAS.map((f) => ({ v: f.codigo, l: `${f.codigo} · ${f.nombre}` }))])}{err("flota")}</div>
             <div className="space-y-1"><Label>Vehículo</Label>{sel("vehiculo", ["Carro", "Moto", "Ambos"].map((x) => ({ v: x, l: x })))}</div>
             <div className="space-y-1"><Label>Tipo</Label>{sel("tipo", ["Fijo", "Regular"].map((x) => ({ v: x, l: x })))}</div>
-            <div className="space-y-1"><Label>Estado</Label>{sel("estado", ["Activo", "Inactivo", "Retirado"].map((x) => ({ v: x, l: x })))}</div>
+            <div className="space-y-1"><Label>Estado</Label>{sel("estado", [...(porCompletar ? [POR_COMPLETAR] : []), "Activo", "Inactivo", "Retirado"].map((x) => ({ v: x, l: x })))}</div>
             <Controller control={control} name="tiene_camisa" render={({ field }) => (
               <div className="flex items-center gap-2"><Switch checked={field.value} onCheckedChange={field.onChange} /><Label>¿Tiene camisa?</Label></div>)} />
             <Controller control={control} name="firmo_contrato" render={({ field }) => (

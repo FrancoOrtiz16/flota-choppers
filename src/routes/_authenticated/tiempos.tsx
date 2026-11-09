@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, Braces, CheckCircle2, FileJson, Link2, RotateCcw, Timer, Upload, X, XCircle } from "lucide-react";
+import { AlertTriangle, Braces, CheckCircle2, ClipboardCheck, FileJson, Link2, RotateCcw, Timer, Upload, UserPlus, X, XCircle } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,10 +46,11 @@ const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 class CargaInterrumpida extends Error { constructor(mensaje: string, readonly parcial: Resultado) { super(mensaje); } }
 type Resultado = { total: number; nuevos: number; actualizados: number; sin_cambios: number; sin_chopper: number; asignados_por: Record<string, number>; codigos_sin_chopper: string[]; reasignados: number };
 type FiltroVista = "todos" | "avisos" | "sin_chopper" | "errores";
-// Etapas en el mismo orden que el resto de la app (Feedback, Resumen). La espera de asignación llega hasta la primera asignación.
+// Etapas en el mismo orden y con las mismas marcas que la base (orders_tiempos). La espera de asignación llega hasta la primera asignación;
+// la selección va del inicio del picking (o la llegada, estimada) al último producto (o el checkout), y la caja sigue hasta en camino.
 const ETAPAS: [string, string, string][] = [
-  ["Asignación", "creado_at", "primera_asignacion_at"], ["Llegada", "asignado_at", "picking_at"], ["Selección", "picking_at", "checkout_at"],
-  ["Caja", "checkout_at", "en_camino_at"], ["Entrega", "en_camino_at", "entregado_at"],
+  ["Asignación", "creado_at", "primera_asignacion_at"], ["Llegada", "asignado_at", "picking_at"], ["Selección", "inicio_seleccion", "fin_seleccion"],
+  ["Caja", "fin_seleccion", "en_camino_at"], ["Entrega", "en_camino_at", "entregado_at"],
 ];
 
 function Tiempos() {
@@ -64,6 +65,9 @@ function Tiempos() {
   const [mapeo, setMapeo] = useState<Mapeo>({});
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [filtro, setFiltro] = useState<FiltroVista>("todos");
+  // Reporte previo: la base corre la importación y la deshace (simular_importacion_pedidos), así los conteos son los reales.
+  const [reporte, setReporte] = useState<{ estado: "calculando"; hechos: number; total: number } | { estado: "listo"; r: Resultado } | { estado: "error"; mensaje: string } | null>(null);
+  const corrida = useRef(0);
 
   const sinChopper = useQuery({
     queryKey: ["orders", "sin-chopper"],
@@ -115,6 +119,73 @@ function Tiempos() {
   const visibles = useMemo(() => filas.map((f, i) => ({ f, a: asignacion[i] ?? null, i })).filter(({ f, a }) =>
     filtro === "todos" || (filtro === "avisos" && f.avisos.length) || (filtro === "errores" && f.errores.length) || (filtro === "sin_chopper" && !a && !f.errores.length)), [filas, asignacion, filtro]);
 
+  // Advertencias por pedido para el reporte: las del JSON y, además, el chopper que no está en la flota.
+  const advertencias = useMemo(() => filas.map((f, i) => {
+    if (f.errores.length) return [];
+    const p = f.pedido;
+    const desconocido = !asignacion[i] && (p.id_chopper_sistema || p.cedula_chopper)
+      ? [`Chopper desconocido (${[p.id_chopper_sistema && `ID ${p.id_chopper_sistema}`, p.cedula_chopper && `cédula ${p.cedula_chopper}`].filter(Boolean).join(", ")}).`] : [];
+    return [...f.avisos, ...desconocido];
+  }), [filas, asignacion]);
+  const conAdvertencias = advertencias.filter((a) => a.length).length;
+  const pendientes = cargables.filter((f) => !f.pedido.entregado_at && !f.pedido.cancelado).length;
+  // Choppers que trae el JSON y no están en la flota (ni por ID del sistema ni por cédula): se pueden crear «Por completar».
+  const desconocidos = useMemo(() => {
+    const mapa = new Map<string, { id_sistema: string | null; cedula: string | null; nombre: string | null; telefono: string | null; vehiculos: string[]; pedidos: number }>();
+    filas.forEach((f, i) => {
+      const p = f.pedido;
+      if (f.errores.length || asignacion[i] || (!p.id_chopper_sistema && !p.cedula_chopper)) return;
+      const clave = p.id_chopper_sistema ? `id:${p.id_chopper_sistema}` : `ced:${(p.cedula_chopper ?? "").replace(/\D/g, "")}`;
+      const c = mapa.get(clave) ?? { id_sistema: p.id_chopper_sistema, cedula: p.cedula_chopper, nombre: null, telefono: null, vehiculos: [], pedidos: 0 };
+      c.nombre ??= p.nombre_chopper; c.telefono ??= p.telefono_chopper; c.cedula ??= p.cedula_chopper;
+      if (p.vehiculo_pedido) c.vehiculos.push(p.vehiculo_pedido);
+      c.pedidos++;
+      mapa.set(clave, c);
+    });
+    return [...mapa.values()].sort((a, b) => b.pedidos - a.pedidos);
+  }, [filas, asignacion]);
+
+  // Cada cambio en el JSON, el mapeo o la flota vuelve a calcular el reporte (la corrida vieja se descarta).
+  useEffect(() => {
+    if (!registros || !mapeo["codigo_pedido"] || !cargables.length) { setReporte(null); return; }
+    const id = ++corrida.current;
+    const pedidos = cargables.map((f) => f.pedido);
+    const lotes = Math.ceil(pedidos.length / LOTE);
+    setReporte({ estado: "calculando", hechos: 0, total: lotes });
+    const temporizador = setTimeout(async () => {
+      const total: Resultado = { total: 0, nuevos: 0, actualizados: 0, sin_cambios: 0, sin_chopper: 0, asignados_por: {}, codigos_sin_chopper: [], reasignados: 0 };
+      for (let i = 0; i < pedidos.length; i += LOTE) {
+        if (corrida.current !== id) return;
+        const { data, error } = await supabase.rpc("simular_importacion_pedidos", { _pedidos: pedidos.slice(i, i + LOTE) as never });
+        if (corrida.current !== id) return;
+        if (error) { setReporte({ estado: "error", mensaje: error.message.includes("permiso") ? "No tienes permiso para cargar pedidos." : `No se pudo calcular el reporte: ${error.message}` }); return; }
+        const r = data as unknown as Resultado;
+        total.total += r.total; total.nuevos += r.nuevos; total.actualizados += r.actualizados; total.sin_cambios += r.sin_cambios; total.sin_chopper += r.sin_chopper;
+        setReporte({ estado: "calculando", hechos: i / LOTE + 1, total: lotes });
+      }
+      setReporte({ estado: "listo", r: total });
+    }, 500);
+    return () => clearTimeout(temporizador);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filas, choppers]);
+
+  const crearChoppers = useMutation({
+    mutationFn: async () => {
+      const lista = desconocidos.map((c) => {
+        const motos = c.vehiculos.filter((v) => v === "Moto").length;
+        return { id_sistema: c.id_sistema, cedula: c.cedula, nombre: c.nombre, telefono: c.telefono, vehiculo: c.vehiculos.length ? (motos * 2 >= c.vehiculos.length ? "Moto" : "Carro") : null };
+      });
+      const { data, error } = await supabase.rpc("crear_choppers_por_completar", { _choppers: lista as never });
+      if (error) throw new Error(error.message.includes("permiso") ? "No tienes permiso para crear choppers." : "No se pudieron crear los choppers.");
+      return Number(data ?? 0);
+    },
+    onSuccess: (n) => {
+      toast.success(n === 1 ? "1 chopper creado «Por completar»" : `${n} choppers creados «Por completar»`, { description: "Complétalos en Flota (nombre, cédula, WhatsApp, flota, tipo y vehículo)." });
+      qc.invalidateQueries({ queryKey: ["choppers"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const cargar = useMutation({
     mutationFn: async () => {
       if (!mapeo["codigo_pedido"]) throw new Error("Elige qué dato del JSON es el código del pedido.");
@@ -146,6 +217,8 @@ function Tiempos() {
     },
     onSettled: () => setProgreso(null),
     onSuccess: (r) => {
+      // Ya guardado: el reporte previo deja de valer (se vuelve a calcular si cambia el JSON o el mapeo).
+      corrida.current++; setReporte(null);
       setResultado(r);
       toast.success(`Carga lista: ${r.nuevos} nuevos, ${r.actualizados} actualizados`);
       qc.invalidateQueries({ queryKey: ["orders"] });
@@ -247,18 +320,33 @@ function Tiempos() {
         )}
 
         {registros && (
-          <Card className="space-y-4 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <Card className="space-y-4 border-primary/40 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="font-semibold">Vista previa</h2>
-                <p className="text-sm text-muted-foreground">
-                  {cargables.length} de {filas.length} pedidos listos para cargar · horas en hora de Caracas
+                <h2 className="flex items-center gap-2 font-semibold"><ClipboardCheck className="h-4 w-4 text-primary" />Reporte antes de guardar</h2>
+                <p className="max-w-3xl text-sm text-muted-foreground">
+                  Lo que pasaría al importar, calculado por la base sin guardar nada. Revisa las advertencias y confirma. Los datos que no vengan en el JSON no borran lo que el pedido ya tenía.
                 </p>
               </div>
-              <Button size="lg" disabled={!cargables.length || cargar.isPending || !mapeo["codigo_pedido"]} onClick={() => cargar.mutate()}>
-                <Timer className="mr-1 h-4 w-4" />{cargar.isPending ? "Cargando…" : `Cargar ${cargables.length} pedidos`}
+              <Button size="lg" disabled={!cargables.length || cargar.isPending || !mapeo["codigo_pedido"] || reporte?.estado !== "listo"} onClick={() => cargar.mutate()}>
+                <Timer className="mr-1 h-4 w-4" />{cargar.isPending ? "Importando…" : `Confirmar importación (${cargables.length})`}
               </Button>
             </div>
+            {!mapeo["codigo_pedido"] ? <p className="text-sm text-state-error">Elige qué dato del JSON es el código del pedido.</p>
+              : reporte?.estado === "calculando" ? (
+                <div className="space-y-1"><Progress value={(reporte.hechos / Math.max(reporte.total, 1)) * 100} /><p className="text-sm text-muted-foreground">Calculando el reporte… lote {Math.min(reporte.hechos + 1, reporte.total)} de {reporte.total}</p></div>
+              ) : reporte?.estado === "error" ? <p className="text-sm text-state-error">{reporte.mensaje}</p>
+              : reporte?.estado === "listo" ? (
+                <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                  <Dato titulo="Nuevos" valor={reporte.r.nuevos} />
+                  <Dato titulo="Actualizados" valor={reporte.r.actualizados} />
+                  <Dato titulo="Sin cambios" valor={reporte.r.sin_cambios} />
+                  <Dato titulo="Pendientes (sin entregar ni cancelar)" valor={pendientes} />
+                  <Dato titulo="Con advertencias" valor={conAdvertencias} alerta={conAdvertencias > 0} />
+                  <Dato titulo="Quedarían sin chopper" valor={reporte.r.sin_chopper} alerta={reporte.r.sin_chopper > 0} />
+                </div>
+              ) : null}
+            {conteo.errores > 0 && <p className="text-sm text-state-error">{conteo.errores} pedidos no se cargan (sin código).</p>}
             {progreso && (
               <div className="space-y-1 rounded-lg border p-3">
                 <Progress value={(progreso.hechos / progreso.total) * 100} />
@@ -267,6 +355,43 @@ function Tiempos() {
                 </p>
               </div>
             )}
+            {desconocidos.length > 0 && (
+              <div className="space-y-2 rounded-lg border border-state-inactivo/40 bg-state-inactivo/5 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">{desconocidos.length === 1 ? "1 chopper no está en la flota" : `${desconocidos.length} choppers no están en la flota`} ({desconocidos.reduce((a, c) => a + c.pedidos, 0)} pedidos)</p>
+                  <Button size="sm" variant="outline" disabled={crearChoppers.isPending} onClick={() => crearChoppers.mutate()}>
+                    <UserPlus className="mr-1 h-4 w-4" />{crearChoppers.isPending ? "Creando…" : `Crear ${desconocidos.length === 1 ? "el chopper" : `los ${desconocidos.length} choppers`} «Por completar»`}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">Ni su ID del sistema ni su cédula existen. Créalos «Por completar» para que sus pedidos no queden sin chopper; después completa en Flota su nombre, flota, tipo y vehículo.</p>
+                <ul className="grid gap-1 text-sm sm:grid-cols-2">
+                  {desconocidos.slice(0, 20).map((c) => <li key={`${c.id_sistema}-${c.cedula}`}>{c.nombre ?? "Sin nombre"} · {[c.id_sistema && `ID ${c.id_sistema}`, c.cedula && `cédula ${c.cedula}`].filter(Boolean).join(" · ")} · <span className="text-muted-foreground">{c.pedidos} pedidos</span></li>)}
+                </ul>
+                {desconocidos.length > 20 && <p className="text-xs text-muted-foreground">Y {desconocidos.length - 20} más.</p>}
+              </div>
+            )}
+            {conAdvertencias > 0 && (
+              <details className="rounded-lg border p-3 text-sm">
+                <summary className="cursor-pointer font-semibold">Advertencias por pedido ({conAdvertencias})</summary>
+                <ul className="mt-2 max-h-80 space-y-1 overflow-y-auto">
+                  {filas.flatMap((f, i) => advertencias[i]?.length ? [<li key={i}><span className="font-mono font-semibold">{f.pedido.codigo_pedido}</span>: <span className="text-state-inactivo">{advertencias[i]!.join(" · ")}</span></li>] : []).slice(0, 300)}
+                </ul>
+                {conAdvertencias > 300 && <p className="mt-1 text-xs text-muted-foreground">Se muestran 300; en la vista previa, «Con avisos» lista todos.</p>}
+              </details>
+            )}
+          </Card>
+        )}
+
+        {registros && (
+          <Card className="space-y-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-semibold">Vista previa</h2>
+                <p className="text-sm text-muted-foreground">
+                  {cargables.length} de {filas.length} pedidos listos para cargar · horas en hora de Caracas
+                </p>
+              </div>
+            </div>
             <div className="flex flex-wrap gap-2">
               {([["todos", `Todos (${filas.length})`], ["sin_chopper", `Sin chopper (${conteo.sin_chopper})`], ["avisos", `Con avisos (${conteo.avisos})`], ["errores", `No se cargan (${conteo.errores})`]] as const).map(([v, t]) => (
                 <Button key={v} size="sm" variant={filtro === v ? "default" : "outline"} onClick={() => setFiltro(v)}>{t}</Button>
@@ -282,7 +407,9 @@ function Tiempos() {
                   <TableBody>
                     {visibles.slice(0, MAX_VISTA).map(({ f, a, i }) => {
                       const p = f.pedido;
-                      const marca = (c: string) => (c === "primera_asignacion_at" ? p.primera_asignacion_at ?? p.asignado_at : p[c as keyof typeof p] as string | null);
+                      const marca = (c: string) => (c === "primera_asignacion_at" ? p.primera_asignacion_at ?? p.asignado_at
+                        : c === "inicio_seleccion" ? p.inicio_picking_at ?? p.picking_at : c === "fin_seleccion" ? p.ultimo_producto_at ?? p.checkout_at
+                        : p[c as keyof typeof p] as string | null);
                       const reasignado = !!p.reasignaciones || !!(p.primera_asignacion_at && p.asignado_at && p.primera_asignacion_at < p.asignado_at);
                       return (
                         <TableRow key={i} className={f.errores.length ? "bg-state-error/5" : ""}>
@@ -302,7 +429,7 @@ function Tiempos() {
                           <TableCell className="text-sm"><Calificacion valor={p.calificacion_cliente} comentario={p.comentario_cliente} predefinidos={p.comentarios_predefinidos} /></TableCell>
                           <TableCell className="max-w-72 text-xs">
                             {f.errores.map((x) => <p key={x} className="flex gap-1 text-state-error"><XCircle className="h-3.5 w-3.5 shrink-0" />{x}</p>)}
-                            {f.avisos.map((x) => <p key={x} className="flex gap-1 text-state-inactivo"><AlertTriangle className="h-3.5 w-3.5 shrink-0" />{x}</p>)}
+                            {(advertencias[i] ?? f.avisos).map((x) => <p key={x} className="flex gap-1 text-state-inactivo"><AlertTriangle className="h-3.5 w-3.5 shrink-0" />{x}</p>)}
                           </TableCell>
                         </TableRow>
                       );

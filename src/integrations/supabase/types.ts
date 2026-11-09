@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      ajustes_puntualidad: {
+        Row: {
+          a_tiempo_max_min: number
+          id: boolean
+          tarde_leve_max_min: number
+          updated_at: string
+        }
+        Insert: {
+          a_tiempo_max_min?: number
+          id?: boolean
+          tarde_leve_max_min?: number
+          updated_at?: string
+        }
+        Update: {
+          a_tiempo_max_min?: number
+          id?: boolean
+          tarde_leve_max_min?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       aprobados_ya_registrados: {
         Row: {
           candidato_id: string
@@ -1045,6 +1066,36 @@ export type Database = {
           },
         ]
       }
+      importaciones_pedidos: {
+        Row: {
+          actualizados: number
+          created_at: string
+          id: string
+          nuevos: number
+          sin_chopper: number
+          total: number
+          usuario: string | null
+        }
+        Insert: {
+          actualizados: number
+          created_at?: string
+          id?: string
+          nuevos: number
+          sin_chopper: number
+          total: number
+          usuario?: string | null
+        }
+        Update: {
+          actualizados?: number
+          created_at?: string
+          id?: string
+          nuevos?: number
+          sin_chopper?: number
+          total?: number
+          usuario?: string | null
+        }
+        Relationships: []
+      }
       incidencias: {
         Row: {
           chopper_id: string
@@ -1303,6 +1354,63 @@ export type Database = {
           },
         ]
       }
+      justificaciones: {
+        Row: {
+          actualizado_at: string
+          actualizado_por: string | null
+          adjunto_path: string | null
+          creado_at: string
+          creado_por: string | null
+          detalle: string
+          estado: string
+          etapa: string
+          id: string
+          motivo_id: string | null
+          pedido_id: string
+        }
+        Insert: {
+          actualizado_at?: string
+          actualizado_por?: string | null
+          adjunto_path?: string | null
+          creado_at?: string
+          creado_por?: string | null
+          detalle?: string
+          estado?: string
+          etapa: string
+          id?: string
+          motivo_id?: string | null
+          pedido_id: string
+        }
+        Update: {
+          actualizado_at?: string
+          actualizado_por?: string | null
+          adjunto_path?: string | null
+          creado_at?: string
+          creado_por?: string | null
+          detalle?: string
+          estado?: string
+          etapa?: string
+          id?: string
+          motivo_id?: string | null
+          pedido_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "justificaciones_motivo_id_fkey"
+            columns: ["motivo_id"]
+            isOneToOne: false
+            referencedRelation: "motivos_demora"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "justificaciones_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manual_feedbacks: {
         Row: {
           autor: string | null
@@ -1425,6 +1533,39 @@ export type Database = {
           },
         ]
       }
+      motivos_demora: {
+        Row: {
+          activo: boolean
+          created_at: string
+          descripcion: string
+          etapas: string[]
+          id: string
+          nombre: string
+          orden: number
+          updated_at: string
+        }
+        Insert: {
+          activo?: boolean
+          created_at?: string
+          descripcion?: string
+          etapas?: string[]
+          id?: string
+          nombre: string
+          orden?: number
+          updated_at?: string
+        }
+        Update: {
+          activo?: boolean
+          created_at?: string
+          descripcion?: string
+          etapas?: string[]
+          id?: string
+          nombre?: string
+          orden?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           asignado_at: string | null
@@ -1444,6 +1585,7 @@ export type Database = {
           distancia_km: number | null
           en_camino_at: string | null
           entregado_at: string | null
+          es_prueba: boolean
           estado_origen: string | null
           id: string
           id_chopper_sistema: string | null
@@ -1452,6 +1594,7 @@ export type Database = {
           picking_at: string | null
           primera_asignacion_at: string | null
           productos_eliminados: number | null
+          programado_para: string | null
           reasignaciones: number
           reemplazos_aceptados: number | null
           reemplazos_ofrecidos: number | null
@@ -1479,6 +1622,7 @@ export type Database = {
           distancia_km?: number | null
           en_camino_at?: string | null
           entregado_at?: string | null
+          es_prueba?: boolean
           estado_origen?: string | null
           id?: string
           id_chopper_sistema?: string | null
@@ -1487,6 +1631,7 @@ export type Database = {
           picking_at?: string | null
           primera_asignacion_at?: string | null
           productos_eliminados?: number | null
+          programado_para?: string | null
           reasignaciones?: number
           reemplazos_aceptados?: number | null
           reemplazos_ofrecidos?: number | null
@@ -1514,6 +1659,7 @@ export type Database = {
           distancia_km?: number | null
           en_camino_at?: string | null
           entregado_at?: string | null
+          es_prueba?: boolean
           estado_origen?: string | null
           id?: string
           id_chopper_sistema?: string | null
@@ -1522,6 +1668,7 @@ export type Database = {
           picking_at?: string | null
           primera_asignacion_at?: string | null
           productos_eliminados?: number | null
+          programado_para?: string | null
           reasignaciones?: number
           reemplazos_aceptados?: number | null
           reemplazos_ofrecidos?: number | null
@@ -1972,6 +2119,33 @@ export type Database = {
           productos?: string[]
           telefono?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      query_pedidos: {
+        Row: {
+          created_at: string
+          creado_por: string | null
+          id: string
+          nota: string
+          texto: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          creado_por?: string | null
+          id?: string
+          nota: string
+          texto: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          creado_por?: string | null
+          id?: string
+          nota?: string
+          texto?: string
+          version?: number
         }
         Relationships: []
       }
@@ -3062,11 +3236,14 @@ export type Database = {
           entrega_cliente: number | null
           entrega_desvio: number | null
           entrega_esperada: number | null
+          entrega_maxima: number | null
           entregado_at: string | null
+          es_prueba: boolean | null
           espera_asignacion: number | null
           espera_inicio_picking: number | null
           estado_entrega: string | null
           estado_origen: string | null
+          estado_puntualidad: string | null
           fill_rate: number | null
           flota: string | null
           id: string | null
@@ -3079,10 +3256,13 @@ export type Database = {
           primera_asignacion_at: string | null
           productos_eliminados: number | null
           productos_recogidos: number | null
+          programado_para: string | null
+          puntualidad_min: number | null
           reasignaciones: number | null
           reasignado: boolean | null
           reemplazos_aceptados: number | null
           reemplazos_ofrecidos: number | null
+          seleccion_estimada: boolean | null
           seleccion_productos: number | null
           tiempo_picking: number | null
           tiempo_reasignacion: number | null
@@ -3115,6 +3295,26 @@ export type Database = {
             referencedColumns: ["chopper_id"]
           },
         ]
+      }
+      pedidos_calidad_datos: {
+        Row: {
+          cedula_chopper: string | null
+          chopper_codigo: string | null
+          chopper_id: string | null
+          chopper_nombre: string | null
+          codigo_pedido: string | null
+          comercio: string | null
+          entregado_at: string | null
+          es_prueba: boolean | null
+          estado_origen: string | null
+          fecha: string | null
+          id: string | null
+          id_chopper_sistema: string | null
+          pendiente_24h: boolean | null
+          sin_chopper: boolean | null
+          tiempos_incompletos: boolean | null
+        }
+        Relationships: []
       }
       pedidos_cancelados: {
         Row: {
@@ -3159,6 +3359,7 @@ export type Database = {
       pedidos_feedback: {
         Row: {
           asignado_at: string | null
+          avisos: string | null
           caja: number | null
           calificacion_cliente: number | null
           cancelado: boolean | null
@@ -3178,9 +3379,11 @@ export type Database = {
           entrega_desvio_min: number | null
           entrega_esperada_min: number | null
           entregado_at: string | null
+          es_prueba: boolean | null
           espera_asignacion: number | null
           espera_inicio: number | null
           estado_origen: string | null
+          estado_puntualidad: string | null
           fill_rate: number | null
           fin_seleccion_origen: string | null
           flota: string | null
@@ -3194,6 +3397,8 @@ export type Database = {
           productos_pedidos: number | null
           productos_seleccion: number | null
           productos_surtidos: number | null
+          programado_para: string | null
+          puntualidad_min: number | null
           reasignaciones: number | null
           reasignado: boolean | null
           reemplazos_aceptados: number | null
@@ -3201,6 +3406,8 @@ export type Database = {
           reemplazos_rechazados: number | null
           revisar: string | null
           seleccion: number | null
+          seleccion_estimada: boolean | null
+          tardanzas: Json | null
           tipo_chopper: string | null
           tipo_programacion: string | null
           total: number | null
@@ -3230,6 +3437,18 @@ export type Database = {
             referencedColumns: ["chopper_id"]
           },
         ]
+      }
+      query_pedidos_detalle: {
+        Row: {
+          created_at: string | null
+          creado_por: string | null
+          creado_por_nombre: string | null
+          id: string | null
+          nota: string | null
+          texto: string | null
+          version: number | null
+        }
+        Relationships: []
       }
       resumen_cancelaciones: {
         Row: {
@@ -3327,13 +3546,18 @@ export type Database = {
       resumen_etapas_mensual: {
         Row: {
           caja_pago: number | null
+          caja_pago_sin_justificadas: number | null
           entrega_cliente: number | null
+          entrega_cliente_sin_justificadas: number | null
           espera_asignacion: number | null
           llegada_comercio: number | null
+          llegada_comercio_sin_justificadas: number | null
           mes: string | null
           min_por_producto: number | null
+          pedidos_justificados: number | null
           reasignados: number | null
           seleccion_productos: number | null
+          seleccion_productos_sin_justificadas: number | null
           tiempo_reasignacion: number | null
         }
         Relationships: []
@@ -3341,12 +3565,17 @@ export type Database = {
       resumen_etapas_semanal: {
         Row: {
           caja_pago: number | null
+          caja_pago_sin_justificadas: number | null
           entrega_cliente: number | null
+          entrega_cliente_sin_justificadas: number | null
           espera_asignacion: number | null
           llegada_comercio: number | null
+          llegada_comercio_sin_justificadas: number | null
           min_por_producto: number | null
+          pedidos_justificados: number | null
           reasignados: number | null
           seleccion_productos: number | null
+          seleccion_productos_sin_justificadas: number | null
           semana: string | null
           tiempo_reasignacion: number | null
         }
@@ -3371,7 +3600,10 @@ export type Database = {
           participacion: number | null
           pedidos: number | null
           programados: number | null
+          programados_a_tiempo: number | null
+          programados_con_hora: number | null
           programados_min: number | null
+          puntualidad_pct: number | null
           reasignados: number | null
           seleccion_productos: number | null
           semana: string | null
@@ -3528,6 +3760,47 @@ export type Database = {
         }
         Relationships: []
       }
+      tardanzas_pedido: {
+        Row: {
+          actualizado_at: string | null
+          actualizado_por_nombre: string | null
+          adjunto_path: string | null
+          chopper_codigo: string | null
+          chopper_id: string | null
+          chopper_nombre: string | null
+          codigo_pedido: string | null
+          comercio: string | null
+          detalle: string | null
+          dia: string | null
+          estado: string | null
+          estimado: boolean | null
+          etapa: string | null
+          exceso: number | null
+          justificacion_id: string | null
+          maximo: number | null
+          minutos: number | null
+          motivo: string | null
+          motivo_id: string | null
+          orden: number | null
+          pedido_id: string | null
+          semana: string | null
+        }
+        Relationships: []
+      }
+      ultima_importacion_pedidos: {
+        Row: {
+          actualizados: number | null
+          created_at: string | null
+          id: string | null
+          nuevos: number | null
+          sin_chopper: number | null
+          total: number | null
+          usuario: string | null
+          usuario_email: string | null
+          usuario_nombre: string | null
+        }
+        Relationships: []
+      }
       uniformes_stock: {
         Row: {
           ajustes: number | null
@@ -3591,6 +3864,7 @@ export type Database = {
         Args: { _chopper_id: string; _order_id: string }
         Returns: undefined
       }
+      crear_choppers_por_completar: { Args: { _choppers: Json }; Returns: number }
       cron_token_valido: { Args: { _token: string }; Returns: boolean }
       dia_pedido: {
         Args: { _creado_at: string; _created_at: string }
@@ -3604,6 +3878,17 @@ export type Database = {
       es_staff: { Args: never; Returns: boolean }
       estado_no_completado: { Args: { _estado: string }; Returns: boolean }
       etapa_desde_texto: { Args: { _t: string }; Returns: string }
+      guardar_justificacion: {
+        Args: {
+          _adjunto_path?: string
+          _detalle?: string
+          _estado: string
+          _etapa: string
+          _motivo_id?: string
+          _pedido_id: string
+        }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -3661,6 +3946,7 @@ export type Database = {
         Returns: number
       }
       semana_caracas: { Args: { _t: string }; Returns: string }
+      simular_importacion_pedidos: { Args: { _pedidos: Json }; Returns: Json }
       sincronizar_candidatos: {
         Args: { _claves?: string[]; _filas: Json; _ultima_fecha?: string }
         Returns: Json

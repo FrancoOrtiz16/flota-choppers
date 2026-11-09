@@ -127,6 +127,20 @@
       "when": 1793912839312,
       "tag": "0017_postulacion_campos_obligatorios",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794234939590,
+      "tag": "0018_justificaciones_tardanzas",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794236447050,
+      "tag": "0019_importacion_calidad_datos",
+      "breakpoints": true
     }
   ]
 }

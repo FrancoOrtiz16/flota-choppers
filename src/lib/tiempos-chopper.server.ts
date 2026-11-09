@@ -16,7 +16,7 @@ export async function obtenerTiempos(token: string): Promise<TiemposPublicos> {
   if (c.estado === "Retirado") throw new Error("Este enlace ya no está activo.");
 
   const [pedidos, soltados, standards, modelo, estandares] = await Promise.all([
-    supabaseAdmin.from("orders_tiempos").select(COLUMNAS_TIEMPOS).eq("chopper_id", c.id).order("creado_at", { ascending: false, nullsFirst: false }).limit(5000),
+    supabaseAdmin.from("orders_tiempos").select(COLUMNAS_TIEMPOS).eq("chopper_id", c.id).eq("es_prueba", false).order("creado_at", { ascending: false, nullsFirst: false }).limit(5000),
     supabaseAdmin.from("pedido_asignaciones").select("orders(creado_at, created_at)").eq("chopper_id", c.id).eq("actual", false),
     supabaseAdmin.from("time_standards").select("etapa, vehiculo, meta_min, maximo_min"),
     supabaseAdmin.from("modelo_entrega").select("vehiculo, margen"),

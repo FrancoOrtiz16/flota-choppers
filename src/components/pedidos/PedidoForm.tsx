@@ -14,10 +14,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TardanzasPedido } from "@/components/pedidos/TardanzasPedido";
 
 // Marcas de tiempo del pedido en orden; cada etapa se mide entre una marca y la siguiente (vista orders_tiempos).
 export const MARCAS = [
@@ -39,6 +41,8 @@ const esquema = z.object({
   chopper_id: z.string(),
   comercio: z.string().trim().min(2, "Escribe el comercio"),
   tipo_programacion: z.enum(["asap", "programmed"]),
+  programado_para: z.string(),
+  es_prueba: z.boolean(),
   creado_at: z.string(), asignado_at: z.string(), picking_at: z.string(), inicio_picking_at: z.string(), ultimo_producto_at: z.string(), checkout_at: z.string(), en_camino_at: z.string(), entregado_at: z.string(),
   cantidad_productos_pedidos: numero,
   cantidad_productos_surtidos: numero,
@@ -53,7 +57,7 @@ const esquema = z.object({
   let previa: { nombre: string; valor: string } | null = null;
   for (const m of MARCAS) {
     if (v.reasignado && m.campo === "asignado_at") continue;
-    // Puede venir después del checkout (se marca «revisar» y la selección termina en el checkout): no bloquea el guardado.
+    // Puede venir después del checkout (es una alerta en «Revisar»): no bloquea el guardado.
     if (m.campo === "ultimo_producto_at") continue;
     const valor = v[m.campo];
     if (!valor) continue;
@@ -65,7 +69,7 @@ const esquema = z.object({
 type Valores = z.infer<typeof esquema>;
 
 const vacio = (chopperId?: string): Valores => ({
-  codigo_pedido: "", chopper_id: chopperId ?? SIN, comercio: "", tipo_programacion: "asap",
+  codigo_pedido: "", chopper_id: chopperId ?? SIN, comercio: "", tipo_programacion: "asap", programado_para: "", es_prueba: false,
   creado_at: ahoraInputLocal(), asignado_at: "", picking_at: "", inicio_picking_at: "", ultimo_producto_at: "", checkout_at: "", en_camino_at: "", entregado_at: "",
   cantidad_productos_pedidos: "", cantidad_productos_surtidos: "", distancia_km: "", calificacion_cliente: SIN, comentario_cliente: "",
   cancelado: false, motivo_cancelacion: "", reasignado: false,
@@ -75,7 +79,8 @@ type CambioChopper = "reasignacion" | "correccion";
 const minutos = (a: string, b: string) => (a && b && b >= a ? Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000) : null);
 const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
 
-export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto: boolean; onCerrar: () => void; pedidoId?: string | null; chopperId?: string }) {
+// etapaFoco: al abrir desde un chip de tardanza, la sección «Tardanzas» se desplaza a esa etapa.
+export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId, etapaFoco }: { abierto: boolean; onCerrar: () => void; pedidoId?: string | null; chopperId?: string; etapaFoco?: string | null | undefined }) {
   const qc = useQueryClient();
   const { data: choppers } = useChoppers();
   const { data: productos } = useProductos();
@@ -115,6 +120,7 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
       const { o, items } = existente;
       reset({
         codigo_pedido: o.codigo_pedido, chopper_id: o.chopper_id ?? SIN, comercio: o.comercio, tipo_programacion: o.tipo_programacion as Valores["tipo_programacion"],
+        programado_para: isoAInputLocal(o.programado_para), es_prueba: o.es_prueba,
         ...Object.fromEntries(MARCAS.map((m) => [m.campo, isoAInputLocal(o[m.campo])])) as Record<MarcaCampo, string>,
         cantidad_productos_pedidos: o.cantidad_productos_pedidos?.toString() ?? "", cantidad_productos_surtidos: o.cantidad_productos_surtidos?.toString() ?? "",
         distancia_km: o.distancia_km?.toString() ?? "", calificacion_cliente: o.calificacion_cliente?.toString() ?? SIN, comentario_cliente: o.comentario_cliente ?? "",
@@ -134,6 +140,7 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
     mutationFn: async (v: Valores) => {
       const fila = {
         codigo_pedido: v.codigo_pedido, chopper_id: v.chopper_id === SIN ? null : v.chopper_id, comercio: v.comercio, tipo_programacion: v.tipo_programacion,
+        programado_para: v.tipo_programacion === "programmed" ? inputLocalAIso(v.programado_para) : null, es_prueba: v.es_prueba,
         ...Object.fromEntries(MARCAS.map((m) => [m.campo, inputLocalAIso(v[m.campo])])) as Record<MarcaCampo, string | null>,
         cantidad_productos_pedidos: numOrNull(v.cantidad_productos_pedidos), cantidad_productos_surtidos: numOrNull(v.cantidad_productos_surtidos),
         distancia_km: numOrNull(v.distancia_km), calificacion_cliente: v.calificacion_cliente === SIN ? null : Number(v.calificacion_cliente),
@@ -158,6 +165,7 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
       toast.success(pedidoId ? "Pedido actualizado" : "Pedido registrado");
       qc.invalidateQueries({ queryKey: ["orders"] });
       qc.invalidateQueries({ queryKey: ["pedidos_feedback"] });
+      qc.invalidateQueries({ queryKey: ["tardanzas"] });
       qc.invalidateQueries({ queryKey: ["stock"] });
       onCerrar();
     },
@@ -166,6 +174,7 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
 
   const marcas = watch(MARCAS.map((m) => m.campo));
   const cancelado = watch("cancelado");
+  const tipoProgramacion = watch("tipo_programacion");
   const seleccionado = watch("chopper_id");
   const anterior = existente?.o.chopper_id ?? null;
   // Pasar de un chopper a otro (no de «sin asignar» a un chopper) puede ser una reasignación o una corrección.
@@ -211,6 +220,14 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
               )} />
             </div>
           </div>
+
+          {tipoProgramacion === "programmed" && (
+            <div className="space-y-1 sm:max-w-sm">
+              <Label>Hora de entrega pedida por el cliente</Label>
+              <Input type="datetime-local" {...register("programado_para")} />
+              <p className="text-xs text-muted-foreground">Con ella se mide la puntualidad: entregado menos esta hora.</p>
+            </div>
+          )}
 
           {cambiaChopper && (
             <Alert>
@@ -266,6 +283,8 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
             </div>
           </div>
 
+          {pedidoId && existente && <TardanzasPedido pedidoId={pedidoId} etapaFoco={etapaFoco} />}
+
           <div className="space-y-3">
             <div>
               <h3 className="flex items-center gap-2 font-semibold"><PackageMinus className="h-4 w-4" />Productos del chopper usados en este pedido</h3>
@@ -303,6 +322,12 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto
               <div className="flex items-center gap-2 sm:col-span-4"><Switch checked={field.value} onCheckedChange={field.onChange} /><Label>Pedido cancelado</Label></div>
             )} />
             {cancelado && <div className="space-y-1 sm:col-span-4"><Label className="text-xs">Motivo de cancelación</Label><Input {...register("motivo_cancelacion")} />{err("motivo_cancelacion")}</div>}
+            <Controller control={control} name="es_prueba" render={({ field }) => (
+              <div className="flex items-start gap-2 sm:col-span-4">
+                <Checkbox id="pedido-prueba" checked={field.value} onCheckedChange={(c) => field.onChange(c === true)} className="mt-0.5" />
+                <Label htmlFor="pedido-prueba" className="font-normal"><span className="font-medium">Pedido de prueba</span><span className="block text-xs text-muted-foreground">No entra en ningún cálculo (resumen, score, feedback, reunión ni stock); en Feedback se ve tachado.</span></Label>
+              </div>
+            )} />
           </div>
 
           <DialogFooter>

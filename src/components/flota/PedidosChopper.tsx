@@ -23,7 +23,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
   const { data: pedidos } = useQuery({
     queryKey: ["orders", "chopper", chopperId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders_tiempos").select(COLUMNAS_TIEMPOS).eq("chopper_id", chopperId).order("creado_at", { ascending: false, nullsFirst: false }).limit(5000);
+      const { data, error } = await supabase.from("orders_tiempos").select(COLUMNAS_TIEMPOS).eq("chopper_id", chopperId).eq("es_prueba", false).order("creado_at", { ascending: false, nullsFirst: false }).limit(5000);
       if (error) throw error;
       return data;
     },
@@ -45,6 +45,15 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
       return data;
     },
   });
+  // Etapas justificadas de sus pedidos (para «Sin justificadas»).
+  const { data: justificadas } = useQuery({
+    queryKey: ["tardanzas", "chopper", chopperId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("justificaciones").select("pedido_id, etapa, orders!inner(chopper_id)").eq("estado", "justificado").eq("orders.chopper_id", chopperId);
+      if (error) throw error;
+      return data.reduce<Record<string, string[]>>((m, j) => ({ ...m, [j.pedido_id]: [...(m[j.pedido_id] ?? []), j.etapa] }), {});
+    },
+  });
   const { data: modelo } = useModeloEntrega();
   const { data: estandares } = useEstandares();
 
@@ -60,6 +69,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
           estandares: estandares ?? [],
         }}
         onAbrirPedido={(id) => setForm({ abierto: true, id })}
+        justificadas={justificadas ?? {}}
         acciones={<>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -92,7 +102,7 @@ export function PedidosChopper({ chopperId, vehiculo }: { chopperId: string; veh
           </ul>
         </Card>
       )}
-      <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. En un pedido reasignado cada etapa cuenta solo para el chopper que la hizo. Colores según Configuración: verde hasta la meta, amarillo entre la meta y el máximo, rojo por encima del máximo. «Selección de productos» toma el color de «Min / producto», porque depende de cuántos productos tenga el pedido; «Min / producto» mide desde el primer producto confirmado hasta la caja, entre los productos surtidos. «Entrega al cliente» se compara con lo esperado para los km de cada pedido (los minutos fijos solo se usan si el pedido no trae km). La calificación es la del cliente (1 a 5); pasa el mouse para leer el comentario completo. Toca un pedido para editar sus tiempos.</p>
+      <p className="text-xs text-muted-foreground">Tiempos en minutos, calculados por la base de datos. En un pedido reasignado cada etapa cuenta solo para el chopper que la hizo. Colores según Configuración: verde hasta la meta, amarillo entre la meta y el máximo, rojo por encima del máximo. «Selección de productos» toma el color de «Min / producto», porque depende de cuántos productos tenga el pedido; «Selección» va del primer al último producto confirmado (sin último producto, hasta la caja; sin primer producto, desde la llegada y queda como estimada) y «Caja» del último producto hasta salir en camino; «Min / producto» divide la selección entre los productos surtidos. «Sin justificadas» deja fuera los pedidos con esa etapa justificada. «Entrega al cliente» se compara con lo esperado para los km de cada pedido (los minutos fijos solo se usan si el pedido no trae km). La calificación es la del cliente (1 a 5); pasa el mouse para leer el comentario completo. Toca un pedido para editar sus tiempos.</p>
       <EnlaceTiemposChopper chopperId={chopperId} abierto={compartir === "enlace"} onAbiertoChange={(a) => setCompartir(a ? "enlace" : null)} />
       <EnviarSlack chopperId={chopperId} abierto={compartir === "slack"} onAbiertoChange={(a) => setCompartir(a ? "slack" : null)} />
       <PedidoForm abierto={form.abierto} pedidoId={form.id} chopperId={chopperId} onCerrar={() => setForm({ abierto: false, id: null })} />

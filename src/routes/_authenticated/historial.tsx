@@ -32,6 +32,8 @@ const TABLAS: Record<string, string> = {
   orders: "Pedidos", productos: "Productos", inventario_movimientos: "Movimientos de stock", stock_ubicaciones: "Ubicaciones de stock",
   uniforme_movimientos: "Uniformes", candidatos: "Candidatos", stock_conteos: "Conteos de stock",
   documento_modelos: "Modelos de documentos", chopper_documentos: "Documentos de choppers",
+  justificaciones: "Justificaciones de tardanzas", motivos_demora: "Motivos de demora",
+  ajustes_puntualidad: "Puntualidad de programados", query_pedidos: "Query de pedidos",
 };
 
 function HistorialPage() {

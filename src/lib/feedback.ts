@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { isoToday } from "@/lib/operaciones";
+import { tardanzasDe } from "@/lib/tardanzas";
 
 export type PedidoFeedback = Database["public"]["Views"]["pedidos_feedback"]["Row"];
 export type Estandar = Database["public"]["Tables"]["estandares_tiempo"]["Row"];
@@ -90,13 +91,15 @@ export const METRICAS: { key: string; name: string }[] = [
 ];
 export const OPERADORES = ["<=", "<", ">=", ">", "="] as const;
 
-// Promedio simple de los pedidos no cancelados que tienen el dato.
+// Promedio simple de los pedidos no cancelados ni de prueba que tienen el dato.
 export function promedio(filas: PedidoFeedback[], clave: keyof PedidoFeedback) {
-  const v = filas.filter((f) => !f.cancelado).map((f) => f[clave]).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+  const v = filas.filter((f) => !f.cancelado && !f.es_prueba).map((f) => f[clave]).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 }
 export const fmt = (v: number | null | undefined, dec = 1) => (v == null ? "—" : v.toFixed(dec));
-export const entregados = (filas: PedidoFeedback[]) => filas.filter((f) => !f.cancelado && f.entregado_at).length;
+export const entregados = (filas: PedidoFeedback[]) => filas.filter((f) => !f.cancelado && !f.es_prueba && f.entregado_at).length;
+// Pedidos que cuentan: los de prueba se ven en la tabla, pero no entran en ningún cálculo.
+export const reales = (filas: PedidoFeedback[]) => filas.filter((f) => !f.es_prueba);
 
 // Semáforo frente a meta y máximo (mismos colores que el resto del panel).
 export function colorMeta(valor: number | null | undefined, meta: number | null | undefined, max: number | null | undefined) {
@@ -127,12 +130,14 @@ export const COLUMNAS_EXPORT = [
   "espera_asignacion", "llegada_comercio", "espera_inicio", "seleccion", "caja", "entrega", "total", "fin_seleccion_origen",
   "productos_pedidos", "productos_surtidos", "productos_eliminados", "reemplazos_ofrecidos", "reemplazos_aceptados", "reemplazos_rechazados",
   "fill_rate", "productos_seleccion", "min_por_producto",
-  "distancia_km", "entrega_esperada_min", "entrega_desvio_min",
+  "distancia_km", "entrega_esperada_min", "entrega_desvio_min", "programado_para", "puntualidad_min", "estado_puntualidad",
   "calificacion_cliente", "comentario_cliente", "comentarios_predefinidos",
   "meta_llegada_min", "max_llegada_min", "meta_caja_min", "max_caja_min", "meta_min_por_producto", "max_min_por_producto",
-  "metas_semana_anterior", "revisar",
+  "metas_semana_anterior", "revisar", "avisos", "es_prueba",
+  "llegada_estado_justificacion", "llegada_motivo", "seleccion_estado_justificacion", "seleccion_motivo",
+  "caja_estado_justificacion", "caja_motivo", "entrega_estado_justificacion", "entrega_motivo",
 ] as const;
-const MARCAS = ["creado_at", "asignado_at", "llegada_comercio_at", "inicio_picking_at", "ultimo_producto_at", "checkout_at", "en_camino_at", "entregado_at"] as const;
+const MARCAS = ["creado_at", "asignado_at", "llegada_comercio_at", "inicio_picking_at", "ultimo_producto_at", "checkout_at", "en_camino_at", "entregado_at", "programado_para"] as const;
 const DOS_DECIMALES = ["espera_asignacion", "llegada_comercio", "espera_inicio", "seleccion", "caja", "entrega", "total", "fill_rate", "min_por_producto", "entrega_esperada_min", "entrega_desvio_min"] as const;
 
 export type FilaExport = Record<(typeof COLUMNAS_EXPORT)[number], string | number | boolean | null>;
@@ -144,6 +149,7 @@ export function filaExport(p: PedidoFeedback, periodo: "actual" | "anterior", es
   fila.periodo = periodo;
   fila.cancelado = !!p.cancelado;
   fila.reasignado = !!p.reasignado;
+  fila.es_prueba = !!p.es_prueba;
   fila.meta_llegada_min = estandar?.meta_llegada_min ?? null;
   fila.max_llegada_min = estandar?.max_llegada_min ?? null;
   fila.meta_caja_min = estandar?.meta_caja_min ?? null;
@@ -152,6 +158,12 @@ export function filaExport(p: PedidoFeedback, periodo: "actual" | "anterior", es
   fila.max_min_por_producto = estandar?.max_min_por_producto ?? null;
   fila.metas_semana_anterior = metas;
   fila.revisar = p.revisar ?? "";
+  fila.avisos = p.avisos ?? "";
+  // Etapas sobre el máximo: estado de su justificación y motivo (vacío si la etapa no pasó el máximo).
+  for (const t of tardanzasDe(p)) {
+    fila[`${t.etapa}_estado_justificacion`] = t.estado;
+    fila[`${t.etapa}_motivo`] = t.motivo ?? "";
+  }
   return fila;
 }
 

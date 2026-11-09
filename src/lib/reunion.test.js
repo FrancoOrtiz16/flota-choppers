@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { lunesReunion, sumarDiasReunion, semanaSchema, filaReunionSchema } from "./reunion";
+import { lunesReunion, sumarDiasReunion, semanaSchema, filaReunionSchema, informeReunionSchema, tardanzaReunionSchema } from "./reunion";
 
 describe("Semana de operaciones", () => {
   test("agrupa lunes a domingo en la misma semana", () => {
@@ -20,5 +20,11 @@ describe("Semana de operaciones", () => {
     expect(Object.hasOwn(fila, "chopper_id")).toBe(false);
     expect(Object.hasOwn(fila, "saldo")).toBe(false);
     expect(fila.pedidos).toBe(1);
+  });
+  test("las tardanzas compartidas no llevan el detalle escrito ni el adjunto", () => {
+    const t = tardanzaReunionSchema.parse({ codigo_pedido: "P-1", nombre: "Ejemplo", codigo: "MC-001", etapa: "caja", minutos: 35, maximo: 15, exceso: 20, estimado: false, estado: "justificado", motivo: "Cola en caja del comercio", detalle: "texto libre", adjunto_path: "x/caja.jpg" });
+    expect(Object.hasOwn(t, "detalle")).toBe(false);
+    expect(Object.hasOwn(t, "adjunto_path")).toBe(false);
+    expect(informeReunionSchema.parse({ semana: "2026-10-05", fin: "2026-10-11", general: {}, entregas: [], etapas: {}, choppers: [], dias: [] }).tardanzas).toEqual([]);
   });
 });

@@ -145,9 +145,15 @@ function TiemposPorEtapa({ mes }: { mes: string }) {
           <div key={s.key} className="rounded-xl border bg-card p-4">
             <p className="text-xs text-muted-foreground">{s.name}</p>
             <p className="text-xl font-bold">{minutos(fila?.[s.key])} <small className="text-xs font-normal">min</small></p>
+            {s.key !== "espera_asignacion" && <p className="text-xs text-muted-foreground" title="Sin los pedidos con esta etapa justificada">Sin justificadas: {minutos(fila?.[`${s.key}_sin_justificadas`])} min</p>}
           </div>
         ))}
       </div>
+      {!!fila?.pedidos_justificados && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {fila.pedidos_justificados} {fila.pedidos_justificados === 1 ? "pedido tiene" : "pedidos tienen"} alguna etapa justificada. «Real» es el promedio de todos los pedidos; «Sin justificadas» deja fuera, en cada etapa, los pedidos con esa etapa justificada.
+        </p>
+      )}
       {!!fila?.reasignados && (
         <p className="mt-2 text-sm text-muted-foreground">
           {fila.reasignados} {fila.reasignados === 1 ? "pedido reasignado" : "pedidos reasignados"}{fila.tiempo_reasignacion != null && ` · ${minutos(fila.tiempo_reasignacion)} min en promedio entre la primera asignación y la del chopper que entregó`}. Cada etapa cuenta solo para el chopper que la hizo.

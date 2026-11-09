@@ -43,7 +43,7 @@ export const CAMPOS: DefCampo[] = [
   { campo: "reasignaciones", nombre: "Veces reasignado", tipo: "entero", grupo: "Reasignación", alias: ["reasignaciones", "cantidadreasignaciones", "numreasignaciones", "vecesreasignado", "reassignments", "reassignmentcount", "reassigncount", "reasignado"], ayuda: "0 si nunca cambió de chopper." },
   { campo: "id_chopper_anterior", nombre: "ID del chopper anterior", tipo: "texto", grupo: "Reasignación", alias: ["idchopperanterior", "chopperanteriorid", "chopperanterioridsistema", "idsistemachopperanterior", "previouschopperid", "previousdriverid", "previousriderid"], ayuda: "Quién tenía el pedido antes. Se busca solo por ID del sistema o cédula." },
   { campo: "cedula_chopper_anterior", nombre: "Cédula del chopper anterior", tipo: "texto", grupo: "Reasignación", alias: ["cedulachopperanterior", "chopperanteriorcedula", "previouschoppercedula", "previousdrivercedula", "previousdriverdocument"] },
-  { campo: "estado", nombre: "Estado del pedido", tipo: "estado", grupo: "Cancelación", alias: ["estado", "status", "orderstatus", "estatus", "estadopedido"], ayuda: "Si dice «cancelado», el pedido se marca como cancelado." },
+  { campo: "estado", nombre: "Estado del pedido", tipo: "estado", grupo: "Cancelación", alias: ["estadoorigen", "estado", "status", "orderstatus", "estatus", "estadopedido"], ayuda: "Si dice «cancelado», el pedido se marca como cancelado." },
   { campo: "motivo_cancelacion", nombre: "Motivo de cancelación", tipo: "texto", grupo: "Cancelación", alias: ["motivocancelacion", "cancelreason", "cancellationreason", "motivocancelado", "razoncancelacion"] },
 ];
 // Marcas de cada etapa del pedido, en orden.
@@ -261,6 +261,8 @@ export type PedidoJson = {
   orden: number; codigo_pedido: string;
   id_chopper_sistema: string | null; cedula_chopper: string | null; telefono_chopper: string | null; nombre_chopper: string | null;
   comercio: string | null; tipo_programacion: "asap" | "programmed" | null;
+  // Fecha y hora de entrega que pidió el cliente (programados).
+  programado_para: string | null;
   creado_at: string | null; primera_asignacion_at: string | null; asignado_at: string | null; picking_at: string | null; inicio_picking_at: string | null; ultimo_producto_at: string | null; checkout_at: string | null; en_camino_at: string | null; entregado_at: string | null;
   cantidad_productos_pedidos: number | null; cantidad_productos_surtidos: number | null; productos_eliminados: number | null;
   reemplazos_ofrecidos: number | null; reemplazos_aceptados: number | null; reemplazos_rechazados: number | null; bolsas: number | null;
@@ -315,10 +317,9 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
     if (km != null && km < 0) { avisos.push("Distancia negativa; se omite."); km = null; }
 
     // Sin un campo «tipo», un pedido con hora programada de entrega es programado.
-    if (!tipo && mapeo["programado_para"]) {
-      const prog = aFecha(bruto("programado_para"), ordenProgramado);
-      if (prog) tipo = "programmed";
-    }
+    const programado = mapeo["programado_para"] ? aFecha(bruto("programado_para"), ordenProgramado) : null;
+    if (programado === undefined) avisos.push("«Hora programada de entrega» no es una fecha válida; se omite.");
+    if (!tipo && programado) tipo = "programmed";
 
     let cancelado = aBooleano(bruto("cancelado"));
     // Si la clave de «cancelado» es una fecha del historial, basta con que exista.
@@ -340,7 +341,7 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
       orden: indice, codigo_pedido: codigo ?? "",
       id_chopper_sistema: texto("id_chopper_sistema"), cedula_chopper: texto("cedula_chopper"),
       telefono_chopper: texto("telefono_chopper"), nombre_chopper: texto("nombre_chopper"),
-      comercio: texto("comercio"), tipo_programacion: tipo,
+      comercio: texto("comercio"), tipo_programacion: tipo, programado_para: programado ?? null,
       creado_at: fecha("creado_at", "Creado"), primera_asignacion_at: fecha("primera_asignacion_at", "Primera asignación"), asignado_at: fecha("asignado_at", "Asignado"), picking_at: fecha("picking_at", "Llegó al comercio"), inicio_picking_at: fecha("inicio_picking_at", "Inició el picking"),
       ultimo_producto_at: ultimo ?? null,
       checkout_at: fecha("checkout_at", "Terminó selección"), en_camino_at: fecha("en_camino_at", "En camino"), entregado_at: fecha("entregado_at", "Entregado"),
@@ -372,6 +373,10 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
         break;
       }
     }
+    if (pedido.cantidad_productos_surtidos != null && pedido.cantidad_productos_pedidos != null && pedido.cantidad_productos_surtidos > pedido.cantidad_productos_pedidos)
+      avisos.push(`Surtidos (${pedido.cantidad_productos_surtidos}) > pedidos (${pedido.cantidad_productos_pedidos}).`);
+    if (!pedido.cancelado && !pedido.inicio_picking_at && (pedido.picking_at || pedido.checkout_at))
+      avisos.push("Sin «Inició el picking»: la selección se medirá desde la llegada al comercio (estimada).");
     if (!pedido.comercio) avisos.push("Sin comercio: si el pedido es nuevo se guarda como «Sin comercio».");
     if (!pedido.id_chopper_sistema && !pedido.cedula_chopper && !pedido.telefono_chopper && !pedido.nombre_chopper) avisos.push("No trae datos del chopper.");
     return { pedido, avisos, errores };

@@ -66,6 +66,7 @@ export function EnviarSlack({ chopperId, className, abierto: abiertoExterno, onA
           .gte("entregado_at", `${desde}T00:00:00-04:00`)
           .lt("entregado_at", `${siguiente(hasta)}T00:00:00-04:00`)
           .or("cancelado.is.null,cancelado.eq.false")
+          .eq("es_prueba", false)
           .order("entregado_at")
           .range(pag, pag + PAGINA - 1);
         if (chopperId) q = q.eq("chopper_id", chopperId);

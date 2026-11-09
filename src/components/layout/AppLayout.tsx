@@ -16,7 +16,7 @@ import {
   UserCog,
   UserPlus,
   Settings,
-  History,
+  History, DatabaseZap,
   Menu,
   LogOut,
   Search,
@@ -35,6 +35,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
+import { semanaPasada } from "@/lib/feedback";
+import { useConteoPendientes } from "@/lib/tardanzas";
 import { ThemeToggle } from "@/lib/theme";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -59,11 +61,15 @@ const NAV: NavItem[] = [
   { to: "/usuarios", label: "Usuarios", icon: UserCog, soloAdmin: true },
   { to: "/configuracion", label: "Configuración", icon: Settings, soloAdmin: true },
   { to: "/historial", label: "Historial", icon: History, soloAdmin: true },
+  { to: "/estado-datos", label: "Estado de los datos", icon: DatabaseZap },
 ];
 
 function NavLinks({ onNavigate, colapsada }: { onNavigate?: () => void; colapsada?: boolean }) {
-  const { esAdmin } = useAuth();
+  const { esAdmin, rol } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // Feedback: tardanzas de la semana pasada que faltan por justificar antes de la reunión.
+  const semana = semanaPasada();
+  const { data: pendientes } = useConteoPendientes(semana.desde, semana.hasta, !!rol);
 
   return (
     <nav className="flex flex-col gap-1 p-2">
@@ -77,7 +83,7 @@ function NavLinks({ onNavigate, colapsada }: { onNavigate?: () => void; colapsad
             onClick={onNavigate}
             title={item.label}
             className={cn(
-              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+              "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
               "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               activo && "bg-primary/10 text-primary",
               colapsada && "justify-center px-2",
@@ -85,6 +91,11 @@ function NavLinks({ onNavigate, colapsada }: { onNavigate?: () => void; colapsad
           >
             <Icono className="size-4 shrink-0" aria-hidden />
             {!colapsada && <span className="truncate">{item.label}</span>}
+            {item.to === "/feedback" && !!pendientes && (
+              <span title={`${pendientes} tardanzas de la semana pasada por justificar`} className={cn("rounded-full bg-state-error px-1.5 text-xs font-semibold text-white", colapsada ? "absolute right-1 top-0.5 text-[10px]" : "ml-auto")}>
+                {pendientes}<span className="sr-only"> tardanzas por justificar</span>
+              </span>
+            )}
           </Link>
         );
       })}

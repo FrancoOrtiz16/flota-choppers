@@ -2,9 +2,10 @@ import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { Timer } from "lucide-react";
 import { estandarVigente } from "@/lib/feedback";
 import type { DatosTiempos, PedidoTiempos } from "@/lib/tiempos-chopper";
-import { ESTANDAR_POR_PRODUCTO, STAGES, average, colorEntrega, colorEntregaDistancia, colorSeleccion, colorTiempo, isoToday } from "@/lib/operaciones";
+import { COLOR_PUNTUALIDAD, ESTANDAR_POR_PRODUCTO, STAGES, average, colorEntrega, colorEntregaDistancia, colorSeleccion, colorTiempo, isoToday } from "@/lib/operaciones";
 import { diaCaracas, formatFechaHora, formatHoraExacta, mesCaracas, nombreMes } from "@/lib/format";
 import { EstadoVacio } from "@/components/EstadoVacio";
+import { etapaDeColumna } from "@/lib/tardanzas";
 import { Calificacion, colorCalificacion } from "@/components/pedidos/Calificacion";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,12 +15,14 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 const TODOS = "todos";
 
 // Tarjetas del mes, resumen por mes y detalle por pedido. Sin onAbrirPedido (enlace del chopper) es solo lectura.
-export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, vacio }: {
+// justificadas (solo en el perfil): etapas justificadas por pedido, para la cifra «Sin justificadas» de cada etapa.
+export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, vacio, justificadas }: {
   datos: DatosTiempos;
   vehiculo: string | null;
   acciones?: ReactNode;
   onAbrirPedido?: (id: string) => void;
   vacio?: ReactNode;
+  justificadas?: Record<string, string[]> | undefined;
 }) {
   const { pedidos, soltados, standards, modelo, estandares } = datos;
   const tipoVehiculo = vehiculo === "Carro" ? "Carro" : "Moto";
@@ -64,6 +67,9 @@ export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, 
   const kmProm = average(evaluadas.map((o) => o.distancia_km));
   const calificadas = validos.filter((o) => o.calificacion_cliente != null);
   const calificacionProm = average(calificadas.map((o) => o.calificacion_cliente));
+  // Programados con hora pedida: cuántos llegaron a tiempo (límites en Configuración).
+  const conHora = validos.filter((o) => o.estado_puntualidad);
+  const puntuales = conHora.filter((o) => o.estado_puntualidad === "A tiempo").length;
   const soltadosMes = soltados.filter((fecha) => mes === TODOS || (fecha ? mesCaracas(fecha) : "sin-fecha") === mes).length;
 
   return (
@@ -85,6 +91,8 @@ export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, 
         {STAGES.map((s) => {
           const porDistancia = s.key === "entrega_cliente" && entregaReal != null && entregaEsperada != null;
           const v = porDistancia ? entregaReal : average(validos.map((o) => o[s.key]));
+          const etapa = etapaDeColumna(s.key);
+          const sinJust = justificadas && etapa ? average((porDistancia ? evaluadas : validos).filter((o) => !justificadas[o.id ?? ""]?.includes(etapa)).map((o) => o[s.key])) : undefined;
           const color = porDistancia ? colorEntregaDistancia(entregaReal, entregaEsperada, margen)
             : s.key === "seleccion_productos" ? colorSeleccion(porProducto, v, estandar(ESTANDAR_POR_PRODUCTO.key), estandar(s.key))
             : colorTiempo(v, estandar(s.key));
@@ -92,6 +100,7 @@ export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, 
             <Card key={s.key} className="p-3">
               <p className="text-xs text-muted-foreground">{s.name}</p>
               <p className={`metric-value text-xl ${color}`}>{v == null ? "—" : `${v.toFixed(1)} min`}</p>
+              {sinJust !== undefined && <p className="text-xs text-muted-foreground" title="Sin los pedidos con esta etapa justificada">Sin justificadas: {sinJust == null ? "—" : `${sinJust.toFixed(1)} min`}</p>}
               {s.key === "seleccion_productos" && porProducto != null && <p className="text-xs text-muted-foreground">{productosProm?.toFixed(0)} prod. prom. · {porProducto.toFixed(2)} min/prod.</p>}
               {porDistancia && <p className="text-xs text-muted-foreground">esp. {entregaEsperada.toFixed(1)} · {kmProm?.toFixed(1)} km prom.</p>}
               {porDistancia && <p className={`text-xs ${conRetraso ? "text-state-error" : "text-muted-foreground"}`}>{conRetraso} de {evaluadas.length} con retraso</p>}
@@ -100,6 +109,7 @@ export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, 
         })}
         <Card className="p-3" title="Pedidos que se reasignaron a otro chopper. No entran en los tiempos."><p className="text-xs text-muted-foreground">Reasignados a otro</p><p className="metric-value text-xl">{soltadosMes}</p></Card>
         <Card className="p-3"><p className="text-xs text-muted-foreground">Tiempo por producto</p><p className={`metric-value text-xl ${colorTiempo(porProducto, estandar(ESTANDAR_POR_PRODUCTO.key))}`}>{porProducto == null ? "—" : `${porProducto.toFixed(2)} min`}</p></Card>
+        {conHora.length > 0 && <Card className="p-3" title="Programados entregados hasta el límite «a tiempo» de Configuración"><p className="text-xs text-muted-foreground">Programados a tiempo</p><p className={`metric-value text-xl ${puntuales === conHora.length ? "text-state-activo" : ""}`}>{Math.round((puntuales / conHora.length) * 100)} %</p><p className="text-xs text-muted-foreground">{puntuales} de {conHora.length} con hora pedida</p></Card>}
         <Card className="p-3"><p className="text-xs text-muted-foreground">Calificación de clientes</p><p className={`metric-value text-xl ${colorCalificacion(calificacionProm)}`}>{calificacionProm == null ? "—" : `${calificacionProm.toFixed(1)} / 5`}</p><p className="text-xs text-muted-foreground">{calificadas.length} de {validos.filter((o) => o.entregado_at).length} calificados</p></Card>
       </div>
 
@@ -143,7 +153,7 @@ export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, 
             <TableBody>
               {lista.map((o) => (
                 <TableRow key={o.id} className={onAbrirPedido ? "cursor-pointer" : undefined} onClick={onAbrirPedido && o.id ? () => onAbrirPedido(o.id!) : undefined}>
-                  <TableCell className="font-mono font-semibold">{o.codigo_pedido}<p className="font-sans text-xs font-normal text-muted-foreground">{o.comercio}{o.tipo_programacion === "programmed" && " · Programado"}{o.reasignado && <span title="Lo recibió de otro chopper: no le cuenta como reasignación; sus etapas se miden desde que lo recibió"> · Pedido reasignado</span>}{o.cancelado && <span className="text-destructive"> · Cancelado</span>}</p></TableCell>
+                  <TableCell className="font-mono font-semibold">{o.codigo_pedido}<p className="font-sans text-xs font-normal text-muted-foreground">{o.comercio}{o.tipo_programacion === "programmed" && " · Programado"}{o.estado_puntualidad && <span className={COLOR_PUNTUALIDAD[o.estado_puntualidad]} title={`Pedido para ${formatFechaHora(o.programado_para)}`}> · {o.estado_puntualidad} ({(o.puntualidad_min ?? 0) > 0 ? "+" : ""}{o.puntualidad_min} min)</span>}{o.reasignado && <span title="Lo recibió de otro chopper: no le cuenta como reasignación; sus etapas se miden desde que lo recibió"> · Pedido reasignado</span>}{o.cancelado && <span className="text-destructive"> · Cancelado</span>}</p></TableCell>
                   <TableCell className="whitespace-nowrap text-sm">{formatFechaHora(o.creado_at)}</TableCell>
                   {STAGES.map((s) => {
                     const v = o[s.key];
