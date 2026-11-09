@@ -6,9 +6,15 @@ import { ciudadInfo, colorMotivo } from "@/lib/zona-operativa";
 
 export type ZonaMapa = { clave: string; lat: number; lng: number; radio_m: number; motivo: string | null; popup?: ReactNode };
 
+// Límites de la ciudad con un margen: el mapa no se aleja de la zona que se está marcando.
+const limites = (ciudad: string): [[number, number], [number, number]] => {
+  const c = ciudadInfo(ciudad);
+  return [[c.lat[0] - 0.05, c.lng[0] - 0.05], [c.lat[1] + 0.05, c.lng[1] + 0.05]];
+};
+// Al cambiar de ciudad se cambian primero los límites (si no, el mapa se queda atrapado en los de la ciudad anterior).
 function Centrar({ ciudad }: { ciudad: string }) {
   const mapa = useMap();
-  useEffect(() => { const c = ciudadInfo(ciudad); mapa.setView(c.centro, c.zoom); }, [ciudad, mapa]);
+  useEffect(() => { const c = ciudadInfo(ciudad); mapa.setMaxBounds(limites(ciudad)); mapa.setView(c.centro, c.zoom); }, [ciudad, mapa]);
   return null;
 }
 function AlTocar({ onTocar }: { onTocar: (lat: number, lng: number) => void }) {
@@ -22,8 +28,9 @@ export default function MapaZonas({ ciudad, zonas, onTocar, seleccion, onElegir,
 }) {
   const c = ciudadInfo(ciudad);
   return (
-    <div className={`${alto} w-full overflow-hidden rounded-lg border`}>
-      <MapContainer center={c.centro} zoom={c.zoom} minZoom={10} maxBounds={[[c.lat[0] - 0.05, c.lng[0] - 0.05], [c.lat[1] + 0.05, c.lng[1] + 0.05]]} className="h-full w-full" scrollWheelZoom>
+    // isolate: los z-index internos de Leaflet (400+) quedan dentro del mapa y no tapan diálogos ni menús.
+    <div className={`${alto} relative isolate z-0 w-full overflow-hidden rounded-lg border`}>
+      <MapContainer center={c.centro} zoom={c.zoom} minZoom={10} maxBounds={limites(ciudad)} className="h-full w-full" scrollWheelZoom>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         <Centrar ciudad={ciudad} />
         {onTocar && <AlTocar onTocar={onTocar} />}
