@@ -488,7 +488,64 @@ export type Database = {
           responsable?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "comentarios_temas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "pedidos_calidad_datos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "pedidos_cancelados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "pedidos_feedback"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "pedidos_reales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "tardanzas_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+        ]
       }
       chopper_documentos: {
         Row: {
@@ -1308,6 +1365,83 @@ export type Database = {
             referencedRelation: "stock_choppers"
             referencedColumns: ["chopper_id"]
           },
+          {
+            foreignKeyName: "incidencias_justificacion_id_fkey"
+            columns: ["justificacion_id"]
+            isOneToOne: true
+            referencedRelation: "justificaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_justificacion_id_fkey"
+            columns: ["justificacion_id"]
+            isOneToOne: true
+            referencedRelation: "tardanzas_pedido"
+            referencedColumns: ["justificacion_id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "comentarios_temas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_calidad_datos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_cancelados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_feedback"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_reales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "tardanzas_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "incidencias_tipo_fkey"
+            columns: ["tipo"]
+            isOneToOne: false
+            referencedRelation: "tipos_incidencia"
+            referencedColumns: ["nombre"]
+          },
         ]
       }
       inventario_movimientos: {
@@ -1550,8 +1684,57 @@ export type Database = {
             foreignKeyName: "justificaciones_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "comentarios_temas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "justificaciones_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "justificaciones_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "justificaciones_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_calidad_datos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "justificaciones_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_cancelados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "justificaciones_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_feedback"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "justificaciones_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_reales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "justificaciones_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "tardanzas_pedido"
+            referencedColumns: ["pedido_id"]
           },
         ]
       }
@@ -2002,6 +2185,13 @@ export type Database = {
             foreignKeyName: "pedido_asignaciones_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "comentarios_temas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -2010,6 +2200,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_calidad_datos"
             referencedColumns: ["id"]
           },
           {
@@ -2025,6 +2222,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "pedidos_feedback"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_reales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "tardanzas_pedido"
+            referencedColumns: ["pedido_id"]
           },
         ]
       }
@@ -2055,6 +2266,13 @@ export type Database = {
             foreignKeyName: "pedido_productos_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "comentarios_temas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -2063,6 +2281,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_calidad_datos"
             referencedColumns: ["id"]
           },
           {
@@ -2078,6 +2303,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "pedidos_feedback"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_reales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_productos_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "tardanzas_pedido"
+            referencedColumns: ["pedido_id"]
           },
           {
             foreignKeyName: "pedido_productos_producto_id_fkey"
@@ -2157,7 +2396,29 @@ export type Database = {
           resultado?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "planes_mejora_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planes_mejora_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planes_mejora_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
       }
       productos: {
         Row: {
@@ -2343,24 +2604,24 @@ export type Database = {
       }
       query_pedidos: {
         Row: {
-          created_at: string
           creado_por: string | null
+          created_at: string
           id: string
           nota: string
           texto: string
           version: number
         }
         Insert: {
-          created_at?: string
           creado_por?: string | null
+          created_at?: string
           id?: string
           nota: string
           texto: string
           version: number
         }
         Update: {
-          created_at?: string
           creado_por?: string | null
+          created_at?: string
           id?: string
           nota?: string
           texto?: string
@@ -2483,7 +2744,29 @@ export type Database = {
           reconocimiento?: string
           score?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "reconocimientos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reconocimientos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reconocimientos_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
       }
       reunion_enlaces: {
         Row: {
@@ -3219,7 +3502,15 @@ export type Database = {
           radio_m?: number
           respuesta_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "zonas_marcadas_respuesta_id_fkey"
+            columns: ["respuesta_id"]
+            isOneToOne: false
+            referencedRelation: "zonas_respuestas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       zonas_respuestas: {
         Row: {
@@ -3246,7 +3537,36 @@ export type Database = {
           id?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "zonas_respuestas_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "zonas_respuestas_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "zonas_respuestas_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+          {
+            foreignKeyName: "zonas_respuestas_encuesta_id_fkey"
+            columns: ["encuesta_id"]
+            isOneToOne: false
+            referencedRelation: "zonas_encuestas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -3368,7 +3688,85 @@ export type Database = {
           semana: string | null
           updated_at: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "comentarios_temas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "pedidos_calidad_datos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "pedidos_cancelados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "pedidos_feedback"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "pedidos_reales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "casos_calificacion_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: true
+            referencedRelation: "tardanzas_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
       }
       chopper_score_semanal: {
         Row: {
@@ -3569,7 +3967,51 @@ export type Database = {
           semana: string | null
           temas: string[] | null
         }
-        Relationships: []
+        Insert: {
+          calificacion_cliente?: number | null
+          chopper_id?: string | null
+          codigo_pedido?: string | null
+          comentario_cliente?: string | null
+          comentarios_predefinidos?: string | null
+          id?: string | null
+          manual?: never
+          semana?: never
+          temas?: never
+        }
+        Update: {
+          calificacion_cliente?: number | null
+          chopper_id?: string | null
+          codigo_pedido?: string | null
+          comentario_cliente?: string | null
+          comentarios_predefinidos?: string | null
+          id?: string | null
+          manual?: never
+          semana?: never
+          temas?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
       }
       debts_resumen: {
         Row: {
@@ -3683,7 +4125,106 @@ export type Database = {
           tipo: string | null
           updated_at: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "incidencias_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+          {
+            foreignKeyName: "incidencias_justificacion_id_fkey"
+            columns: ["justificacion_id"]
+            isOneToOne: true
+            referencedRelation: "justificaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_justificacion_id_fkey"
+            columns: ["justificacion_id"]
+            isOneToOne: true
+            referencedRelation: "tardanzas_pedido"
+            referencedColumns: ["justificacion_id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "comentarios_temas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_calidad_datos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_cancelados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_feedback"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_reales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "tardanzas_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "incidencias_tipo_fkey"
+            columns: ["tipo"]
+            isOneToOne: false
+            referencedRelation: "tipos_incidencia"
+            referencedColumns: ["nombre"]
+          },
+        ]
       }
       modelo_entrega: {
         Row: {
@@ -3797,7 +4338,29 @@ export type Database = {
           sin_chopper: boolean | null
           tiempos_incompletos: boolean | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
       }
       pedidos_cancelados: {
         Row: {
@@ -3930,11 +4493,156 @@ export type Database = {
         }
         Relationships: []
       }
+      pedidos_reales: {
+        Row: {
+          asignado_at: string | null
+          calificacion_cliente: number | null
+          cancelado: boolean | null
+          cantidad_productos_pedidos: number | null
+          cantidad_productos_surtidos: number | null
+          cedula_chopper: string | null
+          checkout_at: string | null
+          chopper_id: string | null
+          codigo_pedido: string | null
+          comentario_cliente: string | null
+          comentarios_predefinidos: string | null
+          comercio: string | null
+          creado_at: string | null
+          created_at: string | null
+          distancia_km: number | null
+          en_camino_at: string | null
+          entregado_at: string | null
+          es_prueba: boolean | null
+          estado_origen: string | null
+          id: string | null
+          id_chopper_sistema: string | null
+          inicio_picking_at: string | null
+          motivo_cancelacion: string | null
+          motivo_cancelacion_catalogo: string | null
+          motivo_reasignacion: string | null
+          picking_at: string | null
+          primera_asignacion_at: string | null
+          productos_eliminados: number | null
+          programado_para: string | null
+          reasignaciones: number | null
+          reemplazos_aceptados: number | null
+          reemplazos_ofrecidos: number | null
+          reemplazos_rechazados: number | null
+          temas_comentario: string[] | null
+          tipo_programacion: string | null
+          ultimo_producto_at: string | null
+          updated_at: string | null
+          vehiculo_pedido: string | null
+        }
+        Insert: {
+          asignado_at?: string | null
+          calificacion_cliente?: number | null
+          cancelado?: boolean | null
+          cantidad_productos_pedidos?: number | null
+          cantidad_productos_surtidos?: number | null
+          cedula_chopper?: string | null
+          checkout_at?: string | null
+          chopper_id?: string | null
+          codigo_pedido?: string | null
+          comentario_cliente?: string | null
+          comentarios_predefinidos?: string | null
+          comercio?: string | null
+          creado_at?: string | null
+          created_at?: string | null
+          distancia_km?: number | null
+          en_camino_at?: string | null
+          entregado_at?: string | null
+          es_prueba?: boolean | null
+          estado_origen?: string | null
+          id?: string | null
+          id_chopper_sistema?: string | null
+          inicio_picking_at?: string | null
+          motivo_cancelacion?: string | null
+          motivo_cancelacion_catalogo?: string | null
+          motivo_reasignacion?: string | null
+          picking_at?: string | null
+          primera_asignacion_at?: string | null
+          productos_eliminados?: number | null
+          programado_para?: string | null
+          reasignaciones?: number | null
+          reemplazos_aceptados?: number | null
+          reemplazos_ofrecidos?: number | null
+          reemplazos_rechazados?: number | null
+          temas_comentario?: string[] | null
+          tipo_programacion?: string | null
+          ultimo_producto_at?: string | null
+          updated_at?: string | null
+          vehiculo_pedido?: string | null
+        }
+        Update: {
+          asignado_at?: string | null
+          calificacion_cliente?: number | null
+          cancelado?: boolean | null
+          cantidad_productos_pedidos?: number | null
+          cantidad_productos_surtidos?: number | null
+          cedula_chopper?: string | null
+          checkout_at?: string | null
+          chopper_id?: string | null
+          codigo_pedido?: string | null
+          comentario_cliente?: string | null
+          comentarios_predefinidos?: string | null
+          comercio?: string | null
+          creado_at?: string | null
+          created_at?: string | null
+          distancia_km?: number | null
+          en_camino_at?: string | null
+          entregado_at?: string | null
+          es_prueba?: boolean | null
+          estado_origen?: string | null
+          id?: string | null
+          id_chopper_sistema?: string | null
+          inicio_picking_at?: string | null
+          motivo_cancelacion?: string | null
+          motivo_cancelacion_catalogo?: string | null
+          motivo_reasignacion?: string | null
+          picking_at?: string | null
+          primera_asignacion_at?: string | null
+          productos_eliminados?: number | null
+          programado_para?: string | null
+          reasignaciones?: number | null
+          reemplazos_aceptados?: number | null
+          reemplazos_ofrecidos?: number | null
+          reemplazos_rechazados?: number | null
+          temas_comentario?: string[] | null
+          tipo_programacion?: string | null
+          ultimo_producto_at?: string | null
+          updated_at?: string | null
+          vehiculo_pedido?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
+      }
       query_pedidos_detalle: {
         Row: {
-          created_at: string | null
           creado_por: string | null
           creado_por_nombre: string | null
+          created_at: string | null
           id: string | null
           nota: string | null
           texto: string | null
@@ -3958,7 +4666,106 @@ export type Database = {
           semana: string | null
           soltado_at: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["nuevo_chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["nuevo_chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["nuevo_chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "comentarios_temas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_calidad_datos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_cancelados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_feedback"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_reales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_asignaciones_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "tardanzas_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+        ]
       }
       resumen_cancelaciones: {
         Row: {
@@ -4295,7 +5102,36 @@ export type Database = {
           pedido_id: string | null
           semana: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "justificaciones_motivo_id_fkey"
+            columns: ["motivo_id"]
+            isOneToOne: false
+            referencedRelation: "motivos_demora"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
       }
       ultima_importacion_pedidos: {
         Row: {
@@ -4344,10 +5180,43 @@ export type Database = {
           radio_m: number | null
           respondido_at: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "zonas_respuestas_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "zonas_respuestas_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "zonas_respuestas_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+          {
+            foreignKeyName: "zonas_respuestas_encuesta_id_fkey"
+            columns: ["encuesta_id"]
+            isOneToOne: false
+            referencedRelation: "zonas_encuestas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
+      abrir_casos_calificacion: {
+        Args: { _desde?: string; _pedidos: string[] }
+        Returns: number
+      }
       asistencia_chopper: {
         Args: { _chopper: string; _desde: string; _hasta: string }
         Returns: {
@@ -4411,10 +5280,17 @@ export type Database = {
         Args: { _chopper_id: string; _order_id: string }
         Returns: undefined
       }
-      crear_choppers_por_completar: { Args: { _choppers: Json }; Returns: number }
+      crear_choppers_por_completar: {
+        Args: { _choppers: Json }
+        Returns: number
+      }
       crear_encuesta_zonas: {
         Args: { _dias?: number; _pregunta: string; _titulo: string }
         Returns: Json
+      }
+      crear_justificaciones_pendientes: {
+        Args: { _pedidos?: string[] }
+        Returns: number
       }
       cron_token_valido: { Args: { _token: string }; Returns: boolean }
       demanda_por_hora: {
@@ -4434,10 +5310,50 @@ export type Database = {
         Args: { _id: string; _mover_a: string }
         Returns: number
       }
+      encuesta_zonas_por_token: {
+        Args: { _token: string }
+        Returns: {
+          activa: boolean
+          creado_por: string | null
+          created_at: string
+          id: string
+          pregunta: string
+          titulo: string
+          token_hash: string
+          vence_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "zonas_encuestas"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       ensure_profile: { Args: { _nombre?: string }; Returns: undefined }
       es_staff: { Args: never; Returns: boolean }
       estado_no_completado: { Args: { _estado: string }; Returns: boolean }
       etapa_desde_texto: { Args: { _t: string }; Returns: string }
+      etapas_sobre_maximo: {
+        Args: {
+          _caja: number
+          _dia: string
+          _entrega: number
+          _entrega_maxima: number
+          _llegada: number
+          _productos: number
+          _seleccion: number
+        }
+        Returns: {
+          etapa: string
+          maximo: number
+          minutos: number
+          orden: number
+        }[]
+      }
+      fuera_de_turno: {
+        Args: { _chopper: string; _t: string }
+        Returns: boolean
+      }
       guardar_justificacion: {
         Args: {
           _adjunto_path?: string
@@ -4466,8 +5382,8 @@ export type Database = {
         Args: { _desde: string; _hasta: string }
         Returns: {
           caja: number
-          cancelados: number
           calificados: number
+          cancelados: number
           comercio: string
           comercio_id: string
           con_fill_rate: number
@@ -4491,7 +5407,12 @@ export type Database = {
       }
       nombre_ubicacion: { Args: { _ubicacion: string }; Returns: string }
       normalizar_telefono_ve: { Args: { _t: string }; Returns: string }
+      normalizar_texto: { Args: { _t: string }; Returns: string }
       normalizar_texto_etapa: { Args: { _t: string }; Returns: string }
+      palabras_en: {
+        Args: { _palabras: string[]; _texto: string }
+        Returns: string[]
+      }
       pedido_cancelado: {
         Args: { _cancelado: boolean; _estado: string }
         Returns: boolean
@@ -4525,7 +5446,12 @@ export type Database = {
         Returns: string
       }
       responder_encuesta_zonas: {
-        Args: { _cedula: string; _comentario: string; _token: string; _zonas: Json }
+        Args: {
+          _cedula: string
+          _comentario: string
+          _token: string
+          _zonas: Json
+        }
         Returns: Json
       }
       reunion_semanal: { Args: { _semana: string }; Returns: Json }
@@ -4545,7 +5471,12 @@ export type Database = {
       }
       stage_minutes: { Args: { a: string; b: string }; Returns: number }
       sugerir_consecuencia: {
-        Args: { _chopper: string; _excluir?: string; _fecha?: string; _gravedad: string }
+        Args: {
+          _chopper: string
+          _excluir?: string
+          _fecha?: string
+          _gravedad: string
+        }
         Returns: Json
       }
       turno_programado: {
@@ -4554,6 +5485,10 @@ export type Database = {
       }
       turno_uso: { Args: { _codigo: string }; Returns: number }
       vincular_pedidos_sin_chopper: { Args: never; Returns: number }
+      zona_pedido: {
+        Args: { _comercio_zona: string; _flota: string }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "admin" | "soporte"
