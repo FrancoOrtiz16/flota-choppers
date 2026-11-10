@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Clock, Lightbulb } from "lucide-react";
+import { AlertTriangle, Clock, Lightbulb } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { ahoraInputLocal, inputLocalAIso, isoAInputLocal } from "@/lib/format";
 import { useChoppers } from "@/lib/operaciones";
-import { GRAVEDADES, sugerirConsecuencia, traducirErrorIncidencia, useResponsables, useTiposIncidencia } from "@/lib/incidencias";
+import { GRAVEDADES, aplicaA, sugerirConsecuencia, textoVez, traducirErrorIncidencia, useResponsables, useTiposIncidencia, type Sugerencia } from "@/lib/incidencias";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,17 +22,19 @@ export type InicialIncidencia = {
 };
 const SIN = "__sin";
 
-// Registrar una incidencia: al elegir chopper, gravedad y fecha se sugiere la consecuencia según su historial de 90 días.
+// Registrar una incidencia: al elegir chopper, tipo y fecha se sugiere la consecuencia de la escalera de su régimen
+// (Fijos — Anexo G por tipo; Regulares — Anexo B por contador mensual) con las alertas que se activan.
 export function IncidenciaForm({ inicial, onCerrar }: { inicial: InicialIncidencia | null; onCerrar: () => void }) {
   const qc = useQueryClient();
   const { perfil } = useAuth();
   const { data: choppers } = useChoppers();
   const { data: tipos } = useTiposIncidencia();
   const { data: responsables } = useResponsables();
-  const [f, setF] = useState({ chopperId: "", tipo: "", gravedad: "Leve", ocurrido: ahoraInputLocal(), codigo: "", descripcion: "", consecuencia: "", responsable: "" });
-  const [sugerida, setSugerida] = useState<{ ocurrencia: number; consecuencia: string | null } | null>(null);
+  const [f, setF] = useState({ chopperId: "", tipo: "", gravedad: "Leve", ocurrido: ahoraInputLocal(), codigo: "", descripcion: "", consecuencia: "", responsable: "", reporto: false });
+  const [sugerida, setSugerida] = useState<Sugerencia | null>(null);
   const tipo = tipos?.find((t) => t.nombre === f.tipo);
   const disciplinaria = tipo?.disciplinaria ?? false;
+  const regimen = choppers?.find((c) => c.id === f.chopperId)?.tipo ?? null;
 
   useEffect(() => {
     if (!inicial) return;
@@ -39,23 +42,23 @@ export function IncidenciaForm({ inicial, onCerrar }: { inicial: InicialIncidenc
     setF({
       chopperId: inicial.chopperId ?? "", tipo: inicial.tipo ?? "", gravedad: inicial.gravedad ?? t?.gravedad ?? "Leve",
       ocurrido: inicial.ocurridoAt ? isoAInputLocal(inicial.ocurridoAt) : ahoraInputLocal(),
-      codigo: inicial.codigoPedido ?? "", descripcion: inicial.descripcion ?? "", consecuencia: "", responsable: perfil?.id ?? "",
+      codigo: inicial.codigoPedido ?? "", descripcion: inicial.descripcion ?? "", consecuencia: "", responsable: perfil?.id ?? "", reporto: false,
     });
     setSugerida(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inicial]);
 
-  // Consecuencia sugerida (solo faltas disciplinarias); se puede cambiar antes de guardar.
+  // Consecuencia sugerida y alertas (las faltas llevan consecuencia; los sucesos solo alertas); se puede cambiar antes de guardar.
   useEffect(() => {
-    if (!inicial || !f.chopperId || !disciplinaria) { setSugerida(null); return; }
+    if (!inicial || !f.chopperId || !f.tipo) { setSugerida(null); return; }
     let vigente = true;
-    sugerirConsecuencia(f.chopperId, f.gravedad, inputLocalAIso(f.ocurrido) ?? undefined).then((s) => {
+    sugerirConsecuencia(f.chopperId, f.tipo, inputLocalAIso(f.ocurrido) ?? undefined, f.reporto).then((s) => {
       if (!vigente) return;
       setSugerida(s);
-      setF((x) => ({ ...x, consecuencia: s.consecuencia ?? "" }));
+      setF((x) => ({ ...x, consecuencia: disciplinaria ? s.consecuencia ?? "" : "" }));
     }).catch(() => setSugerida(null));
     return () => { vigente = false; };
-  }, [inicial, f.chopperId, f.gravedad, f.ocurrido, disciplinaria]);
+  }, [inicial, f.chopperId, f.tipo, f.ocurrido, f.reporto, disciplinaria]);
 
   const crear = useMutation({
     mutationFn: async () => {
@@ -66,7 +69,7 @@ export function IncidenciaForm({ inicial, onCerrar }: { inicial: InicialIncidenc
         ocurrido_at: inputLocalAIso(f.ocurrido) ?? new Date().toISOString(),
         pedido_id: inicial?.pedidoId ?? null, codigo_pedido: inicial?.pedidoId ? null : f.codigo.trim() || null,
         consecuencia: disciplinaria ? f.consecuencia.trim() : "", responsable: f.responsable || null,
-        justificacion_id: inicial?.justificacionId ?? null,
+        justificacion_id: inicial?.justificacionId ?? null, reporto_a_tiempo: f.reporto,
       });
       if (error) throw new Error(traducirErrorIncidencia(error.message));
     },
@@ -80,7 +83,7 @@ export function IncidenciaForm({ inicial, onCerrar }: { inicial: InicialIncidenc
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Registrar incidencia</DialogTitle>
-          <DialogDescription>Las faltas disciplinarias llevan la consecuencia de la escalera de Configuración; los sucesos (accidente, salud…) no.</DialogDescription>
+          <DialogDescription>Las faltas llevan la consecuencia de la escalera del régimen del chopper (Fijos — Anexo G, Regulares — Anexo B); los sucesos (accidente, salud…) no.</DialogDescription>
         </DialogHeader>
         <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); crear.mutate(); }}>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -95,7 +98,7 @@ export function IncidenciaForm({ inicial, onCerrar }: { inicial: InicialIncidenc
                 <SelectTrigger><SelectValue placeholder="Elegir tipo" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={SIN}>Elegir tipo</SelectItem>
-                  {(tipos ?? []).filter((t) => t.activo || t.nombre === f.tipo).map((t) => <SelectItem key={t.id} value={t.nombre}>{t.nombre}{!t.disciplinaria && " (suceso)"}</SelectItem>)}
+                  {(tipos ?? []).filter((t) => (t.activo && aplicaA(t, regimen)) || t.nombre === f.tipo).map((t) => <SelectItem key={t.id} value={t.nombre}>{t.codigo && `${t.codigo} · `}{t.nombre}{!t.disciplinaria && " (suceso)"}</SelectItem>)}
                 </SelectContent>
               </Select>
               {tipo?.descripcion && <p className="text-xs text-muted-foreground">{tipo.descripcion}</p>}
@@ -115,12 +118,21 @@ export function IncidenciaForm({ inicial, onCerrar }: { inicial: InicialIncidenc
             <div className="space-y-1"><Label>Pedido (opcional)</Label><Input placeholder="Código del pedido" value={f.codigo} disabled={!!inicial?.pedidoId} onChange={(e) => setF({ ...f, codigo: e.target.value })} /></div>
           </div>
           <div className="space-y-1"><Label>Descripción</Label><Textarea rows={3} required minLength={5} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} placeholder="Qué pasó, dónde y con quién." /></div>
+          <label className="flex items-start gap-2 text-sm">
+            <Checkbox checked={f.reporto} onCheckedChange={(c) => setF({ ...f, reporto: c === true })} className="mt-0.5" />
+            <span>Reportó a tiempo con evidencia<span className="block text-xs text-muted-foreground">Fijos: escudo G.6, sin consecuencia económica. Regulares: evento no imputable reportado en máx. 10 min con soporte visual.</span></span>
+          </label>
           {disciplinaria && (
             <div className="space-y-1">
               <Label>Consecuencia aplicada</Label>
-              <Input maxLength={200} value={f.consecuencia} onChange={(e) => setF({ ...f, consecuencia: e.target.value })} placeholder="Ej.: llamado de atención verbal" />
-              {sugerida && <p className="flex items-start gap-1 text-xs text-muted-foreground"><Lightbulb className="h-3.5 w-3.5 shrink-0" />{sugerida.ocurrencia}.ª falta {f.gravedad.toLowerCase()} en 90 días{sugerida.consecuencia ? `: se sugiere «${sugerida.consecuencia}».` : ": no hay consecuencia configurada para esta gravedad."}</p>}
+              <Input maxLength={200} value={f.consecuencia} onChange={(e) => setF({ ...f, consecuencia: e.target.value })} placeholder="Ej.: advertencia" />
+              {sugerida?.consecuencia && <p className="flex items-start gap-1 text-xs text-muted-foreground"><Lightbulb className="h-3.5 w-3.5 shrink-0" />{sugerida.regimen} · {textoVez(sugerida) ?? "sin escalera"}: se sugiere «{sugerida.consecuencia}».</p>}
             </div>
+          )}
+          {!!sugerida?.alertas.length && (
+            <ul className="space-y-1 rounded-lg border border-state-error/30 bg-state-error/10 p-3 text-sm text-state-error">
+              {sugerida.alertas.map((a) => <li key={a} className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{a}</li>)}
+            </ul>
           )}
           <div className="space-y-1"><Label>Responsable</Label>
             <Select value={f.responsable || SIN} onValueChange={(v) => setF({ ...f, responsable: v === SIN ? "" : v })}>

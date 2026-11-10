@@ -218,6 +218,13 @@
       "when": 1794246924912,
       "tag": "0030_comercios_manuales",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794246925912,
+      "tag": "0031_escaleras_fijos_regulares",
+      "breakpoints": true
     }
   ]
 }

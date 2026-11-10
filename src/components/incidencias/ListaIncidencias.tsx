@@ -71,7 +71,7 @@ export function ListaIncidencias({ chopperId }: { chopperId?: string }) {
         ) : lista.map((i) => (
           <div key={i.id} className="space-y-2 p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <b>{i.tipo}</b>
+              <b>{i.tipo_codigo && `${i.tipo_codigo} · `}{i.tipo}</b>
               <EtiquetaBadge valor={i.gravedad} clases={gravedadClase} />
               <EtiquetaBadge valor={i.estado} clases={estadoIncidenciaClase} />
               {!i.disciplinaria && <span className="text-xs text-muted-foreground">suceso</span>}
@@ -86,7 +86,7 @@ export function ListaIncidencias({ chopperId }: { chopperId?: string }) {
             </div>
             <p className="whitespace-pre-line text-sm">{i.descripcion}</p>
             {i.caso_manual && <p className="whitespace-pre-line text-sm"><span className="text-muted-foreground">Caso{i.registrado_por_externo && ` (reportado por ${i.registrado_por_externo})`}: </span>{i.caso_manual}</p>}
-            {i.consecuencia && <p className="text-sm"><span className="text-muted-foreground">Consecuencia: </span>{i.consecuencia}</p>}
+            {i.consecuencia && <p className="text-sm"><span className="text-muted-foreground">Consecuencia{i.vez ? ` (${i.regimen} · ${i.vez}.ª vez)` : ""}: </span>{i.consecuencia}{Number(i.cargo_usd) > 0 && <span className="text-muted-foreground"> · cobrado USD {Number(i.cargo_usd)}</span>}</p>}
             {i.resolucion && <p className="rounded-md bg-muted p-2 text-sm"><span className="text-muted-foreground">Nota{i.resuelta_at && ` de cierre (${formatFechaHora(i.resuelta_at)})`}: </span>{i.resolucion}</p>}
           </div>
         ))}
