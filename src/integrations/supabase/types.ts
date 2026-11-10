@@ -1290,6 +1290,7 @@ export type Database = {
       }
       incidencias: {
         Row: {
+          caso_manual: string | null
           chopper_id: string
           codigo_pedido: string | null
           consecuencia: string
@@ -1300,8 +1301,10 @@ export type Database = {
           id: string
           justificacion_id: string | null
           ocurrido_at: string
+          origen: string | null
           pedido_id: string | null
           registrado_por: string | null
+          registrado_por_externo: string | null
           resolucion: string
           responsable: string | null
           resuelta_at: string | null
@@ -1309,6 +1312,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          caso_manual?: string | null
           chopper_id: string
           codigo_pedido?: string | null
           consecuencia?: string
@@ -1319,8 +1323,10 @@ export type Database = {
           id?: string
           justificacion_id?: string | null
           ocurrido_at?: string
+          origen?: string | null
           pedido_id?: string | null
           registrado_por?: string | null
+          registrado_por_externo?: string | null
           resolucion?: string
           responsable?: string | null
           resuelta_at?: string | null
@@ -1328,6 +1334,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          caso_manual?: string | null
           chopper_id?: string
           codigo_pedido?: string | null
           consecuencia?: string
@@ -1338,8 +1345,10 @@ export type Database = {
           id?: string
           justificacion_id?: string | null
           ocurrido_at?: string
+          origen?: string | null
           pedido_id?: string | null
           registrado_por?: string | null
+          registrado_por_externo?: string | null
           resolucion?: string
           responsable?: string | null
           resuelta_at?: string | null
@@ -4108,6 +4117,7 @@ export type Database = {
       }
       incidencias_detalle: {
         Row: {
+          caso_manual: string | null
           chopper_codigo: string | null
           chopper_id: string | null
           chopper_nombre: string | null
@@ -4121,8 +4131,10 @@ export type Database = {
           id: string | null
           justificacion_id: string | null
           ocurrido_at: string | null
+          origen: string | null
           pedido_id: string | null
           registrado_por: string | null
+          registrado_por_externo: string | null
           registrado_por_nombre: string | null
           resolucion: string | null
           responsable: string | null

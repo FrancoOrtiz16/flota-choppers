@@ -75,6 +75,7 @@ export function ListaIncidencias({ chopperId }: { chopperId?: string }) {
               <EtiquetaBadge valor={i.gravedad} clases={gravedadClase} />
               <EtiquetaBadge valor={i.estado} clases={estadoIncidenciaClase} />
               {!i.disciplinaria && <span className="text-xs text-muted-foreground">suceso</span>}
+              {i.origen === "slack" && <span className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">Slack</span>}
               <span className="text-sm text-muted-foreground">
                 {formatFechaHora(i.ocurrido_at)}
                 {!chopperId && <> · <Link to="/flota/$id" params={{ id: i.chopper_id ?? "" }} className="text-primary hover:underline">{i.chopper_nombre}</Link> {i.chopper_codigo}</>}
@@ -84,6 +85,7 @@ export function ListaIncidencias({ chopperId }: { chopperId?: string }) {
               <Button size="sm" variant="outline" className="ml-auto" onClick={() => setSeguimiento({ inc: i, estado: i.estado ?? "Abierta", consecuencia: i.consecuencia ?? "", responsable: i.responsable ?? "", resolucion: i.resolucion ?? "" })}>Seguimiento</Button>
             </div>
             <p className="whitespace-pre-line text-sm">{i.descripcion}</p>
+            {i.caso_manual && <p className="whitespace-pre-line text-sm"><span className="text-muted-foreground">Caso{i.registrado_por_externo && ` (reportado por ${i.registrado_por_externo})`}: </span>{i.caso_manual}</p>}
             {i.consecuencia && <p className="text-sm"><span className="text-muted-foreground">Consecuencia: </span>{i.consecuencia}</p>}
             {i.resolucion && <p className="rounded-md bg-muted p-2 text-sm"><span className="text-muted-foreground">Nota{i.resuelta_at && ` de cierre (${formatFechaHora(i.resuelta_at)})`}: </span>{i.resolucion}</p>}
           </div>
