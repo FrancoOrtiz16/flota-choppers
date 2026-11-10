@@ -21,10 +21,7 @@ export type Database = {
           id: boolean
           justificar_desde: string
           palabras_alerta: string[]
-          pausa_nivel2_mes: number
           reconocimiento_min_fuera_turno: number
-          suspensiones_terminacion: number
-          tope_cargos_fijo_usd: number
           updated_at: string
         }
         Insert: {
@@ -33,10 +30,7 @@ export type Database = {
           id?: boolean
           justificar_desde?: string
           palabras_alerta?: string[]
-          pausa_nivel2_mes?: number
           reconocimiento_min_fuera_turno?: number
-          suspensiones_terminacion?: number
-          tope_cargos_fijo_usd?: number
           updated_at?: string
         }
         Update: {
@@ -45,10 +39,7 @@ export type Database = {
           id?: boolean
           justificar_desde?: string
           palabras_alerta?: string[]
-          pausa_nivel2_mes?: number
           reconocimiento_min_fuera_turno?: number
-          suspensiones_terminacion?: number
-          tope_cargos_fijo_usd?: number
           updated_at?: string
         }
         Relationships: []
@@ -816,59 +807,30 @@ export type Database = {
       }
       consecuencias_incidencia: {
         Row: {
-          alerta: string
-          cargo_usd: number
           consecuencia: string
-          contador: string | null
           created_at: string
-          debito_mercancia: boolean
-          descuento_pct: number
+          gravedad: string
           id: string
           ocurrencia: number
-          regimen: string
-          suspension: boolean
-          tipo: string | null
           updated_at: string
         }
         Insert: {
-          alerta?: string
-          cargo_usd?: number
           consecuencia: string
-          contador?: string | null
           created_at?: string
-          debito_mercancia?: boolean
-          descuento_pct?: number
+          gravedad: string
           id?: string
           ocurrencia: number
-          regimen: string
-          suspension?: boolean
-          tipo?: string | null
           updated_at?: string
         }
         Update: {
-          alerta?: string
-          cargo_usd?: number
           consecuencia?: string
-          contador?: string | null
           created_at?: string
-          debito_mercancia?: boolean
-          descuento_pct?: number
+          gravedad?: string
           id?: string
           ocurrencia?: number
-          regimen?: string
-          suspension?: boolean
-          tipo?: string | null
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "consecuencias_incidencia_tipo_fkey"
-            columns: ["tipo"]
-            isOneToOne: false
-            referencedRelation: "tipos_incidencia"
-            referencedColumns: ["nombre"]
-          },
-        ]
+        Relationships: []
       }
       correo_envios: {
         Row: {
@@ -1328,7 +1290,6 @@ export type Database = {
       }
       incidencias: {
         Row: {
-          cargo_usd: number
           caso_manual: string | null
           chopper_id: string
           codigo_pedido: string | null
@@ -1342,20 +1303,15 @@ export type Database = {
           ocurrido_at: string
           origen: string | null
           pedido_id: string | null
-          regimen: string
           registrado_por: string | null
           registrado_por_externo: string | null
-          reporto_a_tiempo: boolean
           resolucion: string
           responsable: string | null
           resuelta_at: string | null
-          suspension: boolean
           tipo: string
           updated_at: string
-          vez: number | null
         }
         Insert: {
-          cargo_usd?: number
           caso_manual?: string | null
           chopper_id: string
           codigo_pedido?: string | null
@@ -1369,20 +1325,15 @@ export type Database = {
           ocurrido_at?: string
           origen?: string | null
           pedido_id?: string | null
-          regimen?: string
           registrado_por?: string | null
           registrado_por_externo?: string | null
-          reporto_a_tiempo?: boolean
           resolucion?: string
           responsable?: string | null
           resuelta_at?: string | null
-          suspension?: boolean
           tipo: string
           updated_at?: string
-          vez?: number | null
         }
         Update: {
-          cargo_usd?: number
           caso_manual?: string | null
           chopper_id?: string
           codigo_pedido?: string | null
@@ -1396,17 +1347,13 @@ export type Database = {
           ocurrido_at?: string
           origen?: string | null
           pedido_id?: string | null
-          regimen?: string
           registrado_por?: string | null
           registrado_por_externo?: string | null
-          reporto_a_tiempo?: boolean
           resolucion?: string
           responsable?: string | null
           resuelta_at?: string | null
-          suspension?: boolean
           tipo?: string
           updated_at?: string
-          vez?: number | null
         }
         Relationships: [
           {
@@ -3258,48 +3205,36 @@ export type Database = {
       tipos_incidencia: {
         Row: {
           activo: boolean
-          clase_regular: string | null
-          codigo: string
           created_at: string
           descripcion: string
           disciplinaria: boolean
           gravedad: string
           id: string
-          nivel_fijo: string | null
           nombre: string
           orden: number
           updated_at: string
-          ventana: string
         }
         Insert: {
           activo?: boolean
-          clase_regular?: string | null
-          codigo?: string
           created_at?: string
           descripcion?: string
           disciplinaria?: boolean
           gravedad?: string
           id?: string
-          nivel_fijo?: string | null
           nombre: string
           orden?: number
           updated_at?: string
-          ventana?: string
         }
         Update: {
           activo?: boolean
-          clase_regular?: string | null
-          codigo?: string
           created_at?: string
           descripcion?: string
           disciplinaria?: boolean
           gravedad?: string
           id?: string
-          nivel_fijo?: string | null
           nombre?: string
           orden?: number
           updated_at?: string
-          ventana?: string
         }
         Relationships: []
       }
@@ -4182,12 +4117,10 @@ export type Database = {
       }
       incidencias_detalle: {
         Row: {
-          cargo_usd: number | null
           caso_manual: string | null
           chopper_codigo: string | null
           chopper_id: string | null
           chopper_nombre: string | null
-          clase_regular: string | null
           codigo_pedido: string | null
           consecuencia: string | null
           created_at: string | null
@@ -4197,24 +4130,18 @@ export type Database = {
           gravedad: string | null
           id: string | null
           justificacion_id: string | null
-          nivel_fijo: string | null
           ocurrido_at: string | null
           origen: string | null
           pedido_id: string | null
-          regimen: string | null
           registrado_por: string | null
           registrado_por_externo: string | null
           registrado_por_nombre: string | null
-          reporto_a_tiempo: boolean | null
           resolucion: string | null
           responsable: string | null
           responsable_nombre: string | null
           resuelta_at: string | null
-          suspension: boolean | null
           tipo: string | null
-          tipo_codigo: string | null
           updated_at: string | null
-          vez: number | null
         }
         Relationships: [
           {
@@ -5567,8 +5494,7 @@ export type Database = {
           _chopper: string
           _excluir?: string
           _fecha?: string
-          _reporto?: boolean
-          _tipo: string
+          _gravedad: string
         }
         Returns: Json
       }
