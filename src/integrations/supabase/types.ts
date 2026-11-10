@@ -19,6 +19,7 @@ export type Database = {
           capacidad_pedidos_hora: number
           fill_rate_minimo: number
           id: boolean
+          justificar_desde: string
           palabras_alerta: string[]
           reconocimiento_min_fuera_turno: number
           updated_at: string
@@ -27,6 +28,7 @@ export type Database = {
           capacidad_pedidos_hora?: number
           fill_rate_minimo?: number
           id?: boolean
+          justificar_desde?: string
           palabras_alerta?: string[]
           reconocimiento_min_fuera_turno?: number
           updated_at?: string
@@ -35,6 +37,7 @@ export type Database = {
           capacidad_pedidos_hora?: number
           fill_rate_minimo?: number
           id?: boolean
+          justificar_desde?: string
           palabras_alerta?: string[]
           reconocimiento_min_fuera_turno?: number
           updated_at?: string
@@ -2431,6 +2434,7 @@ export type Database = {
           descontar_desde: string
           id: string
           minimo_pct: number
+          minimo_pct_gg: number
           nombre: string
           precio_venta: number
           sede_maximo: number
@@ -2450,6 +2454,7 @@ export type Database = {
           descontar_desde?: string
           id?: string
           minimo_pct?: number
+          minimo_pct_gg?: number
           nombre: string
           precio_venta?: number
           sede_maximo?: number
@@ -2469,6 +2474,7 @@ export type Database = {
           descontar_desde?: string
           id?: string
           minimo_pct?: number
+          minimo_pct_gg?: number
           nombre?: string
           precio_venta?: number
           sede_maximo?: number

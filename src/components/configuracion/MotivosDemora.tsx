@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { ETAPAS_TARDANZA, useMotivos, type Motivo } from "@/lib/tardanzas";
+import { useAjustesOperacion } from "@/lib/cobertura";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -48,6 +49,7 @@ export function MotivosDemora() {
           Desactívalo en lugar de borrarlo: las justificaciones que ya lo usan lo conservan.
         </p>
       </div>
+      <JustificarDesde />
       {error && <p role="alert" className="text-destructive">No se pudieron cargar los motivos.</p>}
       <div className="overflow-x-auto rounded-xl border bg-card">
         <table className="w-full min-w-[860px] text-left text-sm">
@@ -61,6 +63,31 @@ export function MotivosDemora() {
         </table>
       </div>
     </div>
+  );
+}
+
+// Fecha desde la que se piden justificaciones: las tardanzas de pedidos entregados antes no quedan pendientes.
+function JustificarDesde() {
+  const { esAdmin } = useAuth();
+  const qc = useQueryClient();
+  const { data } = useAjustesOperacion();
+  const [desde, setDesde] = useState("");
+  useEffect(() => { if (data?.justificar_desde) setDesde(data.justificar_desde); }, [data?.justificar_desde]);
+  const guardar = useMutation({
+    mutationFn: async () => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) throw new Error("Elige una fecha.");
+      const { error } = await supabase.from("ajustes_operacion").update({ justificar_desde: desde }).eq("id", true);
+      if (error) throw new Error(error.message.includes("row-level security") ? "Solo Administración puede cambiar la fecha." : "No se pudo guardar la fecha.");
+    },
+    onSuccess: () => { for (const k of ["ajustes_operacion", "tardanzas", "pedidos_feedback", "reunion"]) qc.invalidateQueries({ queryKey: [k] }); toast.success("Fecha guardada"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <form className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
+      <label className="text-sm font-medium">Justificar tardanzas desde<Input aria-label="Justificar tardanzas desde" className="mt-1 w-44" type="date" required value={desde} disabled={!esAdmin} onChange={(e) => setDesde(e.target.value)} /></label>
+      <p className="max-w-xl pb-2 text-sm text-muted-foreground">Las etapas sobre el máximo de los pedidos entregados antes de esta fecha no quedan pendientes ni salen en «Pendientes por justificar» ni en la Reunión. El Score y los promedios no cambian.</p>
+      {esAdmin && <Button type="submit" variant="outline" disabled={guardar.isPending || desde === data?.justificar_desde}>Guardar</Button>}
+    </form>
   );
 }
 

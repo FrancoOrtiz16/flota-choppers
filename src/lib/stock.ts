@@ -117,6 +117,8 @@ export const estadoSedeClase: Record<string, string> = {
   "Sobre máximo": "bg-state-inactivo/15 text-state-inactivo border-state-inactivo/30",
 };
 export const ESTADOS_STOCK = ["OK", "Bajo", "Agotado", "Negativo", "Congelado"] as const;
+export const CIUDADES_STOCK = ["Caracas", "Guarenas-Guatire"] as const;
+
 
 export function useProductos() {
   return useQuery({

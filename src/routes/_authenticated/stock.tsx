@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { FLOTAS } from "@/lib/flota";
 import { downloadCsv, useChoppers } from "@/lib/operaciones";
 import { diaCaracas } from "@/lib/format";
-import { DIAS_CONTEO, ESTADOS_STOCK, estadoStockClase, traducirErrorStock, useProductos, useStock, type Producto, type StockChopper } from "@/lib/stock";
+import { CIUDADES_STOCK, DIAS_CONTEO, ESTADOS_STOCK, estadoStockClase, traducirErrorStock, useProductos, useStock, type Producto, type StockChopper } from "@/lib/stock";
 import { formatUSD } from "@/lib/format";
 import { MovimientoStockDialog, type MovimientoInicial } from "@/components/stock/MovimientoStockDialog";
 import { SedeStock } from "@/components/stock/SedeStock";
@@ -42,8 +42,8 @@ export const Route = createFileRoute("/_authenticated/stock")({
   component: Stock,
 });
 
-type FormProducto = { id?: string; codigo: string; nombre: string; unidad: string; consumo_por_pedido: string; tope_fijo: string; tope_regular: string; minimo_pct: string; descontar_desde: string; bolsas_json: boolean; activo: boolean; sede_minimo: string; sede_maximo: string; buffer_soporte: string; precio_venta: string };
-const productoVacio: FormProducto = { codigo: "", nombre: "", unidad: "unidad", consumo_por_pedido: "0", tope_fijo: "30", tope_regular: "15", minimo_pct: "20", descontar_desde: diaCaracas(new Date().toISOString()), bolsas_json: false, activo: true, sede_minimo: "90", sede_maximo: "200", buffer_soporte: "30", precio_venta: "0" };
+type FormProducto = { id?: string; codigo: string; nombre: string; unidad: string; consumo_por_pedido: string; tope_fijo: string; tope_regular: string; minimo_pct: string; minimo_pct_gg: string; descontar_desde: string; bolsas_json: boolean; activo: boolean; sede_minimo: string; sede_maximo: string; buffer_soporte: string; precio_venta: string };
+const productoVacio: FormProducto = { codigo: "", nombre: "", unidad: "unidad", consumo_por_pedido: "0", tope_fijo: "30", tope_regular: "15", minimo_pct: "20", minimo_pct_gg: "20", descontar_desde: diaCaracas(new Date().toISOString()), bolsas_json: false, activo: true, sede_minimo: "90", sede_maximo: "200", buffer_soporte: "30", precio_venta: "0" };
 const entero = (v: string, max = Number.MAX_SAFE_INTEGER) => Math.min(max, Math.max(0, Math.trunc(Number(v) || 0)));
 // Unidades en las que salta la alerta: el % del tope, redondeado hacia arriba (igual que la vista stock_choppers).
 const minimoDe = (tope: string, pct: string) => Math.ceil((entero(tope) * entero(pct, 100)) / 100);
@@ -78,7 +78,7 @@ function Stock() {
 
   const guardar = useMutation({
     mutationFn: async (f: FormProducto) => {
-      const fila = { codigo: f.codigo.trim().toUpperCase(), nombre: f.nombre.trim(), unidad: f.unidad.trim() || "unidad", consumo_por_pedido: entero(f.consumo_por_pedido), tope_fijo: entero(f.tope_fijo), tope_regular: entero(f.tope_regular), minimo_pct: entero(f.minimo_pct, 100), descontar_desde: f.descontar_desde, bolsas_json: f.bolsas_json, activo: f.activo, sede_minimo: entero(f.sede_minimo), sede_maximo: entero(f.sede_maximo), buffer_soporte: entero(f.buffer_soporte), precio_venta: Math.max(0, Math.round((Number(f.precio_venta) || 0) * 100) / 100) };
+      const fila = { codigo: f.codigo.trim().toUpperCase(), nombre: f.nombre.trim(), unidad: f.unidad.trim() || "unidad", consumo_por_pedido: entero(f.consumo_por_pedido), tope_fijo: entero(f.tope_fijo), tope_regular: entero(f.tope_regular), minimo_pct: entero(f.minimo_pct, 100), minimo_pct_gg: entero(f.minimo_pct_gg, 100), descontar_desde: f.descontar_desde, bolsas_json: f.bolsas_json, activo: f.activo, sede_minimo: entero(f.sede_minimo), sede_maximo: entero(f.sede_maximo), buffer_soporte: entero(f.buffer_soporte), precio_venta: Math.max(0, Math.round((Number(f.precio_venta) || 0) * 100) / 100) };
       const { error } = f.id ? await supabase.from("productos").update(fila).eq("id", f.id) : await supabase.from("productos").insert(fila);
       if (error) throw new Error(traducirErrorStock(error.message));
     },
@@ -86,8 +86,8 @@ function Stock() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const editar = (p: Producto) => setForm({ id: p.id, codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, consumo_por_pedido: String(p.consumo_por_pedido), tope_fijo: String(p.tope_fijo), tope_regular: String(p.tope_regular), minimo_pct: String(p.minimo_pct), descontar_desde: p.descontar_desde, bolsas_json: p.bolsas_json, activo: p.activo, sede_minimo: String(p.sede_minimo), sede_maximo: String(p.sede_maximo), buffer_soporte: String(p.buffer_soporte), precio_venta: String(p.precio_venta) });
-  const cuenta = (e: string) => visibles.filter((s) => s.estado_stock === e).length;
+  const editar = (p: Producto) => setForm({ id: p.id, codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, consumo_por_pedido: String(p.consumo_por_pedido), tope_fijo: String(p.tope_fijo), tope_regular: String(p.tope_regular), minimo_pct: String(p.minimo_pct), minimo_pct_gg: String(p.minimo_pct_gg), descontar_desde: p.descontar_desde, bolsas_json: p.bolsas_json, activo: p.activo, sede_minimo: String(p.sede_minimo), sede_maximo: String(p.sede_maximo), buffer_soporte: String(p.buffer_soporte), precio_venta: String(p.precio_venta) });
+  const cuenta = (lista: StockChopper[], e: string) => lista.filter((s) => s.estado_stock === e).length;
 
   return (
     <AppLayout titulo="Stock" breadcrumbs={["Inicio", "Stock"]}
@@ -101,12 +101,6 @@ function Stock() {
         <TabsContent value="conciliacion"><ConciliacionStock /></TabsContent>
 
         <TabsContent value="choppers" className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-4">
-            <Card className="p-5"><p className="text-sm text-muted-foreground">Unidades en mano</p><p className="metric-value">{visibles.reduce((a, s) => a + Math.max(0, Number(s.disponible)), 0)}</p></Card>
-            <Card className="p-5"><p className="text-sm text-muted-foreground">Stock bajo</p><p className="metric-value text-state-inactivo">{cuenta("Bajo")}</p></Card>
-            <Card className="p-5"><p className="text-sm text-muted-foreground">Agotado</p><p className="metric-value text-state-error">{cuenta("Agotado")}</p></Card>
-            <Card className="p-5"><p className="text-sm text-muted-foreground">Negativo</p><p className="metric-value text-state-error">{cuenta("Negativo")}</p></Card>
-          </div>
           <Card className="flex flex-wrap gap-3 p-4">
             <Input placeholder="Buscar chopper…" value={busca} onChange={(e) => setBusca(e.target.value)} className="max-w-xs" />
             <Select value={flota} onValueChange={setFlota}>
@@ -115,7 +109,7 @@ function Stock() {
             </Select>
             <Select value={ciudad} onValueChange={setCiudad}>
               <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="todas">Todas las ciudades</SelectItem>{["Caracas", "Guarenas-Guatire"].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+              <SelectContent><SelectItem value="todas">Todas las ciudades</SelectItem>{CIUDADES_STOCK.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
             </Select>
             <Select value={producto} onValueChange={setProducto}>
               <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
@@ -129,52 +123,73 @@ function Stock() {
               <label className="flex items-center gap-2 text-sm text-muted-foreground"><Switch checked={verRetirados} onCheckedChange={setVerRetirados} />Mostrar {ocultos === 1 ? "1 inactivo o retirado" : `${ocultos} inactivos o retirados`} sin stock</label>
             )}
           </Card>
-          <Card className="overflow-x-auto">
-            {isLoading ? <div className="space-y-2 p-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}</div>
-            : !stock?.length ? <EstadoVacio icono={Package} titulo="Ningún chopper tiene stock" descripcion="Entrega productos desde la pestaña Sede o desde la ficha de cada chopper." />
-            : !filas.length ? <EstadoVacio titulo="Sin resultados" descripcion="Nada coincide con los filtros." />
-            : (
-              <Table>
-                <TableHeader><TableRow>
-                  <TableHead>Chopper</TableHead><TableHead>Flota</TableHead><TableHead>Producto</TableHead>
-                  <TableHead className="text-right">Entregado</TableHead><TableHead className="text-right">Devuelto</TableHead><TableHead className="text-right">Merma</TableHead><TableHead className="text-right">Ajustes</TableHead>
-                  <TableHead className="text-right">Usado en pedidos</TableHead><TableHead className="text-right">Disponible</TableHead><TableHead className="text-right">Tope</TableHead><TableHead>Estado</TableHead><TableHead>Último conteo</TableHead><TableHead />
-                </TableRow></TableHeader>
-                <TableBody>
-                  {filas.map((s) => (
-                    <TableRow key={`${s.chopper_id}-${s.producto_id}`} className="cursor-pointer" onClick={() => navigate({ to: "/flota/$id", params: { id: s.chopper_id! } })}>
-                      <TableCell className="font-medium">{s.chopper_nombre}<p className="font-mono text-xs text-muted-foreground">{s.chopper_codigo}</p></TableCell>
-                      <TableCell><FlotaBadge flota={s.flota} /></TableCell>
-                      <TableCell>{s.producto_nombre}{!s.producto_activo && <span className="block text-xs text-muted-foreground">Inactivo</span>}</TableCell>
-                      <TableCell className="text-right tabular-nums" title={s.saldo_inicial ? `Incluye un saldo inicial de ${s.saldo_inicial}` : undefined}>{Number(s.cargado) + Number(s.saldo_inicial)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{s.devuelto}</TableCell>
-                      <TableCell className="text-right tabular-nums">{s.merma}</TableCell>
-                      <TableCell className="text-right tabular-nums">{s.ajustes}</TableCell>
-                      <TableCell className="text-right tabular-nums">{s.consumido}</TableCell>
-                      <TableCell className={`text-right text-lg font-bold tabular-nums ${Number(s.disponible) < 0 ? "text-state-error" : ""}`}>{s.disponible}{s.porcentaje != null && <span className="block text-xs font-normal text-muted-foreground">{s.porcentaje}%</span>}</TableCell>
-                      <TableCell className="text-right tabular-nums" title={`${s.chopper_tipo}: alerta en ${s.minimo} (${s.minimo_pct}% del tope)`}>{s.tope}{!!s.para_tope && <span className="block text-xs text-muted-foreground">faltan {s.para_tope}</span>}</TableCell>
-                      <TableCell><EtiquetaBadge valor={s.estado_stock} clases={estadoStockClase} /></TableCell>
-                      <TableCell className={`whitespace-nowrap text-sm ${s.estado_stock !== "Congelado" && Number(s.dias_sin_conteo) > DIAS_CONTEO ? "font-medium text-state-error" : "text-muted-foreground"}`}>{s.ultimo_conteo ? `Hace ${s.dias_sin_conteo} d` : "Nunca"}</TableCell>
-                      <TableCell>
-                        {!!s.para_tope && s.estado_stock !== "Congelado" && s.producto_activo && (
-                          <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setMov({ tipo: "Entrega a chopper", producto_id: s.producto_id!, cantidad: s.para_tope!, destino_id: s.ubicacion_id! }); }}>
-                            <Truck className="mr-1 h-4 w-4" />Entregar {s.para_tope}
-                          </Button>
-                        )}
-                        {["Bajo", "Agotado", "Negativo"].includes(s.estado_stock ?? "") && (
-                          <Button size="icon" variant="ghost" title="Avisar por WhatsApp" aria-label="Avisar por WhatsApp" onClick={(e) => {
-                            e.stopPropagation();
-                            const c = choppers?.find((x) => x.id === s.chopper_id);
-                            enviarWhatsApp({ telefono: c?.whatsapp, destinatario: s.chopper_nombre ?? "Chopper", plantilla: "reponer_stock", variables: { nombre: s.chopper_nombre, codigo: s.chopper_codigo, producto: s.producto_nombre, disponible: s.disponible, tope: s.tope, faltan: s.para_tope } });
-                          }}><MessageCircle className="h-4 w-4" /></Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </Card>
+          {isLoading ? <Card className="space-y-2 p-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}</Card>
+          : !stock?.length ? <Card><EstadoVacio icono={Package} titulo="Ningún chopper tiene stock" descripcion="Entrega productos desde la pestaña Sede o desde la ficha de cada chopper." /></Card>
+          : !filas.length ? <Card><EstadoVacio titulo="Sin resultados" descripcion="Nada coincide con los filtros." /></Card>
+          : CIUDADES_STOCK.filter((c) => ciudad === "todas" || ciudad === c).map((c) => {
+            // Cada ciudad por separado: sus totales salen de sus choppers y su alerta usa el % de su ciudad.
+            const deCiudad = visibles.filter((s) => s.ciudad === c);
+            const filasCiudad = filas.filter((s) => s.ciudad === c);
+            if (!deCiudad.length) return null;
+            return (
+              <section key={c} className="space-y-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-lg font-bold">{c}</h3>
+                  {c === "Guarenas-Guatire" && <p className="text-sm text-muted-foreground">Se repone en la sede de Caracas; su alerta de stock bajo es la de Guarenas-Guatire.</p>}
+                </div>
+                <div className="grid gap-4 sm:grid-cols-4">
+                  <Card className="p-5"><p className="text-sm text-muted-foreground">Unidades en mano</p><p className="metric-value">{deCiudad.reduce((a, s) => a + Math.max(0, Number(s.disponible)), 0)}</p></Card>
+                  <Card className="p-5"><p className="text-sm text-muted-foreground">Stock bajo</p><p className="metric-value text-state-inactivo">{cuenta(deCiudad, "Bajo")}</p></Card>
+                  <Card className="p-5"><p className="text-sm text-muted-foreground">Agotado</p><p className="metric-value text-state-error">{cuenta(deCiudad, "Agotado")}</p></Card>
+                  <Card className="p-5"><p className="text-sm text-muted-foreground">Negativo</p><p className="metric-value text-state-error">{cuenta(deCiudad, "Negativo")}</p></Card>
+                </div>
+                <Card className="overflow-x-auto">
+                  {!filasCiudad.length ? <EstadoVacio titulo="Sin resultados" descripcion="Nada coincide con los filtros en esta ciudad." />
+                  : (
+                    <Table>
+                      <TableHeader><TableRow>
+                        <TableHead>Chopper</TableHead><TableHead>Flota</TableHead><TableHead>Producto</TableHead>
+                        <TableHead className="text-right">Entregado</TableHead><TableHead className="text-right">Devuelto</TableHead><TableHead className="text-right">Merma</TableHead><TableHead className="text-right">Ajustes</TableHead>
+                        <TableHead className="text-right">Usado en pedidos</TableHead><TableHead className="text-right">Disponible</TableHead><TableHead className="text-right">Tope</TableHead><TableHead>Estado</TableHead><TableHead>Último conteo</TableHead><TableHead />
+                      </TableRow></TableHeader>
+                      <TableBody>
+                        {filasCiudad.map((s) => (
+                          <TableRow key={`${s.chopper_id}-${s.producto_id}`} className="cursor-pointer" onClick={() => navigate({ to: "/flota/$id", params: { id: s.chopper_id! } })}>
+                            <TableCell className="font-medium">{s.chopper_nombre}<p className="font-mono text-xs text-muted-foreground">{s.chopper_codigo}</p></TableCell>
+                            <TableCell><FlotaBadge flota={s.flota} /></TableCell>
+                            <TableCell>{s.producto_nombre}{!s.producto_activo && <span className="block text-xs text-muted-foreground">Inactivo</span>}</TableCell>
+                            <TableCell className="text-right tabular-nums" title={s.saldo_inicial ? `Incluye un saldo inicial de ${s.saldo_inicial}` : undefined}>{Number(s.cargado) + Number(s.saldo_inicial)}</TableCell>
+                            <TableCell className="text-right tabular-nums">{s.devuelto}</TableCell>
+                            <TableCell className="text-right tabular-nums">{s.merma}</TableCell>
+                            <TableCell className="text-right tabular-nums">{s.ajustes}</TableCell>
+                            <TableCell className="text-right tabular-nums">{s.consumido}</TableCell>
+                            <TableCell className={`text-right text-lg font-bold tabular-nums ${Number(s.disponible) < 0 ? "text-state-error" : ""}`}>{s.disponible}{s.porcentaje != null && <span className="block text-xs font-normal text-muted-foreground">{s.porcentaje}%</span>}</TableCell>
+                            <TableCell className="text-right tabular-nums" title={`${s.chopper_tipo}: alerta en ${s.minimo} (${s.minimo_pct}% del tope)`}>{s.tope}{!!s.para_tope && <span className="block text-xs text-muted-foreground">faltan {s.para_tope}</span>}</TableCell>
+                            <TableCell><EtiquetaBadge valor={s.estado_stock} clases={estadoStockClase} /></TableCell>
+                            <TableCell className={`whitespace-nowrap text-sm ${s.estado_stock !== "Congelado" && Number(s.dias_sin_conteo) > DIAS_CONTEO ? "font-medium text-state-error" : "text-muted-foreground"}`}>{s.ultimo_conteo ? `Hace ${s.dias_sin_conteo} d` : "Nunca"}</TableCell>
+                            <TableCell>
+                              {!!s.para_tope && s.estado_stock !== "Congelado" && s.producto_activo && (
+                                <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setMov({ tipo: "Entrega a chopper", producto_id: s.producto_id!, cantidad: s.para_tope!, destino_id: s.ubicacion_id! }); }}>
+                                  <Truck className="mr-1 h-4 w-4" />Entregar {s.para_tope}
+                                </Button>
+                              )}
+                              {["Bajo", "Agotado", "Negativo"].includes(s.estado_stock ?? "") && (
+                                <Button size="icon" variant="ghost" title="Avisar por WhatsApp" aria-label="Avisar por WhatsApp" onClick={(e) => {
+                                  e.stopPropagation();
+                                  const ch = choppers?.find((x) => x.id === s.chopper_id);
+                                  enviarWhatsApp({ telefono: ch?.whatsapp, destinatario: s.chopper_nombre ?? "Chopper", plantilla: "reponer_stock", variables: { nombre: s.chopper_nombre, codigo: s.chopper_codigo, producto: s.producto_nombre, disponible: s.disponible, tope: s.tope, faltan: s.para_tope } });
+                                }}><MessageCircle className="h-4 w-4" /></Button>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </Card>
+              </section>
+            );
+          })}
         </TabsContent>
 
         <TabsContent value="productos" className="space-y-4">
@@ -196,7 +211,7 @@ function Stock() {
                       <TableCell className="text-right tabular-nums">{p.consumo_por_pedido}</TableCell>
                       <TableCell className="text-right tabular-nums">{p.tope_fijo}</TableCell>
                       <TableCell className="text-right tabular-nums">{p.tope_regular}</TableCell>
-                      <TableCell className="text-right tabular-nums" title={`Fijo: ${minimoDe(String(p.tope_fijo), String(p.minimo_pct))} o menos · Regular: ${minimoDe(String(p.tope_regular), String(p.minimo_pct))} o menos`}>{p.minimo_pct}%</TableCell>
+                      <TableCell className="text-right tabular-nums" title={`Caracas: Fijo ${minimoDe(String(p.tope_fijo), String(p.minimo_pct))} o menos · Regular ${minimoDe(String(p.tope_regular), String(p.minimo_pct))} o menos\nGuarenas-Guatire: Fijo ${minimoDe(String(p.tope_fijo), String(p.minimo_pct_gg))} o menos · Regular ${minimoDe(String(p.tope_regular), String(p.minimo_pct_gg))} o menos`}>{p.minimo_pct}%<span className="block text-xs text-muted-foreground">G-G {p.minimo_pct_gg}%</span></TableCell>
                       <TableCell className="text-right tabular-nums">{p.sede_minimo} / {p.sede_maximo}</TableCell>
                       <TableCell className="text-right tabular-nums">{p.buffer_soporte}</TableCell>
                       <TableCell className="text-right tabular-nums">{Number(p.precio_venta) > 0 ? formatUSD(Number(p.precio_venta)) : "—"}</TableCell>
@@ -222,11 +237,12 @@ function Stock() {
                 <div className="space-y-1"><Label>Código</Label><Input required maxLength={20} pattern="[A-Za-z0-9\-]+" value={form.codigo} onChange={(e) => setForm({ ...form, codigo: e.target.value.toUpperCase() })} placeholder="BOLSA" /></div>
                 <div className="space-y-1"><Label>Unidad</Label><Input value={form.unidad} onChange={(e) => setForm({ ...form, unidad: e.target.value })} /></div>
                 <div className="col-span-2 space-y-1"><Label>Nombre</Label><Input required minLength={2} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></div>
-                <div className="space-y-1"><Label>Consumo por pedido</Label><Input type="number" min="0" step="1" value={form.consumo_por_pedido} onChange={(e) => setForm({ ...form, consumo_por_pedido: e.target.value })} /></div>
-                <div className="space-y-1"><Label>Alerta de stock bajo (% del tope)</Label><Input type="number" min="0" max="100" step="1" value={form.minimo_pct} onChange={(e) => setForm({ ...form, minimo_pct: e.target.value })} /></div>
                 <div className="space-y-1"><Label>Tope chopper Fijo</Label><Input type="number" min="0" step="1" value={form.tope_fijo} onChange={(e) => setForm({ ...form, tope_fijo: e.target.value })} /></div>
                 <div className="space-y-1"><Label>Tope chopper Regular</Label><Input type="number" min="0" step="1" value={form.tope_regular} onChange={(e) => setForm({ ...form, tope_regular: e.target.value })} /></div>
-                <p className="col-span-2 text-xs text-muted-foreground">El tope es lo que debe llevar cada chopper. Pasa a «Bajo» con {minimoDe(form.tope_fijo, form.minimo_pct)} o menos si es Fijo y con {minimoDe(form.tope_regular, form.minimo_pct)} o menos si es Regular.</p>
+                <div className="space-y-1"><Label>Alerta Caracas (% del tope)</Label><Input type="number" min="0" max="100" step="1" value={form.minimo_pct} onChange={(e) => setForm({ ...form, minimo_pct: e.target.value })} /></div>
+                <div className="space-y-1"><Label>Alerta Guarenas-Guatire (% del tope)</Label><Input type="number" min="0" max="100" step="1" value={form.minimo_pct_gg} onChange={(e) => setForm({ ...form, minimo_pct_gg: e.target.value })} /></div>
+                <p className="col-span-2 text-xs text-muted-foreground">El tope es lo que debe llevar cada chopper. En Caracas pasa a «Bajo» con {minimoDe(form.tope_fijo, form.minimo_pct)} o menos si es Fijo y con {minimoDe(form.tope_regular, form.minimo_pct)} o menos si es Regular. En Guarenas-Guatire, que repone en la sede de Caracas, con {minimoDe(form.tope_fijo, form.minimo_pct_gg)} o menos si es Fijo y con {minimoDe(form.tope_regular, form.minimo_pct_gg)} o menos si es Regular.</p>
+                <div className="space-y-1"><Label>Consumo por pedido</Label><Input type="number" min="0" step="1" value={form.consumo_por_pedido} onChange={(e) => setForm({ ...form, consumo_por_pedido: e.target.value })} /></div>
                 <div className="space-y-1"><Label>Descontar pedidos desde</Label><Input type="date" required value={form.descontar_desde} onChange={(e) => setForm({ ...form, descontar_desde: e.target.value })} /></div>
                 <p className="col-span-2 text-xs text-muted-foreground">Cada pedido de esa fecha en adelante descuenta {entero(form.consumo_por_pedido)} {form.unidad || "unidad"} al chopper, tanto los que cargues en Tiempos como los que ya estén cargados.</p>
                 <div className="space-y-1"><Label>Mínimo en sede</Label><Input type="number" min="0" step="1" value={form.sede_minimo} onChange={(e) => setForm({ ...form, sede_minimo: e.target.value })} /></div>

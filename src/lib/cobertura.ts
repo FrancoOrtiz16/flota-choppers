@@ -59,7 +59,7 @@ export const useAjustesOperacion = () => useQuery({
   queryFn: async () => {
     const { data, error } = await supabase.from("ajustes_operacion").select("*").maybeSingle();
     if (error) throw error;
-    return { fill_rate_minimo: Number(data?.fill_rate_minimo ?? 90), capacidad_pedidos_hora: Number(data?.capacidad_pedidos_hora ?? 1), reconocimiento_min_fuera_turno: Number(data?.reconocimiento_min_fuera_turno ?? 10) };
+    return { fill_rate_minimo: Number(data?.fill_rate_minimo ?? 90), capacidad_pedidos_hora: Number(data?.capacidad_pedidos_hora ?? 1), reconocimiento_min_fuera_turno: Number(data?.reconocimiento_min_fuera_turno ?? 10), justificar_desde: data?.justificar_desde ?? null };
   },
 });
 
