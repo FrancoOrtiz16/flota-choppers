@@ -6,6 +6,7 @@ import { EstadoVacio } from "@/components/EstadoVacio";
 import { colorMeta, descargarCsv, estandarVigente, fmt, semanaPasada, useEstandares } from "@/lib/feedback";
 import { MIN_PEDIDOS_FILL, ZONAS_COMERCIO, pctJustificadasComercio, useComercios, useMetricasComercios, type MetricaComercio } from "@/lib/comercios";
 import { useAjustesOperacion } from "@/lib/cobertura";
+import { AgregarComercios } from "@/components/comercios/AgregarComercios";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -39,7 +40,7 @@ function Comercios() {
   const [rango, setRango] = useState(semanaPasada);
   const [zona, setZona] = useState(TODAS);
   const [busca, setBusca] = useState("");
-  const [todos, setTodos] = useState(false);
+  const [todos, setTodos] = useState(true);
   const { data: comercios } = useComercios();
   const { data: metricas, isLoading, error } = useMetricasComercios(rango.desde, rango.hasta);
   const { data: estandares } = useEstandares();
@@ -64,7 +65,7 @@ function Comercios() {
     filas as unknown as Record<string, unknown>[]);
 
   return (
-    <AppLayout titulo="Comercios" breadcrumbs={["Inicio", "Comercios"]} acciones={<Button variant="outline" disabled={!filas.length} onClick={exportar}><Download className="mr-1 h-4 w-4" />CSV</Button>}>
+    <AppLayout titulo="Comercios" breadcrumbs={["Inicio", "Comercios"]} acciones={<div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!filas.length} onClick={exportar}><Download className="mr-1 h-4 w-4" />CSV</Button><AgregarComercios existentes={comercios ?? []} /></div>}>
       <div className="space-y-6">
         <Card className="flex flex-wrap items-end gap-3 p-4">
           <div><Label htmlFor="c-desde">Desde</Label><Input id="c-desde" type="date" value={rango.desde} max={rango.hasta} onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))} /></div>
@@ -96,7 +97,7 @@ function Comercios() {
 
         {error && <p role="alert" className="text-destructive">No se pudieron cargar los comercios.</p>}
         {isLoading ? <p className="text-sm text-muted-foreground">Cargando…</p> : !filas.length ? (
-          <EstadoVacio icono={Store} titulo="Sin comercios en este rango" descripcion="Los comercios aparecen solos al importar o cargar pedidos." />
+          <EstadoVacio icono={Store} titulo={todos ? "Sin comercios" : "Sin comercios en este rango"} descripcion="Agrégalos con «Agregar comercios»; los que lleguen en los pedidos también aparecen solos." />
         ) : (
           <Card className="overflow-x-auto">
             <Table>
