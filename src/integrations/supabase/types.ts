@@ -1369,7 +1369,7 @@ export type Database = {
           ocurrido_at?: string
           origen?: string | null
           pedido_id?: string | null
-          regimen: string
+          regimen?: string
           registrado_por?: string | null
           registrado_por_externo?: string | null
           reporto_a_tiempo?: boolean
