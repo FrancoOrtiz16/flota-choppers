@@ -5392,6 +5392,7 @@ export type Database = {
       }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
       is_active_staff: { Args: never; Returns: boolean }
+      justificacion_exigida: { Args: { _dia: string }; Returns: boolean }
       leer_encuesta_zonas: { Args: { _token: string }; Returns: Json }
       leer_reunion_compartida: { Args: { _token: string }; Returns: Json }
       marcar_etapa_inicial: { Args: { _id: string }; Returns: undefined }
