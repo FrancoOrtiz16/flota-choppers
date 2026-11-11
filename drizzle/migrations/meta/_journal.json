@@ -232,6 +232,13 @@
       "when": 1794246926912,
       "tag": "0032_bot_casos",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794333326912,
+      "tag": "0033_entregar_camisa_chopper",
+      "breakpoints": true
     }
   ]
 }

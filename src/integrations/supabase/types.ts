@@ -5548,6 +5548,15 @@ export type Database = {
       es_staff: { Args: never; Returns: boolean }
       estado_no_completado: { Args: { _estado: string }; Returns: boolean }
       etapa_desde_texto: { Args: { _t: string }; Returns: string }
+      entregar_camisa_chopper: {
+        Args: {
+          _chopper_id: string
+          _monto: number
+          _numero_cuotas?: number
+          _talla: string
+        }
+        Returns: string
+      }
       etapas_sobre_maximo: {
         Args: {
           _caja: number

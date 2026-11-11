@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -7,7 +7,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Info } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { formatUSD } from "@/lib/format";
 import { DIAS, FLOTAS, turnoTexto, traducirErrorDb, useTurnos, type Chopper } from "@/lib/flota";
+import { tallaTexto, useUniformesStock } from "@/lib/uniformes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,6 +45,9 @@ const esquema = z.object({
 });
 type Valores = z.infer<typeof esquema>;
 
+// Entrega de camisa al encender «¿Tiene camisa?»: talla del stock de Uniformes y deuda a cargar (0 = sin deuda).
+const entregaVacia = { yaLaTenia: false, talla: "", monto: "", cuotas: "" };
+
 const porDefecto: Valores = {
   nombre: "", cedula: "", correo: "", whatsapp: "", flota: "CC", vehiculo: "Carro", tipo: "Regular", estado: "Activo",
   tiene_camisa: false, firmo_contrato: false, comentarios: "", id_sistema: "",
@@ -50,10 +55,21 @@ const porDefecto: Valores = {
 };
 
 // Con «inicial» (sin chopper) el formulario de alta llega ya rellenado, p. ej. con los datos de un candidato aprobado.
+function traducirErrorCamisa(msg: string): string {
+  if (msg.includes("Stock insuficiente")) return "no quedan camisas de esa talla.";
+  if (msg.includes("row-level security")) return "no tienes permiso para entregar uniformes (solo administración).";
+  const propio = ["Elige la talla", "El monto", "El número de cuotas"].find((m) => msg.includes(m));
+  if (propio) return msg.slice(msg.indexOf(propio)) + ".";
+  return "revisa los datos e intenta de nuevo.";
+}
+
 export function ChopperForm({ abierto, onCerrar, chopper, inicial }: { abierto: boolean; onCerrar: () => void; chopper?: Chopper | null; inicial?: Partial<Valores> | undefined }) {
   const qc = useQueryClient();
   const { data: turnos } = useTurnos();
   const { register, handleSubmit, control, reset, watch, formState: { errors } } = useForm<Valores>({ resolver: zodResolver(esquema), defaultValues: porDefecto });
+  const { data: stockUniformes } = useUniformesStock();
+  const camisas = (stockUniformes ?? []).filter((s) => s.prenda === "Camisa");
+  const [entrega, setEntrega] = useState(entregaVacia);
 
   useEffect(() => {
     if (!abierto) return;
@@ -66,32 +82,51 @@ export function ChopperForm({ abierto, onCerrar, chopper, inicial }: { abierto: 
         lun: chopper.lun ?? SIN, mar: chopper.mar ?? SIN, mie: chopper.mie ?? SIN, jue: chopper.jue ?? SIN, vie: chopper.vie ?? SIN, sab: chopper.sab ?? SIN, dom: chopper.dom ?? SIN,
       });
     } else reset({ ...porDefecto, ...inicial });
+    setEntrega(entregaVacia);
   }, [abierto, chopper, inicial, reset]);
 
   const navigate = useNavigate();
   const guardar = useMutation({
     mutationFn: async (v: Valores) => {
       const dia = (x: string) => (x === SIN ? null : x);
+      // Si se le entrega camisa ahora, la base marca tiene_camisa al registrar la entrega (así no queda marcado sin entrega).
+      const entregar = v.tiene_camisa && !chopper?.tiene_camisa && !entrega.yaLaTenia;
+      if (entregar) {
+        if (!entrega.talla) throw new Error("Elige la talla de la camisa que se le entrega.");
+        if (!(Number(camisas.find((c) => c.talla === entrega.talla)?.disponible) > 0)) throw new Error(`No quedan camisas talla ${entrega.talla} en la sede.`);
+        if (entrega.monto === "" || Number(entrega.monto) < 0) throw new Error("Indica la deuda a cargar por la camisa (0 si no se le cobra).");
+      }
       const fila = {
-        ...v, correo: v.correo || null, id_sistema: v.id_sistema || null,
+        ...v, tiene_camisa: entregar ? false : v.tiene_camisa, correo: v.correo || null, id_sistema: v.id_sistema || null,
         lun: dia(v.lun), mar: dia(v.mar), mie: dia(v.mie), jue: dia(v.jue), vie: dia(v.vie), sab: dia(v.sab), dom: dia(v.dom),
       };
       const { data, error } = chopper?.id
         ? await supabase.from("choppers").update(fila).eq("id", chopper.id).select("id").single()
         : await supabase.from("choppers").insert({ ...fila, codigo: "" }).select("id").single();
       if (error) throw new Error(traducirErrorDb(error.message));
+      let camisa: { ok: boolean; deuda: string | null; error?: string } | null = null;
+      if (entregar) {
+        const { data: deuda, error: e2 } = await supabase.rpc("entregar_camisa_chopper", {
+          _chopper_id: data.id, _talla: entrega.talla, _monto: Number(entrega.monto),
+          ...(entrega.cuotas ? { _numero_cuotas: Number(entrega.cuotas) } : {}),
+        });
+        camisa = e2 ? { ok: false, deuda: null, error: traducirErrorCamisa(e2.message) } : { ok: true, deuda };
+      }
       // Al darlo de alta, o al pasar de Regular a Fijo (tope mayor), se sugiere entregarle stock hasta su tope.
-      return { id: data.id, sugerirStock: v.estado === "Activo" && (!chopper?.id || (chopper.tipo === "Regular" && v.tipo === "Fijo")) };
+      return { id: data.id, camisa, sugerirStock: v.estado === "Activo" && (!chopper?.id || (chopper.tipo === "Regular" && v.tipo === "Fijo")) };
     },
     onSuccess: (r) => {
       const irAStock = { label: "Ir a su stock", onClick: () => navigate({ to: "/flota/$id", params: { id: r.id } }) };
       toast.success(chopper ? "Chopper actualizado" : "Chopper registrado", r.sugerirStock ? { description: "Entrégale su stock hasta el tope en la pestaña Stock de su ficha.", action: irAStock, duration: 10000 } : undefined);
-      qc.invalidateQueries({ queryKey: ["choppers"] }); onCerrar();
+      if (r.camisa?.ok) toast.success(`Camisa talla ${entrega.talla} entregada y descontada del stock`, { description: r.camisa.deuda ? `Deuda ${r.camisa.deuda} cargada por ${formatUSD(Number(entrega.monto))}.` : "Sin deuda." });
+      else if (r.camisa) toast.error(`El chopper se guardó, pero la camisa no se entregó: ${r.camisa.error}`, { description: "Quedó sin camisa. Vuelve a editarlo y enciende «¿Tiene camisa?» para intentarlo de nuevo.", duration: 12000 });
+      qc.invalidateQueries({ queryKey: ["choppers"] }); qc.invalidateQueries({ queryKey: ["uniformes"] }); qc.invalidateQueries({ queryKey: ["debts"] }); onCerrar();
     },
     onError: (e: Error) => toast.error(e.message, e.message.includes("No se puede retirar") && chopper?.id ? { action: { label: "Ir a su stock", onClick: () => navigate({ to: "/flota/$id", params: { id: chopper.id! } }) }, duration: 10000 } : undefined),
   });
 
   const tipo = watch("tipo");
+  const pideEntrega = watch("tiene_camisa") && !chopper?.tiene_camisa;
   // La flota provisional se elige al completar el chopper (después ya no se cambia).
   const porCompletar = chopper?.estado === POR_COMPLETAR;
   const semana = watch(["lun", "mar", "mie", "jue", "vie", "sab", "dom"]);
@@ -129,6 +164,40 @@ export function ChopperForm({ abierto, onCerrar, chopper, inicial }: { abierto: 
               <div className="flex items-center gap-2"><Switch checked={field.value} onCheckedChange={field.onChange} /><Label>¿Tiene camisa?</Label></div>)} />
             <Controller control={control} name="firmo_contrato" render={({ field }) => (
               <div className="flex items-center gap-2"><Switch checked={field.value} onCheckedChange={field.onChange} /><Label>¿Firmó contrato?</Label></div>)} />
+            {pideEntrega && (
+              <div className="space-y-3 rounded-md border bg-muted/40 p-3 sm:col-span-2">
+                <div className="flex items-center gap-2">
+                  <Switch checked={entrega.yaLaTenia} onCheckedChange={(x) => setEntrega({ ...entrega, yaLaTenia: x })} />
+                  <Label>Ya la tenía (no descontar stock ni cargar deuda)</Label>
+                </div>
+                {!entrega.yaLaTenia && (
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="space-y-1">
+                      <Label>Camisa entregada</Label>
+                      <Select value={entrega.talla} onValueChange={(t) => setEntrega({ ...entrega, talla: t })}>
+                        <SelectTrigger><SelectValue placeholder="Elegir talla" /></SelectTrigger>
+                        <SelectContent>
+                          {camisas.map((c) => (
+                            <SelectItem key={c.talla} value={c.talla ?? ""} disabled={!(Number(c.disponible) > 0)}>
+                              {tallaTexto(c.talla)} · {Number(c.disponible) > 0 ? `${c.disponible} en sede` : "agotada"}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label>Deuda a cargar (USD)</Label>
+                      <Input type="number" min="0" step="0.01" placeholder="0 = sin deuda" value={entrega.monto} onChange={(e) => setEntrega({ ...entrega, monto: e.target.value })} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label>Cuotas (opcional)</Label>
+                      <Input type="number" min="1" step="1" value={entrega.cuotas} onChange={(e) => setEntrega({ ...entrega, cuotas: e.target.value })} />
+                    </div>
+                    <p className="text-xs text-muted-foreground sm:col-span-3">Al guardar se descuenta 1 camisa de esa talla del stock de Uniformes y se carga la deuda «Camisa» en su ficha.</p>
+                  </div>
+                )}
+              </div>
+            )}
             <div className="space-y-1 sm:col-span-2"><Label>Comentarios</Label><Textarea rows={2} {...register("comentarios")} /></div>
           </div>
 
