@@ -34,7 +34,7 @@ export type FilaConsulta = {
 // Solo toma las claves conocidas; id y created_at los pone la base.
 export function validarConsulta(c: unknown): FilaConsulta {
   if (!c || typeof c !== "object" || Array.isArray(c)) throw new ErrorBot("Falta el objeto consulta.");
-  const o = c as Record<string, unknown>;
+  const o = c as { [K in "tipo" | "consulta_id" | "usuario" | "canal" | "mensaje" | "caso_id" | "score" | "confianza"]?: unknown };
   const tipo = typeof o.tipo === "string" ? o.tipo.trim() : "";
   if (!tipo) throw new ErrorBot(`tipo es obligatorio: ${TIPOS_CONSULTA.join(", ")}.`);
   if (!(TIPOS_CONSULTA as readonly string[]).includes(tipo)) throw new ErrorBot(`tipo debe ser uno de: ${TIPOS_CONSULTA.join(", ")}.`);
