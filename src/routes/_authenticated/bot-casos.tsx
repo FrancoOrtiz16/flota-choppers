@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ListaCasos } from "@/components/bot/ListaCasos";
 import { ConsultasBot } from "@/components/bot/ConsultasBot";
+import { ProbarBuscador } from "@/components/bot/ProbarBuscador";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const PESTANAS = ["casos", "consultas"] as const;
+const PESTANAS = ["casos", "consultas", "probar"] as const;
 type Pestana = (typeof PESTANAS)[number];
 
 export const Route = createFileRoute("/_authenticated/bot-casos")({
@@ -29,9 +30,11 @@ function CasosBot() {
         <TabsList>
           <TabsTrigger value="casos">Casos</TabsTrigger>
           <TabsTrigger value="consultas">Consultas</TabsTrigger>
+          <TabsTrigger value="probar">Probar</TabsTrigger>
         </TabsList>
         <TabsContent value="casos"><ListaCasos /></TabsContent>
         <TabsContent value="consultas"><ConsultasBot /></TabsContent>
+        <TabsContent value="probar"><ProbarBuscador /></TabsContent>
       </Tabs>
     </AppLayout>
   );

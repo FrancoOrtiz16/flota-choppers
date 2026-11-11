@@ -1,3 +1,5 @@
 project_id = "grqfkkfdqwlrznpaiask"
 [functions.bot-incidencias]
 verify_jwt = false
+[functions.slack-bot]
+verify_jwt = false
