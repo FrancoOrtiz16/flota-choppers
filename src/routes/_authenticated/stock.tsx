@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Download, MessageCircle, Package, Pencil, Plus, Truck } from "lucide-react";
@@ -47,6 +47,27 @@ const productoVacio: FormProducto = { codigo: "", nombre: "", unidad: "unidad", 
 const entero = (v: string, max = Number.MAX_SAFE_INTEGER) => Math.min(max, Math.max(0, Math.trunc(Number(v) || 0)));
 // Unidades en las que salta la alerta: el % del tope, redondeado hacia arriba (igual que la vista stock_choppers).
 const minimoDe = (tope: string, pct: string) => Math.ceil((entero(tope) * entero(pct, 100)) / 100);
+
+// Bloque del formulario de producto: título, campos en dos columnas y una nota opcional.
+function SeccionForm({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{titulo}</h3>
+      <div className="grid grid-cols-2 gap-3">{children}</div>
+      {ayuda && <p className="text-xs text-muted-foreground">{ayuda}</p>}
+    </section>
+  );
+}
+
+function Campo({ label, ayuda, ancho, children }: { label: string; ayuda?: string; ancho?: boolean; children: ReactNode }) {
+  return (
+    <div className={`flex flex-col gap-1.5 ${ancho ? "col-span-2" : ""}`}>
+      <Label className="truncate" title={label}>{label}</Label>
+      {children}
+      {ayuda && <p className="text-xs text-muted-foreground">{ayuda}</p>}
+    </div>
+  );
+}
 
 function Stock() {
   const navigate = useNavigate();
@@ -229,32 +250,33 @@ function Stock() {
       <MovimientoStockDialog abierto={!!mov} onCerrar={() => setMov(null)} inicial={mov ?? undefined} tipos={["Entrega a chopper"]} />
 
       <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader><DialogTitle>{form?.id ? "Editar producto" : "Nuevo producto"}</DialogTitle></DialogHeader>
           {form && (
-            <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); guardar.mutate(form); }}>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1"><Label>Código</Label><Input required maxLength={20} pattern="[A-Za-z0-9\-]+" value={form.codigo} onChange={(e) => setForm({ ...form, codigo: e.target.value.toUpperCase() })} placeholder="BOLSA" /></div>
-                <div className="space-y-1"><Label>Unidad</Label><Input value={form.unidad} onChange={(e) => setForm({ ...form, unidad: e.target.value })} /></div>
-                <div className="col-span-2 space-y-1"><Label>Nombre</Label><Input required minLength={2} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></div>
-                <div className="space-y-1"><Label>Tope chopper Fijo</Label><Input type="number" min="0" step="1" value={form.tope_fijo} onChange={(e) => setForm({ ...form, tope_fijo: e.target.value })} /></div>
-                <div className="space-y-1"><Label>Tope chopper Regular</Label><Input type="number" min="0" step="1" value={form.tope_regular} onChange={(e) => setForm({ ...form, tope_regular: e.target.value })} /></div>
-                <div className="space-y-1"><Label>Alerta Caracas (% del tope)</Label><Input type="number" min="0" max="100" step="1" value={form.minimo_pct} onChange={(e) => setForm({ ...form, minimo_pct: e.target.value })} /></div>
-                <div className="space-y-1"><Label>Alerta Guarenas-Guatire (% del tope)</Label><Input type="number" min="0" max="100" step="1" value={form.minimo_pct_gg} onChange={(e) => setForm({ ...form, minimo_pct_gg: e.target.value })} /></div>
-                <p className="col-span-2 text-xs text-muted-foreground">El tope es lo que debe llevar cada chopper. En Caracas pasa a «Bajo» con {minimoDe(form.tope_fijo, form.minimo_pct)} o menos si es Fijo y con {minimoDe(form.tope_regular, form.minimo_pct)} o menos si es Regular. En Guarenas-Guatire, que repone en la sede de Caracas, con {minimoDe(form.tope_fijo, form.minimo_pct_gg)} o menos si es Fijo y con {minimoDe(form.tope_regular, form.minimo_pct_gg)} o menos si es Regular.</p>
-                <div className="space-y-1"><Label>Consumo por pedido</Label><Input type="number" min="0" step="1" value={form.consumo_por_pedido} onChange={(e) => setForm({ ...form, consumo_por_pedido: e.target.value })} /></div>
-                <div className="space-y-1"><Label>Descontar pedidos desde</Label><Input type="date" required value={form.descontar_desde} onChange={(e) => setForm({ ...form, descontar_desde: e.target.value })} /></div>
-                <p className="col-span-2 text-xs text-muted-foreground">Cada pedido de esa fecha en adelante descuenta {entero(form.consumo_por_pedido)} {form.unidad || "unidad"} al chopper, tanto los que cargues en Tiempos como los que ya estén cargados.</p>
-                <div className="space-y-1"><Label>Mínimo en sede</Label><Input type="number" min="0" step="1" value={form.sede_minimo} onChange={(e) => setForm({ ...form, sede_minimo: e.target.value })} /></div>
-                <div className="space-y-1"><Label>Máximo en sede</Label><Input type="number" min="0" step="1" value={form.sede_maximo} onChange={(e) => setForm({ ...form, sede_maximo: e.target.value })} /></div>
-                <p className="col-span-2 -mt-2 text-xs text-muted-foreground">Por debajo del mínimo la sede avisa que hay que pedir al proveedor lo que falta hasta el máximo.</p>
-                <div className="space-y-1"><Label>Salida de buffer de Soporte</Label><Input type="number" min="0" step="1" value={form.buffer_soporte} onChange={(e) => setForm({ ...form, buffer_soporte: e.target.value })} /></div>
-                <div className="space-y-1"><Label>Precio de venta (USD)</Label><Input type="number" min="0" step="0.01" value={form.precio_venta} onChange={(e) => setForm({ ...form, precio_venta: e.target.value })} /></div>
-                <p className="col-span-2 -mt-2 text-xs text-muted-foreground">El precio de venta se usa para cobrarle al chopper una merma (pérdida o daño) como deuda.</p>
-                <div className="col-span-2 flex items-center gap-2"><Switch checked={form.bolsas_json} onCheckedChange={(v) => setForm({ ...form, bolsas_json: v })} /><Label>Es la bolsa del JSON de Tiempos</Label></div>
-                <p className="col-span-2 -mt-2 text-xs text-muted-foreground">Si el pedido trae «bolsas_choppi», se descuenta esa cantidad en vez del consumo fijo. Solo un producto puede tenerlo.</p>
-                <div className="col-span-2 flex items-center gap-2"><Switch checked={form.activo} onCheckedChange={(v) => setForm({ ...form, activo: v })} /><Label>Activo</Label></div>
-              </div>
+            <form className="grid gap-5" onSubmit={(e) => { e.preventDefault(); guardar.mutate(form); }}>
+              <SeccionForm titulo="Producto">
+                <Campo label="Código"><Input required maxLength={20} pattern="[A-Za-z0-9\-]+" value={form.codigo} onChange={(e) => setForm({ ...form, codigo: e.target.value.toUpperCase() })} placeholder="BOLSA" /></Campo>
+                <Campo label="Unidad"><Input value={form.unidad} onChange={(e) => setForm({ ...form, unidad: e.target.value })} /></Campo>
+                <Campo label="Nombre" ancho><Input required minLength={2} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></Campo>
+              </SeccionForm>
+              <SeccionForm titulo="Lo que lleva cada chopper" ayuda="El tope es lo que debe llevar el chopper; la alerta marca «Bajo» al llegar a ese % del tope o menos.">
+                <Campo label="Tope Fijo"><Input type="number" min="0" step="1" value={form.tope_fijo} onChange={(e) => setForm({ ...form, tope_fijo: e.target.value })} /></Campo>
+                <Campo label="Tope Regular"><Input type="number" min="0" step="1" value={form.tope_regular} onChange={(e) => setForm({ ...form, tope_regular: e.target.value })} /></Campo>
+                <Campo label="Alerta Caracas (%)" ayuda={`Bajo con ${minimoDe(form.tope_fijo, form.minimo_pct)} o menos (Fijo) · ${minimoDe(form.tope_regular, form.minimo_pct)} o menos (Regular)`}><Input type="number" min="0" max="100" step="1" value={form.minimo_pct} onChange={(e) => setForm({ ...form, minimo_pct: e.target.value })} /></Campo>
+                <Campo label="Alerta Guarenas-Guatire (%)" ayuda={`Bajo con ${minimoDe(form.tope_fijo, form.minimo_pct_gg)} o menos (Fijo) · ${minimoDe(form.tope_regular, form.minimo_pct_gg)} o menos (Regular)`}><Input type="number" min="0" max="100" step="1" value={form.minimo_pct_gg} onChange={(e) => setForm({ ...form, minimo_pct_gg: e.target.value })} /></Campo>
+              </SeccionForm>
+              <SeccionForm titulo="Consumo en pedidos" ayuda={`Cada pedido desde esa fecha descuenta ${entero(form.consumo_por_pedido)} ${form.unidad || "unidad"} al chopper, incluidos los que ya estén cargados en Tiempos.`}>
+                <Campo label="Consumo por pedido"><Input type="number" min="0" step="1" value={form.consumo_por_pedido} onChange={(e) => setForm({ ...form, consumo_por_pedido: e.target.value })} /></Campo>
+                <Campo label="Descontar desde"><Input type="date" required value={form.descontar_desde} onChange={(e) => setForm({ ...form, descontar_desde: e.target.value })} /></Campo>
+                <div className="col-span-2 flex items-start gap-3 rounded-md border border-border p-3"><Switch id="bolsas_json" checked={form.bolsas_json} onCheckedChange={(v) => setForm({ ...form, bolsas_json: v })} /><div className="space-y-0.5"><Label htmlFor="bolsas_json">Es la bolsa del JSON de Tiempos</Label><p className="text-xs text-muted-foreground">Si el pedido trae «bolsas_choppi», descuenta esa cantidad en vez del consumo fijo. Solo un producto puede tenerlo.</p></div></div>
+              </SeccionForm>
+              <SeccionForm titulo="Sede y Soporte" ayuda="Bajo el mínimo, la sede avisa que hay que pedir al proveedor lo que falta hasta el máximo. El precio de venta se usa para cobrar una merma (pérdida o daño) como deuda.">
+                <Campo label="Mínimo en sede"><Input type="number" min="0" step="1" value={form.sede_minimo} onChange={(e) => setForm({ ...form, sede_minimo: e.target.value })} /></Campo>
+                <Campo label="Máximo en sede"><Input type="number" min="0" step="1" value={form.sede_maximo} onChange={(e) => setForm({ ...form, sede_maximo: e.target.value })} /></Campo>
+                <Campo label="Salida de buffer"><Input type="number" min="0" step="1" value={form.buffer_soporte} onChange={(e) => setForm({ ...form, buffer_soporte: e.target.value })} /></Campo>
+                <Campo label="Precio de venta (USD)"><Input type="number" min="0" step="0.01" value={form.precio_venta} onChange={(e) => setForm({ ...form, precio_venta: e.target.value })} /></Campo>
+              </SeccionForm>
+              <div className="flex items-center gap-2"><Switch id="producto_activo" checked={form.activo} onCheckedChange={(v) => setForm({ ...form, activo: v })} /><Label htmlFor="producto_activo">Activo</Label></div>
               <DialogFooter><Button type="button" variant="outline" onClick={() => setForm(null)}>Cancelar</Button><Button type="submit" disabled={guardar.isPending}>Guardar</Button></DialogFooter>
             </form>
           )}
