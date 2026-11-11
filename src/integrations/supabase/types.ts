@@ -250,6 +250,129 @@ export type Database = {
         }
         Relationships: []
       }
+      bot_casos: {
+        Row: {
+          activo: boolean
+          alerta: string | null
+          anexo_b: string | null
+          aplica_a: string | null
+          ejemplos: string[]
+          escalera_fijo: string[]
+          escalera_regular: string[]
+          guion: string | null
+          id: string
+          nivel: number | null
+          orden: number | null
+          pedido: string | null
+          porque: string | null
+          registro: string | null
+          seccion: string | null
+          si_reporto: string | null
+          tipo_flota: string | null
+          titulo: string | null
+          updated_at: string
+        }
+        Insert: {
+          activo?: boolean
+          alerta?: string | null
+          anexo_b?: string | null
+          aplica_a?: string | null
+          ejemplos?: string[]
+          escalera_fijo?: string[]
+          escalera_regular?: string[]
+          guion?: string | null
+          id: string
+          nivel?: number | null
+          orden?: number | null
+          pedido?: string | null
+          porque?: string | null
+          registro?: string | null
+          seccion?: string | null
+          si_reporto?: string | null
+          tipo_flota?: string | null
+          titulo?: string | null
+          updated_at?: string
+        }
+        Update: {
+          activo?: boolean
+          alerta?: string | null
+          anexo_b?: string | null
+          aplica_a?: string | null
+          ejemplos?: string[]
+          escalera_fijo?: string[]
+          escalera_regular?: string[]
+          guion?: string | null
+          id?: string
+          nivel?: number | null
+          orden?: number | null
+          pedido?: string | null
+          porque?: string | null
+          registro?: string | null
+          seccion?: string | null
+          si_reporto?: string | null
+          tipo_flota?: string | null
+          titulo?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      bot_consultas: {
+        Row: {
+          canal: string | null
+          caso_id: string | null
+          confianza: string | null
+          consulta_id: string | null
+          created_at: string
+          id: string
+          mensaje: string | null
+          score: number | null
+          tipo: string | null
+          usuario: string | null
+        }
+        Insert: {
+          canal?: string | null
+          caso_id?: string | null
+          confianza?: string | null
+          consulta_id?: string | null
+          created_at?: string
+          id?: string
+          mensaje?: string | null
+          score?: number | null
+          tipo?: string | null
+          usuario?: string | null
+        }
+        Update: {
+          canal?: string | null
+          caso_id?: string | null
+          confianza?: string | null
+          consulta_id?: string | null
+          created_at?: string
+          id?: string
+          mensaje?: string | null
+          score?: number | null
+          tipo?: string | null
+          usuario?: string | null
+        }
+        Relationships: []
+      }
+      bot_pruebas: {
+        Row: {
+          caso_esperado: string | null
+          frase: string
+          id: string
+        }
+        Insert: {
+          caso_esperado?: string | null
+          frase: string
+          id?: string
+        }
+        Update: {
+          caso_esperado?: string | null
+          frase?: string
+          id?: string
+        }
+        Relationships: []
+      }
       candidato_documentos: {
         Row: {
           archivo: string

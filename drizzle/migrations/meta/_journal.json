@@ -225,6 +225,13 @@
       "when": 1794246925912,
       "tag": "0031_escaleras_fijos_regulares",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794246926912,
+      "tag": "0032_bot_casos",
+      "breakpoints": true
     }
   ]
 }

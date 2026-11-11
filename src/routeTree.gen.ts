@@ -16,6 +16,7 @@ import { Route as RestablecerRouteImport } from './routes/restablecer'
 import { Route as ResumenReunionRouteImport } from './routes/resumen-reunion'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAsistenciaRouteImport } from './routes/_authenticated/asistencia'
+import { Route as AuthenticatedBotCasosRouteImport } from './routes/_authenticated/bot-casos'
 import { Route as AuthenticatedComerciosRouteImport } from './routes/_authenticated/comercios'
 import { Route as AuthenticatedConfiguracionRouteImport } from './routes/_authenticated/configuracion'
 import { Route as AuthenticatedDeudasRouteImport } from './routes/_authenticated/deudas'
@@ -74,6 +75,11 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
 const AuthenticatedAsistenciaRoute = AuthenticatedAsistenciaRouteImport.update({
   id: '/asistencia',
   path: '/asistencia',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBotCasosRoute = AuthenticatedBotCasosRouteImport.update({
+  id: '/bot-casos',
+  path: '/bot-casos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedComerciosRoute = AuthenticatedComerciosRouteImport.update({
@@ -216,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/restablecer': typeof RestablecerRoute
   '/resumen-reunion': typeof ResumenReunionRoute
   '/asistencia': typeof AuthenticatedAsistenciaRoute
+  '/bot-casos': typeof AuthenticatedBotCasosRoute
   '/comercios': typeof AuthenticatedComerciosRoute
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/deudas': typeof AuthenticatedDeudasRoute
@@ -248,6 +255,7 @@ export interface FileRoutesByTo {
   '/restablecer': typeof RestablecerRoute
   '/resumen-reunion': typeof ResumenReunionRoute
   '/asistencia': typeof AuthenticatedAsistenciaRoute
+  '/bot-casos': typeof AuthenticatedBotCasosRoute
   '/comercios': typeof AuthenticatedComerciosRoute
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/deudas': typeof AuthenticatedDeudasRoute
@@ -283,6 +291,7 @@ export interface FileRoutesById {
   '/restablecer': typeof RestablecerRoute
   '/resumen-reunion': typeof ResumenReunionRoute
   '/_authenticated/asistencia': typeof AuthenticatedAsistenciaRoute
+  '/_authenticated/bot-casos': typeof AuthenticatedBotCasosRoute
   '/_authenticated/comercios': typeof AuthenticatedComerciosRoute
   '/_authenticated/configuracion': typeof AuthenticatedConfiguracionRoute
   '/_authenticated/deudas': typeof AuthenticatedDeudasRoute
@@ -319,6 +328,7 @@ export interface FileRouteTypes {
     | '/restablecer'
     | '/resumen-reunion'
     | '/asistencia'
+    | '/bot-casos'
     | '/comercios'
     | '/configuracion'
     | '/deudas'
@@ -351,6 +361,7 @@ export interface FileRouteTypes {
     | '/restablecer'
     | '/resumen-reunion'
     | '/asistencia'
+    | '/bot-casos'
     | '/comercios'
     | '/configuracion'
     | '/deudas'
@@ -385,6 +396,7 @@ export interface FileRouteTypes {
     | '/restablecer'
     | '/resumen-reunion'
     | '/_authenticated/asistencia'
+    | '/_authenticated/bot-casos'
     | '/_authenticated/comercios'
     | '/_authenticated/configuracion'
     | '/_authenticated/deudas'
@@ -475,6 +487,13 @@ declare module '@tanstack/react-router' {
       path: '/asistencia'
       fullPath: '/asistencia'
       preLoaderRoute: typeof AuthenticatedAsistenciaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/bot-casos': {
+      id: '/_authenticated/bot-casos'
+      path: '/bot-casos'
+      fullPath: '/bot-casos'
+      preLoaderRoute: typeof AuthenticatedBotCasosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/comercios': {
@@ -657,6 +676,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAsistenciaRoute: typeof AuthenticatedAsistenciaRoute
+  AuthenticatedBotCasosRoute: typeof AuthenticatedBotCasosRoute
   AuthenticatedComerciosRoute: typeof AuthenticatedComerciosRoute
   AuthenticatedConfiguracionRoute: typeof AuthenticatedConfiguracionRoute
   AuthenticatedDeudasRoute: typeof AuthenticatedDeudasRoute
@@ -682,6 +702,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAsistenciaRoute: AuthenticatedAsistenciaRoute,
+  AuthenticatedBotCasosRoute: AuthenticatedBotCasosRoute,
   AuthenticatedComerciosRoute: AuthenticatedComerciosRoute,
   AuthenticatedConfiguracionRoute: AuthenticatedConfiguracionRoute,
   AuthenticatedDeudasRoute: AuthenticatedDeudasRoute,
