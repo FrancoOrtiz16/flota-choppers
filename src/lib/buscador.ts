@@ -106,11 +106,16 @@ export function buscar(indice: Indice, texto: string, k = 3): Busqueda {
       if (y !== undefined) s += x * y;
     }
     const i = indice.dueno[j];
+    if (i === undefined) return;
     const prev = mejores.get(i);
     if (!prev || s > prev.s) mejores.set(i, { s, j });
   });
   const orden = [...mejores.entries()].sort((a, b) => b[1].s - a[1].s).slice(0, k);
-  const resultados = orden.map(([i, { s, j }]) => ({ caso: indice.casos[i], score: s, ejemplo: indice.textos[j] }));
+  const resultados: Resultado[] = [];
+  for (const [i, { s, j }] of orden) {
+    const caso = indice.casos[i];
+    if (caso) resultados.push({ caso, score: s, ejemplo: indice.textos[j] ?? "" });
+  }
   const top = resultados[0]?.score ?? 0;
   const segundo = resultados[1]?.score ?? 0;
   const confianza = top >= UMBRALES.alto && top - segundo >= UMBRALES.margen
@@ -139,7 +144,7 @@ export function detectarChoppers(texto: string, choppers: Chopper[]): Chopper[] 
       continue;
     }
     const pila = partes[0];
-    if (pila.length >= 3 && !AMBIGUOS.has(pila) && t.includes(` ${pila} `)) {
+    if (pila && pila.length >= 3 && !AMBIGUOS.has(pila) && t.includes(` ${pila} `)) {
       porPila.set(pila, [...(porPila.get(pila) ?? []), c]);
     }
   }
@@ -164,7 +169,7 @@ export function quitarNombres(texto: string, choppers: Chopper[]): string {
 
 /** true si el caso aplica al tipo de chopper (Fijos / Regulares / Todos). */
 export function aplicaATipo(caso: Caso, tipo: string): boolean {
-  const aplica = normalizar(String(caso.aplica_a ?? "todos"));
+  const aplica = normalizar(String(caso["aplica_a"] ?? "todos"));
   const t = normalizar(tipo ?? "");
   if (aplica.startsWith("todos") || !t) return true;
   if (aplica.startsWith("fijo")) return t === "fijo";
