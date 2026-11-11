@@ -41,6 +41,7 @@ import { Route as ZonaOperativaTokenRouteImport } from './routes/zona-operativa.
 import { Route as AuthenticatedComerciosIdRouteImport } from './routes/_authenticated/comercios_.$id'
 import { Route as AuthenticatedFlotaIdRouteImport } from './routes/_authenticated/flota_.$id'
 import { Route as ApiCronSincronizarCandidatosRouteImport } from './routes/api/cron/sincronizar-candidatos'
+import { Route as ApiPublicBotCasosRouteImport } from './routes/api/public/bot-casos'
 import { Route as ApiPublicJobsAvisoSalidaRouteImport } from './routes/api/public/jobs/aviso-salida'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -208,6 +209,11 @@ const ApiCronSincronizarCandidatosRoute =
     path: '/api/cron/sincronizar-candidatos',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicBotCasosRoute = ApiPublicBotCasosRouteImport.update({
+  id: '/api/public/bot-casos',
+  path: '/api/public/bot-casos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsAvisoSalidaRoute =
   ApiPublicJobsAvisoSalidaRouteImport.update({
     id: '/api/public/jobs/aviso-salida',
@@ -247,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/comercios/$id': typeof AuthenticatedComerciosIdRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
+  '/api/public/bot-casos': typeof ApiPublicBotCasosRoute
   '/api/public/jobs/aviso-salida': typeof ApiPublicJobsAvisoSalidaRoute
 }
 export interface FileRoutesByTo {
@@ -281,6 +288,7 @@ export interface FileRoutesByTo {
   '/comercios/$id': typeof AuthenticatedComerciosIdRoute
   '/flota/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
+  '/api/public/bot-casos': typeof ApiPublicBotCasosRoute
   '/api/public/jobs/aviso-salida': typeof ApiPublicJobsAvisoSalidaRoute
 }
 export interface FileRoutesById {
@@ -317,6 +325,7 @@ export interface FileRoutesById {
   '/_authenticated/comercios_/$id': typeof AuthenticatedComerciosIdRoute
   '/_authenticated/flota_/$id': typeof AuthenticatedFlotaIdRoute
   '/api/cron/sincronizar-candidatos': typeof ApiCronSincronizarCandidatosRoute
+  '/api/public/bot-casos': typeof ApiPublicBotCasosRoute
   '/api/public/jobs/aviso-salida': typeof ApiPublicJobsAvisoSalidaRoute
 }
 export interface FileRouteTypes {
@@ -353,6 +362,7 @@ export interface FileRouteTypes {
     | '/comercios/$id'
     | '/flota/$id'
     | '/api/cron/sincronizar-candidatos'
+    | '/api/public/bot-casos'
     | '/api/public/jobs/aviso-salida'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -387,6 +397,7 @@ export interface FileRouteTypes {
     | '/comercios/$id'
     | '/flota/$id'
     | '/api/cron/sincronizar-candidatos'
+    | '/api/public/bot-casos'
     | '/api/public/jobs/aviso-salida'
   id:
     | '__root__'
@@ -422,6 +433,7 @@ export interface FileRouteTypes {
     | '/_authenticated/comercios_/$id'
     | '/_authenticated/flota_/$id'
     | '/api/cron/sincronizar-candidatos'
+    | '/api/public/bot-casos'
     | '/api/public/jobs/aviso-salida'
   fileRoutesById: FileRoutesById
 }
@@ -435,6 +447,7 @@ export interface RootRouteChildren {
   MisTiemposTokenRoute: typeof MisTiemposTokenRoute
   ZonaOperativaTokenRoute: typeof ZonaOperativaTokenRoute
   ApiCronSincronizarCandidatosRoute: typeof ApiCronSincronizarCandidatosRoute
+  ApiPublicBotCasosRoute: typeof ApiPublicBotCasosRoute
   ApiPublicJobsAvisoSalidaRoute: typeof ApiPublicJobsAvisoSalidaRoute
 }
 
@@ -664,6 +677,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronSincronizarCandidatosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/bot-casos': {
+      id: '/api/public/bot-casos'
+      path: '/api/public/bot-casos'
+      fullPath: '/api/public/bot-casos'
+      preLoaderRoute: typeof ApiPublicBotCasosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/aviso-salida': {
       id: '/api/public/jobs/aviso-salida'
       path: '/api/public/jobs/aviso-salida'
@@ -739,6 +759,7 @@ const rootRouteChildren: RootRouteChildren = {
   MisTiemposTokenRoute: MisTiemposTokenRoute,
   ZonaOperativaTokenRoute: ZonaOperativaTokenRoute,
   ApiCronSincronizarCandidatosRoute: ApiCronSincronizarCandidatosRoute,
+  ApiPublicBotCasosRoute: ApiPublicBotCasosRoute,
   ApiPublicJobsAvisoSalidaRoute: ApiPublicJobsAvisoSalidaRoute,
 }
 export const routeTree = rootRouteImport
