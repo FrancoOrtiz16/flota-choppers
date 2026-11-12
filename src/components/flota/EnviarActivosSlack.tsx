@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Slack } from "lucide-react";
 import { toast } from "sonner";
 import { enviarChoppersActivosSlack } from "@/lib/slack.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { diaCaracas, formatFecha, formatHora12 } from "@/lib/format";
 import { useChoppers } from "@/lib/operaciones";
 import {
@@ -34,7 +35,8 @@ const mover = (dia: string, dias: number) =>
 
 // Abre un diálogo que pregunta una o dos fechas y publica en Slack los choppers activos de UNA zona
 // (Caracas o Guarenas-Guatire), agrupados por flota: un mensaje por fecha. La vista previa usa el mismo
-// criterio que el servidor: estado «Activo» y turno con horario en ese día de la semana.
+// criterio que el servidor: estado «Activo» y turno con horario en esa fecha (turnos_en_fechas: semanal,
+// rotativo y cambios por fecha).
 export function EnviarActivosSlack({
   zona,
   className,
@@ -54,11 +56,23 @@ export function EnviarActivosSlack({
 
   const turno = new Map((turnos ?? []).map((t) => [t.codigo, t]));
   const fechas = [...new Set([fecha, fecha2].filter(Boolean))].sort();
+  const { data: programados } = useQuery({
+    queryKey: ["choppers", "turnos_en_fechas", fechas],
+    enabled: abierto && fechas.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("turnos_en_fechas", { _fechas: fechas });
+      if (error) throw error;
+      return new Map(data.map((x) => [`${x.fecha}|${x.chopper_id}`, x.turno]));
+    },
+  });
   const vistas = fechas.map((f) => {
     const dia = DIAS[(new Date(`${f}T12:00:00-04:00`).getUTCDay() + 6) % 7]!;
     const delDia = (choppers ?? [])
       .filter((c) => c.estado === "Activo" && zonaDeFlota(c.flota).codigo === z.codigo)
-      .map((c) => ({ c, t: turno.get(c[dia.campo] ?? "") }));
+      .map((c) => {
+        const codigo = programados?.get(`${f}|${c.id}`) ?? null;
+        return { c, codigo, t: turno.get(codigo ?? "") };
+      });
     const activos = delDia
       .filter((x) => x.t?.hora_inicio)
       .sort(
@@ -66,7 +80,7 @@ export function EnviarActivosSlack({
           a.t!.hora_inicio!.localeCompare(b.t!.hora_inicio!) ||
           (a.c.nombre ?? "").localeCompare(b.c.nombre ?? ""),
       );
-    const porConfirmar = delDia.filter((x) => x.c[dia.campo] === "NC").length;
+    const porConfirmar = delDia.filter((x) => x.codigo === "NC").length;
     return { fecha: f, dia, activos, porConfirmar };
   });
 

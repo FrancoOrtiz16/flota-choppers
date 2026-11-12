@@ -11,6 +11,7 @@ import { IncidenciasChopper } from "@/components/flota/IncidenciasChopper";
 import { StockChopper } from "@/components/flota/StockChopper";
 import { DeudasChopper } from "@/components/flota/DeudasChopper";
 import { AsistenciaChopper } from "@/components/flota/AsistenciaChopper";
+import { HorarioChopper } from "@/components/flota/HorarioChopper";
 import { ScoreChopper } from "@/components/flota/ScoreChopper";
 import { PlanMejora } from "@/components/flota/PlanMejora";
 import { EstadoBadge, FlotaBadge, TipoBadge } from "@/components/flota/Badges";
@@ -18,7 +19,7 @@ import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatFecha, formatFechaHora } from "@/lib/format";
-import { DIAS, flotaInfo, turnoTexto, useTurnos, traducirErrorDb, type Chopper } from "@/lib/flota";
+import { flotaInfo, traducirErrorDb, type Chopper } from "@/lib/flota";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -46,7 +47,6 @@ function Ficha() {
   const { esAdmin } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { data: turnos } = useTurnos();
   const [editar, setEditar] = useState(false);
   const [borrar, setBorrar] = useState(false);
 
@@ -127,22 +127,7 @@ function Ficha() {
               <div className="sm:col-span-3">{dato("Comentarios", c.comentarios)}</div>
             </dl></Card>
           </TabsContent>
-          <TabsContent value="horario">
-            <Card className="p-5">
-              {c.tipo === "Regular" && <p className="mb-3 text-sm text-muted-foreground">El horario del chopper Regular es una preferencia de disponibilidad, no un turno obligatorio.</p>}
-              <div className="grid gap-2 sm:grid-cols-7">
-                {DIAS.map((d) => {
-                  const cod = c[d.campo];
-                  return (
-                    <div key={d.campo} className={`rounded-lg border p-3 ${!cod ? "border-state-error/50 bg-state-error/5" : ""}`}>
-                      <p className="text-xs font-semibold text-muted-foreground">{d.largo}</p>
-                      <p className={`mt-1 text-sm font-medium ${!cod ? "text-state-error" : ""}`}>{turnoTexto(cod, turnos)}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-          </TabsContent>
+          <TabsContent value="horario"><HorarioChopper c={c} /></TabsContent>
           {esAdmin && c.tipo === "Fijo" && <TabsContent value="asistencia"><AsistenciaChopper chopperId={id} nombre={c.nombre ?? "Chopper"} /></TabsContent>}
           <TabsContent value="deudas"><DeudasChopper chopperId={id} vehiculo={c.vehiculo} /></TabsContent>
           <TabsContent value="tiempos"><PedidosChopper chopperId={id} vehiculo={c.vehiculo} /></TabsContent>

@@ -1,8 +1,8 @@
-// Cobertura por hora según el horario semanal vigente de la flota (Flota + Turnos) y demanda de pedidos por hora.
+// Cobertura por hora según el horario de la semana en curso de la flota (Flota + Turnos, con rotativos y cambios por fecha) y demanda de pedidos por hora.
 // Mapas, la pestaña «Demanda vs cobertura» de Turnos y la alerta de breaks del Resumen usan las mismas reglas.
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { DIAS, ZONAS, type Chopper, type Turno } from "@/lib/flota";
+import { DIAS, ZONAS, turnoDeSemana, type Chopper, type Turno } from "@/lib/flota";
 
 export const HORAS = Array.from({ length: 15 }, (_, i) => i + 7); // 7 am a 9 pm
 export type ZonaNombre = (typeof ZONAS)[number]["nombre"];
@@ -21,7 +21,7 @@ export function enTurno(activos: Chopper[], turnos: Turno[] | undefined, zona: s
   const minuto = hora * 60;
   for (const c of activos) {
     if (zona && zonaDeChopper(c.flota) !== zona) continue;
-    const t = turnos?.find((x) => x.codigo === c[dia]);
+    const t = turnos?.find((x) => x.codigo === turnoDeSemana(c, dia));
     if (!t?.cuenta_cobertura || !t.hora_inicio || !t.hora_fin) continue;
     if (minuto < aMin(t.hora_inicio) || minuto >= aMin(t.hora_fin)) continue;
     if (t.break_inicio && t.break_fin && minuto >= aMin(t.break_inicio) && minuto < aMin(t.break_fin)) enBreak.push(c.nombre ?? "Sin nombre");
@@ -34,7 +34,7 @@ export function enTurno(activos: Chopper[], turnos: Turno[] | undefined, zona: s
 export function horasSemanales(activos: Chopper[], turnos: Turno[] | undefined, zona: string) {
   return activos.filter((c) => zonaDeChopper(c.flota) === zona).reduce((total, c) =>
     total + DIAS.reduce((h, d) => {
-      const t = turnos?.find((x) => x.codigo === c[d.campo]);
+      const t = turnos?.find((x) => x.codigo === turnoDeSemana(c, d.campo));
       return h + (t?.cuenta_cobertura ? Number(t.horas_efectivas ?? 0) : 0);
     }, 0), 0);
 }
@@ -76,7 +76,7 @@ export function choquesDeBreak(activos: Chopper[], turnos: Turno[] | undefined, 
         .filter((x) => x.v >= DEMANDA_MINIMA).sort((a, b) => b.v - a.v).slice(0, 3).map((x) => x.h);
       if (!pico.length) continue;
       for (const c of activos.filter((c) => c.tipo === "Fijo" && zonaDeChopper(c.flota) === zona)) {
-        const t = turnos?.find((x) => x.codigo === c[d.campo]);
+        const t = turnos?.find((x) => x.codigo === turnoDeSemana(c, d.campo));
         if (!t?.cuenta_cobertura || !t.break_inicio || !t.break_fin) continue;
         const bi = aMin(t.break_inicio), bf = aMin(t.break_fin);
         const choca = pico.filter((h) => bi < (h + 1) * 60 && bf > h * 60);

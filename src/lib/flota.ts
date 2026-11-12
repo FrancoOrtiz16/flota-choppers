@@ -41,6 +41,33 @@ export const DIAS = [
 ] as const;
 export type DiaCampo = (typeof DIAS)[number]["campo"];
 
+// Turno real de un día de la semana en curso (rotativo y cambios por fecha incluidos), calculado por la base en
+// choppers_resumen.semana. lun…dom son solo el horario semanal base que se edita en el formulario.
+export const turnoDeSemana = (c: Pick<Chopper, "semana">, dia: DiaCampo): string | null =>
+  c.semana?.[DIAS.findIndex((d) => d.campo === dia)] ?? null;
+
+// Fecha (yyyy-mm-dd) de un día de la semana en curso a partir de semana_desde (lunes).
+export const fechaDeSemana = (desde: string, indice: number) => {
+  const d = new Date(`${desde}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + indice);
+  return d.toISOString().slice(0, 10);
+};
+
+export const ROTATIVO_CADA = [2, 3, 4, 5, 6, 7] as const;
+export const rotativoTexto = (c: Pick<Chopper, "rotativo_turno" | "rotativo_cada">) =>
+  !c.rotativo_turno ? null : c.rotativo_cada === 2 ? `${c.rotativo_turno} día por medio` : `${c.rotativo_turno} cada ${c.rotativo_cada} días`;
+
+// Cambios de horario por fecha (excepciones) de un chopper desde una fecha.
+export function useExcepcionesHorario(chopperId: string, desde: string) {
+  return useQuery({
+    queryKey: ["choppers", chopperId, "excepciones", desde],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("turnos_excepciones").select("*").eq("chopper_id", chopperId).gte("fecha", desde).order("fecha");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
 
 export function turnoTexto(codigo: string | null | undefined, turnos: Turno[] | undefined): string {
   if (!codigo) return "Sin asignar";
@@ -70,6 +97,8 @@ export function traducirErrorDb(msg: string): string {
   if (msg.includes("foreign key") || msg.includes("violates foreign key")) return "Ese turno está asignado a choppers y no se puede borrar.";
   if (msg.includes("turno_break_ok")) return "El break debe quedar dentro del horario del turno.";
   if (msg.includes("turno_horas_ok")) return "La hora de fin debe ser mayor que la de inicio.";
+  if (msg.includes("choppers_rotativo_ok")) return "El horario rotativo necesita turno, cada cuántos días (2 a 14) y la fecha de referencia.";
+  if (msg.includes("turnos_excepciones_unico")) return "Ese día ya tiene un cambio de horario. Bórralo y vuelve a cargarlo.";
   if (msg.includes("row-level security")) return "No tienes permiso para esta acción.";
   if (msg.includes("No se puede borrar") || msg.includes("No se puede retirar")) return msg;
   return "No se pudo guardar. Revisa los datos e intenta de nuevo.";

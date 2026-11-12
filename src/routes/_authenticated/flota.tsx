@@ -9,7 +9,7 @@ import { ChopperForm } from "@/components/flota/ChopperForm";
 import { EstadoBadge, FlotaBadge, TipoBadge } from "@/components/flota/Badges";
 import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { supabase } from "@/integrations/supabase/client";
-import { DIAS, FLOTAS, useTurnos, type Chopper } from "@/lib/flota";
+import { DIAS, FLOTAS, useTurnos, turnoDeSemana, rotativoTexto, type Chopper } from "@/lib/flota";
 import { downloadCsv } from "@/lib/operaciones";
 import { datosChopperDeCandidato, flotaSugerida, soloDigitos, useCandidatosAprobados, zonaCandidato, type Candidato } from "@/lib/reclutamiento";
 import { formatFecha } from "@/lib/format";
@@ -104,7 +104,7 @@ function Flota() {
 
   return (
     <AppLayout titulo="Flota" breadcrumbs={["Inicio", "Flota"]}
-      acciones={<div className="flex gap-2"><Button variant="outline" onClick={() => downloadCsv("flota.csv", filas.map(c => ({codigo:c.codigo,nombre:c.nombre,cedula:c.cedula,flota:c.flota,tipo:c.tipo,estado:c.estado,vehiculo:c.vehiculo,horas_semana:c.horas_semana,dias_semana:c.dias_semana,...Object.fromEntries(DIAS.map(d => [d.corto,c[d.campo as keyof Chopper]]))})))}><Download className="mr-1 h-4 w-4" />CSV</Button><Button onClick={() => setNuevo(true)}><Plus className="mr-1 h-4 w-4" />Nuevo chopper</Button></div>}>
+      acciones={<div className="flex gap-2"><Button variant="outline" onClick={() => downloadCsv("flota.csv", filas.map(c => ({codigo:c.codigo,nombre:c.nombre,cedula:c.cedula,flota:c.flota,tipo:c.tipo,estado:c.estado,vehiculo:c.vehiculo,horas_semana:c.horas_semana,dias_semana:c.dias_semana,rotativo:rotativoTexto(c) ?? "",...Object.fromEntries(DIAS.map(d => [d.corto,turnoDeSemana(c,d.campo)]))})))}><Download className="mr-1 h-4 w-4" />CSV</Button><Button onClick={() => setNuevo(true)}><Plus className="mr-1 h-4 w-4" />Nuevo chopper</Button></div>}>
       <div className="space-y-4">
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex-wrap h-auto">
@@ -177,12 +177,12 @@ function Flota() {
                 {filas.map((c) => (
                   <TableRow key={c.id} className="cursor-pointer" onClick={() => navigate({ to: "/flota/$id", params: { id: c.id! } })}>
                     <TableCell className="font-mono font-semibold">{c.codigo}</TableCell>
-                    <TableCell className="font-medium">{c.nombre}<p className="text-xs text-muted-foreground">V-{c.cedula} · {c.vehiculo}</p></TableCell>
+                    <TableCell className="font-medium">{c.nombre}<p className="text-xs text-muted-foreground">V-{c.cedula} · {c.vehiculo}{c.rotativo_turno && ` · Rotativo ${rotativoTexto(c)}`}</p></TableCell>
                     <TableCell><FlotaBadge flota={c.flota} /></TableCell>
                     <TableCell><TipoBadge tipo={c.tipo} /></TableCell>
                     <TableCell><EstadoBadge estado={c.estado} /></TableCell>
                     {DIAS.map((d) => {
-                      const cod = c[d.campo];
+                      const cod = turnoDeSemana(c, d.campo);
                       return (
                         <TableCell key={d.campo} className="px-1 text-center">
                           {cod ? <span className="rounded px-1.5 py-0.5 text-xs font-semibold text-primary-foreground" style={{ background: color(cod) }}>{cod}</span>

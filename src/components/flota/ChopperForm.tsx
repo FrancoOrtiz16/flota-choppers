@@ -7,8 +7,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Info } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { formatUSD } from "@/lib/format";
-import { DIAS, FLOTAS, turnoTexto, traducirErrorDb, useTurnos, type Chopper } from "@/lib/flota";
+import { diaCaracas, formatFecha, formatUSD } from "@/lib/format";
+import { DIAS, FLOTAS, ROTATIVO_CADA, turnoTexto, traducirErrorDb, useTurnos, type Chopper } from "@/lib/flota";
 import { tallaTexto, useUniformesStock } from "@/lib/uniformes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +37,13 @@ const esquema = z.object({
   comentarios: z.string(),
   id_sistema: z.string().trim(),
   lun: z.string(), mar: z.string(), mie: z.string(), jue: z.string(), vie: z.string(), sab: z.string(), dom: z.string(),
+  // Rotativo: trabaja «rotativo_turno» cada «rotativo_cada» días a partir de «rotativo_desde» (la base calcula cada día).
+  rotativo: z.boolean(), rotativo_turno: z.string(), rotativo_cada: z.string(), rotativo_desde: z.string(),
 }).superRefine((v, ctx) => {
+  if (v.rotativo) {
+    if (v.rotativo_turno === SIN) ctx.addIssue({ code: "custom", path: ["rotativo_turno"], message: "Elige el turno que trabaja" });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.rotativo_desde)) ctx.addIssue({ code: "custom", path: ["rotativo_desde"], message: "Elige un día en que le toque trabajar" });
+  }
   const pendiente = v.estado === POR_COMPLETAR;
   if (!/^[0-9]{5,10}$/.test(v.cedula) && !(pendiente && v.cedula.startsWith("PC-"))) ctx.addIssue({ code: "custom", path: ["cedula"], message: "La cédula debe ser numérica (5 a 10 dígitos)" });
   if (!/^04[0-9]{9}$/.test(v.whatsapp) && !(pendiente && v.whatsapp === "")) ctx.addIssue({ code: "custom", path: ["whatsapp"], message: "11 dígitos y empieza por 04 (ej. 04141234567)" });
@@ -52,6 +58,7 @@ const porDefecto: Valores = {
   nombre: "", cedula: "", correo: "", whatsapp: "", flota: "CC", vehiculo: "Carro", tipo: "Regular", estado: "Activo",
   tiene_camisa: false, firmo_contrato: false, comentarios: "", id_sistema: "",
   lun: SIN, mar: SIN, mie: SIN, jue: SIN, vie: SIN, sab: SIN, dom: SIN,
+  rotativo: false, rotativo_turno: SIN, rotativo_cada: "2", rotativo_desde: "",
 };
 
 // Con «inicial» (sin chopper) el formulario de alta llega ya rellenado, p. ej. con los datos de un candidato aprobado.
@@ -80,8 +87,10 @@ export function ChopperForm({ abierto, onCerrar, chopper, inicial }: { abierto: 
         estado: chopper.estado as Valores["estado"], tiene_camisa: !!chopper.tiene_camisa, firmo_contrato: !!chopper.firmo_contrato,
         comentarios: chopper.comentarios ?? "", id_sistema: chopper.id_sistema ?? "",
         lun: chopper.lun ?? SIN, mar: chopper.mar ?? SIN, mie: chopper.mie ?? SIN, jue: chopper.jue ?? SIN, vie: chopper.vie ?? SIN, sab: chopper.sab ?? SIN, dom: chopper.dom ?? SIN,
+        rotativo: !!chopper.rotativo_turno, rotativo_turno: chopper.rotativo_turno ?? SIN,
+        rotativo_cada: String(chopper.rotativo_cada ?? 2), rotativo_desde: chopper.rotativo_desde ?? diaCaracas(new Date().toISOString()),
       });
-    } else reset({ ...porDefecto, ...inicial });
+    } else reset({ ...porDefecto, rotativo_desde: diaCaracas(new Date().toISOString()), ...inicial });
     setEntrega(entregaVacia);
   }, [abierto, chopper, inicial, reset]);
 
@@ -96,9 +105,11 @@ export function ChopperForm({ abierto, onCerrar, chopper, inicial }: { abierto: 
         if (!(Number(camisas.find((c) => c.talla === entrega.talla)?.disponible) > 0)) throw new Error(`No quedan camisas talla ${entrega.talla} en la sede.`);
         if (entrega.monto === "" || Number(entrega.monto) < 0) throw new Error("Indica la deuda a cargar por la camisa (0 si no se le cobra).");
       }
+      const { rotativo, rotativo_turno, rotativo_cada, rotativo_desde, ...datos } = v;
       const fila = {
-        ...v, tiene_camisa: entregar ? false : v.tiene_camisa, correo: v.correo || null, id_sistema: v.id_sistema || null,
+        ...datos, tiene_camisa: entregar ? false : v.tiene_camisa, correo: v.correo || null, id_sistema: v.id_sistema || null,
         lun: dia(v.lun), mar: dia(v.mar), mie: dia(v.mie), jue: dia(v.jue), vie: dia(v.vie), sab: dia(v.sab), dom: dia(v.dom),
+        rotativo_turno: rotativo ? rotativo_turno : null, rotativo_cada: rotativo ? Number(rotativo_cada) : null, rotativo_desde: rotativo ? rotativo_desde : null,
       };
       const { data, error } = chopper?.id
         ? await supabase.from("choppers").update(fila).eq("id", chopper.id).select("id").single()
@@ -132,6 +143,10 @@ export function ChopperForm({ abierto, onCerrar, chopper, inicial }: { abierto: 
   const semana = watch(["lun", "mar", "mie", "jue", "vie", "sab", "dom"]);
   const horas = semana.reduce((s, c) => s + Number(turnos?.find((t) => t.codigo === c)?.horas_efectivas ?? 0), 0);
   const turnosDisp = (turnos ?? []).filter((t) => t.aplica_a === "Ambos" || t.aplica_a === tipo);
+  const rotativo = watch("rotativo");
+  const [rotTurno, rotCada, rotDesde] = watch(["rotativo_turno", "rotativo_cada", "rotativo_desde"]);
+  // Promedio semanal del rotativo: horas del turno × 7 ÷ cada cuántos días.
+  const horasRotativo = Math.round((Number(turnos?.find((t) => t.codigo === rotTurno)?.horas_efectivas ?? 0) * 7 / Number(rotCada)) * 10) / 10;
   const err = (k: keyof Valores) => errors[k] && <p className="text-xs text-destructive">{errors[k]?.message as string}</p>;
   const sel = (name: "flota" | "vehiculo" | "tipo" | "estado", opciones: { v: string; l: string }[]) => (
     <Controller control={control} name={name} render={({ field }) => (
@@ -203,13 +218,54 @@ export function ChopperForm({ abierto, onCerrar, chopper, inicial }: { abierto: 
 
           <div className="space-y-3">
             <div className="flex items-baseline justify-between">
-              <h3 className="font-semibold">Horario semanal</h3>
-              <span className="text-sm text-muted-foreground">Total: <b className="text-foreground">{horas} h</b> por semana</span>
+              <h3 className="font-semibold">{rotativo ? "Horario rotativo" : "Horario semanal"}</h3>
+              <span className="text-sm text-muted-foreground">{rotativo ? <>Promedio: <b className="text-foreground">{horasRotativo} h</b> por semana</> : <>Total: <b className="text-foreground">{horas} h</b> por semana</>}</span>
             </div>
             {tipo === "Regular" && (
               <Alert><Info className="h-4 w-4" /><AlertDescription>El horario del chopper Regular es una preferencia de disponibilidad, no un turno obligatorio.</AlertDescription></Alert>
             )}
-            <div className="grid gap-2 sm:grid-cols-7">
+            <Controller control={control} name="rotativo" render={({ field }) => (
+              <div className="flex items-center gap-2"><Switch checked={field.value} onCheckedChange={field.onChange} /><Label>Trabaja cada cierto número de días (p. ej. día por medio)</Label></div>)} />
+            {rotativo && (
+              <div className="space-y-3 rounded-md border bg-muted/40 p-3">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="space-y-1">
+                    <Label>Turno que trabaja</Label>
+                    <Controller control={control} name="rotativo_turno" render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger><SelectValue placeholder="Elegir turno" /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={SIN}>Elegir turno</SelectItem>
+                          {turnosDisp.filter((t) => t.hora_inicio).map((t) => <SelectItem key={t.codigo} value={t.codigo}>{t.codigo} · {t.nombre}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    )} />
+                    {err("rotativo_turno")}
+                  </div>
+                  <div className="space-y-1">
+                    <Label>Frecuencia</Label>
+                    <Controller control={control} name="rotativo_cada" render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {ROTATIVO_CADA.map((n) => <SelectItem key={n} value={String(n)}>{n === 2 ? "Día por medio (1 sí, 1 no)" : `Cada ${n} días`}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    )} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label>Un día en que le toca</Label>
+                    <Input type="date" {...register("rotativo_desde")} />
+                    {err("rotativo_desde")}
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {rotDesde && rotTurno !== SIN ? `Trabaja ${turnoTexto(rotTurno, turnos)} el ${formatFecha(rotDesde)} y luego ${rotCada === "2" ? "un día sí y uno no" : `cada ${rotCada} días`}; los días en medio quedan Libre. ` : ""}
+                  Se actualiza solo cada día. Si un día puntual no puede o cambia, cárgalo en su ficha → Horario → Cambios por fecha. Antes de esa fecha rige el horario semanal.
+                </p>
+              </div>
+            )}
+            <div className={`grid gap-2 sm:grid-cols-7 ${rotativo ? "hidden" : ""}`}>
               {DIAS.map((d, i) => (
                 <div key={d.campo} className="space-y-1">
                   <Label className="text-xs">{d.largo}</Label>

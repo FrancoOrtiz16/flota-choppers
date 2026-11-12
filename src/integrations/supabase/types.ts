@@ -784,6 +784,9 @@ export type Database = {
           meta_score: number | null
           mie: string | null
           nombre: string
+          rotativo_cada: number | null
+          rotativo_desde: string | null
+          rotativo_turno: string | null
           sab: string | null
           tiene_camisa: boolean
           tipo: string
@@ -812,6 +815,9 @@ export type Database = {
           meta_score?: number | null
           mie?: string | null
           nombre: string
+          rotativo_cada?: number | null
+          rotativo_desde?: string | null
+          rotativo_turno?: string | null
           sab?: string | null
           tiene_camisa?: boolean
           tipo: string
@@ -840,6 +846,9 @@ export type Database = {
           meta_score?: number | null
           mie?: string | null
           nombre?: string
+          rotativo_cada?: number | null
+          rotativo_desde?: string | null
+          rotativo_turno?: string | null
           sab?: string | null
           tiene_camisa?: boolean
           tipo?: string
@@ -3582,6 +3591,51 @@ export type Database = {
         }
         Relationships: []
       }
+      turnos_excepciones: {
+        Row: {
+          chopper_id: string
+          created_at: string
+          created_by: string | null
+          fecha: string
+          id: string
+          motivo: string
+          turno: string
+        }
+        Insert: {
+          chopper_id: string
+          created_at?: string
+          created_by?: string | null
+          fecha: string
+          id?: string
+          motivo?: string
+          turno: string
+        }
+        Update: {
+          chopper_id?: string
+          created_at?: string
+          created_by?: string | null
+          fecha?: string
+          id?: string
+          motivo?: string
+          turno?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "turnos_excepciones_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "turnos_excepciones_turno_fkey"
+            columns: ["turno"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
       uniforme_minimos: {
         Row: {
           minimo: number
@@ -4143,7 +4197,12 @@ export type Database = {
           mar: string | null
           mie: string | null
           nombre: string | null
+          rotativo_cada: number | null
+          rotativo_desde: string | null
+          rotativo_turno: string | null
           sab: string | null
+          semana: string[] | null
+          semana_desde: string | null
           tiene_camisa: boolean | null
           tipo: string | null
           updated_at: string | null
@@ -5883,11 +5942,30 @@ export type Database = {
       }
       suspension_en_texto: { Args: { _t: string }; Returns: boolean }
       telefono_whatsapp: { Args: { _t: string }; Returns: string }
+      turno_en_fecha: {
+        Args: {
+          _chopper: string
+          _fecha: string
+          _rot_cada: number
+          _rot_desde: string
+          _rot_turno: string
+          _semanal: string[]
+        }
+        Returns: string
+      }
       turno_programado: {
         Args: { _chopper: string; _fecha: string }
         Returns: string
       }
       turno_uso: { Args: { _codigo: string }; Returns: number }
+      turnos_en_fechas: {
+        Args: { _fechas: string[] }
+        Returns: {
+          chopper_id: string
+          fecha: string
+          turno: string
+        }[]
+      }
       vincular_pedidos_sin_chopper: { Args: never; Returns: number }
       zona_pedido: {
         Args: { _comercio_zona: string; _flota: string }

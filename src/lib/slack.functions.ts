@@ -258,11 +258,11 @@ export const enviarTiemposSlack = createServerFn({ method: "POST" })
   });
 
 // Envía a Slack los choppers activos de UNA zona (Caracas o Guarenas-Guatire) en una o dos fechas (días de Caracas,
-// por defecto hoy) con la hora de su turno de ese día de la semana, agrupados por flota; un mensaje por fecha.
+// por defecto hoy) con la hora de su turno de esa fecha (turnos_en_fechas: semanal, rotativo y cambios por fecha),
+// agrupados por flota; un mensaje por fecha.
 // Cuentan los choppers en estado «Activo» cuyo turno del día tiene horario; los que tienen el día por confirmar (NC)
 // se nombran aparte. Lee choppers y turnos con la sesión del usuario (RLS).
 
-const CAMPOS_DIA = ["dom", "lun", "mar", "mie", "jue", "vie", "sab"] as const;
 const FLOTAS_SLACK: Record<string, string> = {
   CC: "Carros Caracas",
   MC: "Motos Caracas",
@@ -308,28 +308,25 @@ export const enviarChoppersActivosSlack = createServerFn({ method: "POST" })
     const fechas = [...new Set(data.fechas ?? [diaHoy()])].sort();
     const zona = zonaPorCodigo(data.zona);
 
-    const [choppers, turnos] = await Promise.all([
-      context.supabase
-        .from("choppers")
-        .select(`nombre, flota, ${CAMPOS_DIA.join(", ")}`)
-        .eq("estado", "Activo"),
+    const [choppers, turnos, programados] = await Promise.all([
+      context.supabase.from("choppers").select("id, nombre, flota").eq("estado", "Activo"),
       context.supabase
         .from("turnos")
         .select("codigo, hora_inicio, hora_fin, break_inicio, break_fin"),
+      context.supabase.rpc("turnos_en_fechas", { _fechas: fechas }),
     ]);
     if (choppers.error) throw new Error(choppers.error.message);
     if (turnos.error) throw new Error(turnos.error.message);
+    if (programados.error) throw new Error(programados.error.message);
     const turno = new Map(turnos.data.map((t) => [t.codigo, t]));
+    const programado = new Map(programados.data.map((x) => [`${x.fecha}|${x.chopper_id}`, x.turno]));
 
     const resultado: { fecha: string; choppers: number }[] = [];
     for (const fecha of fechas) {
-      const campo = CAMPOS_DIA[new Date(`${fecha}T12:00:00-04:00`).getUTCDay()]!;
-      const filas = (choppers.data as unknown as Record<string, string | null>[]).map((c) => ({
-        nombre: c["nombre"] ?? "—",
-        flota: c["flota"] ?? "",
-        turno: c[campo] ? turno.get(c[campo]!) : undefined,
-        codigo: c[campo],
-      }));
+      const filas = choppers.data.map((c) => {
+        const codigo = programado.get(`${fecha}|${c.id}`) ?? null;
+        return { nombre: c.nombre ?? "—", flota: c.flota ?? "", turno: codigo ? turno.get(codigo) : undefined, codigo };
+      });
       // Solo la zona elegida: cada zona se envía con su propio botón.
       const delZona = filas.filter((c) => zonaDeFlotaSlack(c.flota).codigo === zona.codigo);
       const activos = delZona
