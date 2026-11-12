@@ -2,9 +2,10 @@ import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import Papa from "papaparse";
-import { Copy, Download, MessageCircle, Search, Trash2, Upload, Users } from "lucide-react";
+import { Copy, Download, ListPlus, MessageCircle, Search, Trash2, Upload, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { MOTIVOS, enlaceEncuesta, useClientesInvestigacion, type ClienteEstado } from "@/lib/investigacion-clientes";
+import { MOTIVOS, enlaceEncuesta, useClientesInvestigacion, variablesEncuesta, type ClienteEstado } from "@/lib/investigacion-clientes";
+import { entraEnCola } from "@/components/clientes/ColaWhatsApp";
 import { numeroWhatsApp } from "@/lib/whatsapp";
 import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { ImportarClientes } from "@/components/clientes/ImportarClientes";
@@ -26,7 +27,7 @@ const sinAcentos = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toL
 const fecha = (v: string | null) => (v ? new Date(v.length === 10 ? `${v}T12:00:00` : v).toLocaleDateString("es-VE") : "—");
 const colorEstado = { "Sin contactar": "outline", Contactado: "secondary", Respondió: "default" } as const;
 
-export function ListaClientes() {
+export function ListaClientes({ alPonerEnCola }: { alPonerEnCola: (ids: string[]) => void }) {
   const qc = useQueryClient();
   const enviarWhatsApp = useEnviarWhatsApp();
   const { data: clientes, isLoading, error } = useClientesInvestigacion();
@@ -35,6 +36,7 @@ export function ListaClientes() {
   const [compras, setCompras] = useState<"sin" | "todos">("sin");
   const [motivo, setMotivo] = useState<string>(TODOS);
   const [intencion, setIntencion] = useState<string>(TODOS);
+  const [conWhatsApp, setConWhatsApp] = useState<"todos" | "si" | "no">("todos");
   const [limite, setLimite] = useState(POR_PAGINA);
   const [importar, setImportar] = useState(false);
   const [detalle, setDetalle] = useState<ClienteEstado | null>(null);
@@ -47,8 +49,10 @@ export function ListaClientes() {
       && (estado === TODOS || c.estado === estado)
       && (motivo === TODOS || c.motivo === motivo)
       && (intencion === TODOS || (intencion === "alta" ? (c.intencion ?? 0) >= 4 : c.intencion != null && c.intencion <= 2))
+      && (conWhatsApp === "todos" || !!numeroWhatsApp(c.telefono) === (conWhatsApp === "si"))
       && (!t || sinAcentos([c.nombre, c.telefono, c.email, c.zona, c.id_externo].filter(Boolean).join(" ")).includes(t)));
-  }, [clientes, busca, estado, compras, motivo, intencion]);
+  }, [clientes, busca, estado, compras, motivo, intencion, conWhatsApp]);
+  const paraCola = useMemo(() => filas.filter(entraEnCola).map((c) => c.id), [filas]);
 
   const invalidar = () => qc.invalidateQueries({ queryKey: ["investigacion-clientes"] });
   const contactado = useMutation({
@@ -72,7 +76,7 @@ export function ListaClientes() {
     telefono: c.telefono,
     destinatario: c.nombre || "Cliente",
     plantilla: "encuesta_cliente",
-    variables: { nombre: c.nombre.trim().split(/\s+/)[0] || "", enlace: enlaceEncuesta(c.token_encuesta) },
+    variables: variablesEncuesta(c),
     alEnviar: () => contactado.mutate(c.id),
   });
   const copiar = async (c: ClienteEstado) => {
@@ -121,6 +125,11 @@ export function ListaClientes() {
               <SelectTrigger className="w-44" aria-label="Intención de compra"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value={TODOS}>Cualquier intención</SelectItem><SelectItem value="alta">Intención alta (4-5)</SelectItem><SelectItem value="baja">Intención baja (1-2)</SelectItem></SelectContent>
             </Select>
+            <Select value={conWhatsApp} onValueChange={(v) => { setConWhatsApp(v as "todos" | "si" | "no"); setLimite(POR_PAGINA); }}>
+              <SelectTrigger className="w-44" aria-label="WhatsApp"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="todos">Con y sin WhatsApp</SelectItem><SelectItem value="si">Con WhatsApp</SelectItem><SelectItem value="no">Sin WhatsApp</SelectItem></SelectContent>
+            </Select>
+            <Button variant="outline" onClick={() => alPonerEnCola(paraCola)} disabled={!paraCola.length} title="Agrega a la cola de envío los clientes filtrados con WhatsApp que no han respondido"><ListPlus className="mr-1 size-4" />Poner en cola ({paraCola.length.toLocaleString("es-VE")})</Button>
             <Button variant="outline" onClick={descargar} disabled={!filas.length}><Download className="mr-1 size-4" />Descargar CSV</Button>
             <Button onClick={() => setImportar(true)}><Upload className="mr-1 size-4" />Cargar JSON o CSV</Button>
           </div>

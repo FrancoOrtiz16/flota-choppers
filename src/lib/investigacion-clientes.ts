@@ -171,6 +171,12 @@ export const resultadoImportacionSchema = z.object({ nuevos: z.number(), actuali
 // ============ Consultas ============
 export const enlaceEncuesta = (token: string) => `${window.location.origin}/encuesta-cliente/${token}`;
 
+// Variables de la plantilla «encuesta_cliente»: la usan el botón WhatsApp de la lista y la cola de envío.
+export const variablesEncuesta = (c: { nombre: string; token_encuesta: string }) => ({
+  nombre: c.nombre.trim().split(/\s+/)[0] || "",
+  enlace: enlaceEncuesta(c.token_encuesta),
+});
+
 export function useResumenInvestigacion() {
   return useQuery({
     queryKey: ["investigacion-clientes", "resumen"],
