@@ -901,6 +901,111 @@ export type Database = {
           },
         ]
       }
+      clientes_investigacion: {
+        Row: {
+          contactado_at: string | null
+          contactos: number
+          created_at: string
+          datos: Json
+          email: string | null
+          id: string
+          id_externo: string | null
+          nombre: string
+          origen: string
+          pedidos: number | null
+          registrado_at: string | null
+          telefono: string | null
+          token_encuesta: string
+          ultima_compra_at: string | null
+          updated_at: string
+          zona: string | null
+        }
+        Insert: {
+          contactado_at?: string | null
+          contactos?: number
+          created_at?: string
+          datos?: Json
+          email?: string | null
+          id?: string
+          id_externo?: string | null
+          nombre?: string
+          origen?: string
+          pedidos?: number | null
+          registrado_at?: string | null
+          telefono?: string | null
+          token_encuesta?: string
+          ultima_compra_at?: string | null
+          updated_at?: string
+          zona?: string | null
+        }
+        Update: {
+          contactado_at?: string | null
+          contactos?: number
+          created_at?: string
+          datos?: Json
+          email?: string | null
+          id?: string
+          id_externo?: string | null
+          nombre?: string
+          origen?: string
+          pedidos?: number | null
+          registrado_at?: string | null
+          telefono?: string | null
+          token_encuesta?: string
+          ultima_compra_at?: string | null
+          updated_at?: string
+          zona?: string | null
+        }
+        Relationships: []
+      }
+      clientes_respuestas: {
+        Row: {
+          cliente_id: string
+          comentario: string
+          created_at: string
+          faltantes: string[]
+          id: string
+          intencion: number
+          motivo: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          comentario?: string
+          created_at?: string
+          faltantes: string[]
+          id?: string
+          intencion: number
+          motivo: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          comentario?: string
+          created_at?: string
+          faltantes?: string[]
+          id?: string
+          intencion?: number
+          motivo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clientes_respuestas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: true
+            referencedRelation: "clientes_investigacion"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clientes_respuestas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: true
+            referencedRelation: "clientes_investigacion_estado"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comercios: {
         Row: {
           contacto: string
@@ -4158,6 +4263,33 @@ export type Database = {
           },
         ]
       }
+      clientes_investigacion_estado: {
+        Row: {
+          comentario: string | null
+          contactado_at: string | null
+          contactos: number | null
+          created_at: string | null
+          datos: Json | null
+          email: string | null
+          estado: string | null
+          faltantes: string[] | null
+          id: string | null
+          id_externo: string | null
+          intencion: number | null
+          motivo: string | null
+          nombre: string | null
+          origen: string | null
+          pedidos: number | null
+          registrado_at: string | null
+          respondido_at: string | null
+          sin_compras: boolean | null
+          telefono: string | null
+          token_encuesta: string | null
+          ultima_compra_at: string | null
+          zona: string | null
+        }
+        Relationships: []
+      }
       comentarios_temas: {
         Row: {
           calificacion_cliente: number | null
@@ -4439,6 +4571,35 @@ export type Database = {
             referencedColumns: ["nombre"]
           },
         ]
+      }
+      investigacion_clientes_faltantes: {
+        Row: {
+          faltante: string | null
+          menciones: number | null
+          pct: number | null
+        }
+        Relationships: []
+      }
+      investigacion_clientes_motivos: {
+        Row: {
+          intencion_promedio: number | null
+          motivo: string | null
+          pct: number | null
+          respuestas: number | null
+        }
+        Relationships: []
+      }
+      investigacion_clientes_resumen: {
+        Row: {
+          clientes: number | null
+          contactados: number | null
+          intencion_promedio: number | null
+          pct_intencion_alta: number | null
+          respuestas: number | null
+          sin_compras: number | null
+          tasa_respuesta: number | null
+        }
+        Relationships: []
       }
       modelo_entrega: {
         Row: {
@@ -5574,6 +5735,7 @@ export type Database = {
           orden: number
         }[]
       }
+      fecha_o_nula: { Args: { _t: string }; Returns: string }
       fuera_de_turno: {
         Args: { _chopper: string; _t: string }
         Returns: boolean
@@ -5596,11 +5758,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      importar_clientes: { Args: { _filas: Json; _origen: string }; Returns: Json }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
       is_active_staff: { Args: never; Returns: boolean }
       justificacion_exigida: { Args: { _dia: string }; Returns: boolean }
+      leer_encuesta_cliente: { Args: { _token: string }; Returns: Json }
       leer_encuesta_zonas: { Args: { _token: string }; Returns: Json }
       leer_reunion_compartida: { Args: { _token: string }; Returns: Json }
+      marcar_cliente_contactado: { Args: { _id: string }; Returns: undefined }
       marcar_etapa_inicial: { Args: { _id: string }; Returns: undefined }
       mes_caracas: { Args: { _t: string }; Returns: string }
       metricas_comercios: {
@@ -5670,6 +5835,16 @@ export type Database = {
         }
         Returns: string
       }
+      responder_encuesta_cliente: {
+        Args: {
+          _comentario: string
+          _faltantes: string[]
+          _intencion: number
+          _motivo: string
+          _token: string
+        }
+        Returns: Json
+      }
       responder_encuesta_zonas: {
         Args: {
           _cedula: string
@@ -5689,6 +5864,7 @@ export type Database = {
         Returns: number
       }
       semana_caracas: { Args: { _t: string }; Returns: string }
+      simular_importacion_clientes: { Args: { _filas: Json; _origen: string }; Returns: Json }
       simular_importacion_pedidos: { Args: { _pedidos: Json }; Returns: Json }
       sincronizar_candidatos: {
         Args: { _claves?: string[]; _filas: Json; _ultima_fecha?: string }
@@ -5706,6 +5882,7 @@ export type Database = {
         Returns: Json
       }
       suspension_en_texto: { Args: { _t: string }; Returns: boolean }
+      telefono_whatsapp: { Args: { _t: string }; Returns: string }
       turno_programado: {
         Args: { _chopper: string; _fecha: string }
         Returns: string

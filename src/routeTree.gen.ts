@@ -26,6 +26,7 @@ import { Route as AuthenticatedFeedbackRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedFlotaRouteImport } from './routes/_authenticated/flota'
 import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
 import { Route as AuthenticatedIncidenciasRouteImport } from './routes/_authenticated/incidencias'
+import { Route as AuthenticatedInvestigacionClientesRouteImport } from './routes/_authenticated/investigacion-clientes'
 import { Route as AuthenticatedMapasRouteImport } from './routes/_authenticated/mapas'
 import { Route as AuthenticatedPagosRouteImport } from './routes/_authenticated/pagos'
 import { Route as AuthenticatedReclutamientoRouteImport } from './routes/_authenticated/reclutamiento'
@@ -35,6 +36,7 @@ import { Route as AuthenticatedTiemposRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedTurnosRouteImport } from './routes/_authenticated/turnos'
 import { Route as AuthenticatedUniformesRouteImport } from './routes/_authenticated/uniformes'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
+import { Route as EncuestaClienteTokenRouteImport } from './routes/encuesta-cliente.$token'
 import { Route as EntregaTokenRouteImport } from './routes/entrega.$token'
 import { Route as MisTiemposTokenRouteImport } from './routes/mis-tiempos.$token'
 import { Route as ZonaOperativaTokenRouteImport } from './routes/zona-operativa.$token'
@@ -131,6 +133,12 @@ const AuthenticatedIncidenciasRoute =
     path: '/incidencias',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedInvestigacionClientesRoute =
+  AuthenticatedInvestigacionClientesRouteImport.update({
+    id: '/investigacion-clientes',
+    path: '/investigacion-clientes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMapasRoute = AuthenticatedMapasRouteImport.update({
   id: '/mapas',
   path: '/mapas',
@@ -176,6 +184,11 @@ const AuthenticatedUsuariosRoute = AuthenticatedUsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const EncuestaClienteTokenRoute = EncuestaClienteTokenRouteImport.update({
+  id: '/encuesta-cliente/$token',
+  path: '/encuesta-cliente/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const EntregaTokenRoute = EntregaTokenRouteImport.update({
   id: '/entrega/$token',
@@ -238,6 +251,7 @@ export interface FileRoutesByFullPath {
   '/flota': typeof AuthenticatedFlotaRoute
   '/historial': typeof AuthenticatedHistorialRoute
   '/incidencias': typeof AuthenticatedIncidenciasRoute
+  '/investigacion-clientes': typeof AuthenticatedInvestigacionClientesRoute
   '/mapas': typeof AuthenticatedMapasRoute
   '/pagos': typeof AuthenticatedPagosRoute
   '/reclutamiento': typeof AuthenticatedReclutamientoRoute
@@ -247,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/turnos': typeof AuthenticatedTurnosRoute
   '/uniformes': typeof AuthenticatedUniformesRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
+  '/encuesta-cliente/$token': typeof EncuestaClienteTokenRoute
   '/entrega/$token': typeof EntregaTokenRoute
   '/mis-tiempos/$token': typeof MisTiemposTokenRoute
   '/zona-operativa/$token': typeof ZonaOperativaTokenRoute
@@ -272,6 +287,7 @@ export interface FileRoutesByTo {
   '/flota': typeof AuthenticatedFlotaRoute
   '/historial': typeof AuthenticatedHistorialRoute
   '/incidencias': typeof AuthenticatedIncidenciasRoute
+  '/investigacion-clientes': typeof AuthenticatedInvestigacionClientesRoute
   '/mapas': typeof AuthenticatedMapasRoute
   '/pagos': typeof AuthenticatedPagosRoute
   '/reclutamiento': typeof AuthenticatedReclutamientoRoute
@@ -281,6 +297,7 @@ export interface FileRoutesByTo {
   '/turnos': typeof AuthenticatedTurnosRoute
   '/uniformes': typeof AuthenticatedUniformesRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
+  '/encuesta-cliente/$token': typeof EncuestaClienteTokenRoute
   '/entrega/$token': typeof EntregaTokenRoute
   '/mis-tiempos/$token': typeof MisTiemposTokenRoute
   '/zona-operativa/$token': typeof ZonaOperativaTokenRoute
@@ -309,6 +326,7 @@ export interface FileRoutesById {
   '/_authenticated/flota': typeof AuthenticatedFlotaRoute
   '/_authenticated/historial': typeof AuthenticatedHistorialRoute
   '/_authenticated/incidencias': typeof AuthenticatedIncidenciasRoute
+  '/_authenticated/investigacion-clientes': typeof AuthenticatedInvestigacionClientesRoute
   '/_authenticated/mapas': typeof AuthenticatedMapasRoute
   '/_authenticated/pagos': typeof AuthenticatedPagosRoute
   '/_authenticated/reclutamiento': typeof AuthenticatedReclutamientoRoute
@@ -318,6 +336,7 @@ export interface FileRoutesById {
   '/_authenticated/turnos': typeof AuthenticatedTurnosRoute
   '/_authenticated/uniformes': typeof AuthenticatedUniformesRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
+  '/encuesta-cliente/$token': typeof EncuestaClienteTokenRoute
   '/entrega/$token': typeof EntregaTokenRoute
   '/mis-tiempos/$token': typeof MisTiemposTokenRoute
   '/zona-operativa/$token': typeof ZonaOperativaTokenRoute
@@ -347,6 +366,7 @@ export interface FileRouteTypes {
     | '/flota'
     | '/historial'
     | '/incidencias'
+    | '/investigacion-clientes'
     | '/mapas'
     | '/pagos'
     | '/reclutamiento'
@@ -356,6 +376,7 @@ export interface FileRouteTypes {
     | '/turnos'
     | '/uniformes'
     | '/usuarios'
+    | '/encuesta-cliente/$token'
     | '/entrega/$token'
     | '/mis-tiempos/$token'
     | '/zona-operativa/$token'
@@ -381,6 +402,7 @@ export interface FileRouteTypes {
     | '/flota'
     | '/historial'
     | '/incidencias'
+    | '/investigacion-clientes'
     | '/mapas'
     | '/pagos'
     | '/reclutamiento'
@@ -390,6 +412,7 @@ export interface FileRouteTypes {
     | '/turnos'
     | '/uniformes'
     | '/usuarios'
+    | '/encuesta-cliente/$token'
     | '/entrega/$token'
     | '/mis-tiempos/$token'
     | '/zona-operativa/$token'
@@ -417,6 +440,7 @@ export interface FileRouteTypes {
     | '/_authenticated/flota'
     | '/_authenticated/historial'
     | '/_authenticated/incidencias'
+    | '/_authenticated/investigacion-clientes'
     | '/_authenticated/mapas'
     | '/_authenticated/pagos'
     | '/_authenticated/reclutamiento'
@@ -426,6 +450,7 @@ export interface FileRouteTypes {
     | '/_authenticated/turnos'
     | '/_authenticated/uniformes'
     | '/_authenticated/usuarios'
+    | '/encuesta-cliente/$token'
     | '/entrega/$token'
     | '/mis-tiempos/$token'
     | '/zona-operativa/$token'
@@ -443,6 +468,7 @@ export interface RootRouteChildren {
   PostularRoute: typeof PostularRoute
   RestablecerRoute: typeof RestablecerRoute
   ResumenReunionRoute: typeof ResumenReunionRoute
+  EncuestaClienteTokenRoute: typeof EncuestaClienteTokenRoute
   EntregaTokenRoute: typeof EntregaTokenRoute
   MisTiemposTokenRoute: typeof MisTiemposTokenRoute
   ZonaOperativaTokenRoute: typeof ZonaOperativaTokenRoute
@@ -572,6 +598,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIncidenciasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/investigacion-clientes': {
+      id: '/_authenticated/investigacion-clientes'
+      path: '/investigacion-clientes'
+      fullPath: '/investigacion-clientes'
+      preLoaderRoute: typeof AuthenticatedInvestigacionClientesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mapas': {
       id: '/_authenticated/mapas'
       path: '/mapas'
@@ -634,6 +667,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/usuarios'
       preLoaderRoute: typeof AuthenticatedUsuariosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/encuesta-cliente/$token': {
+      id: '/encuesta-cliente/$token'
+      path: '/encuesta-cliente/$token'
+      fullPath: '/encuesta-cliente/$token'
+      preLoaderRoute: typeof EncuestaClienteTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/entrega/$token': {
       id: '/entrega/$token'
@@ -706,6 +746,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFlotaRoute: typeof AuthenticatedFlotaRoute
   AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
   AuthenticatedIncidenciasRoute: typeof AuthenticatedIncidenciasRoute
+  AuthenticatedInvestigacionClientesRoute: typeof AuthenticatedInvestigacionClientesRoute
   AuthenticatedMapasRoute: typeof AuthenticatedMapasRoute
   AuthenticatedPagosRoute: typeof AuthenticatedPagosRoute
   AuthenticatedReclutamientoRoute: typeof AuthenticatedReclutamientoRoute
@@ -732,6 +773,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFlotaRoute: AuthenticatedFlotaRoute,
   AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,
   AuthenticatedIncidenciasRoute: AuthenticatedIncidenciasRoute,
+  AuthenticatedInvestigacionClientesRoute:
+    AuthenticatedInvestigacionClientesRoute,
   AuthenticatedMapasRoute: AuthenticatedMapasRoute,
   AuthenticatedPagosRoute: AuthenticatedPagosRoute,
   AuthenticatedReclutamientoRoute: AuthenticatedReclutamientoRoute,
@@ -755,6 +798,7 @@ const rootRouteChildren: RootRouteChildren = {
   PostularRoute: PostularRoute,
   RestablecerRoute: RestablecerRoute,
   ResumenReunionRoute: ResumenReunionRoute,
+  EncuestaClienteTokenRoute: EncuestaClienteTokenRoute,
   EntregaTokenRoute: EntregaTokenRoute,
   MisTiemposTokenRoute: MisTiemposTokenRoute,
   ZonaOperativaTokenRoute: ZonaOperativaTokenRoute,

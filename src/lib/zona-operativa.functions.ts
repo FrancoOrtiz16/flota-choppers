@@ -6,7 +6,7 @@ import { respuestaZonasSchema } from "@/lib/zona-operativa";
 
 // Sin sesión: el enlace de la encuesta es la autorización. Se usa la clave pública (anon): la base solo deja leer
 // el título y la pregunta de una encuesta activa y guardar una respuesta validada (sin acceso a las tablas).
-function clienteAnonimo() {
+export function clienteAnonimo() {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) throw new Error("La encuesta no está disponible en este momento.");

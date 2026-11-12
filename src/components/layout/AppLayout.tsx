@@ -21,7 +21,11 @@ import {
   LogOut,
   Search,
   ChevronLeft,
+  ChevronDown,
+  Bike,
+  SearchCheck,
 } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -42,30 +46,55 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 
 type NavItem = { to: string; label: string; icon: typeof Users2; soloAdmin?: boolean };
+type NavGrupo = { id: string; label: string; items: NavItem[] };
 
-const NAV: NavItem[] = [
-  { to: "/", label: "Resumen", icon: LayoutDashboard },
-  { to: "/reunion", label: "Reunión semanal", icon: Users2 },
-  { to: "/flota", label: "Flota", icon: Users2 },
-  { to: "/comercios", label: "Comercios", icon: Store },
-  { to: "/incidencias", label: "Incidencias", icon: ShieldAlert },
-  { to: "/bot-casos", label: "Casos del bot", icon: Bot },
-  { to: "/reclutamiento", label: "Reclutamiento", icon: UserPlus, soloAdmin: true },
-  { to: "/mapas", label: "Mapas", icon: Map },
-  { to: "/deudas", label: "Bolsos y Deudas", icon: Backpack },
-  { to: "/pagos", label: "Pagos", icon: Wallet },
-  { to: "/stock", label: "Stock", icon: Package },
-  { to: "/uniformes", label: "Uniformes", icon: Shirt, soloAdmin: true },
-  { to: "/documentos", label: "Documentos", icon: FileText, soloAdmin: true },
-  { to: "/feedback", label: "Feedback", icon: MessageSquareText },
-  { to: "/tiempos", label: "Tiempos", icon: Timer },
-  { to: "/turnos", label: "Turnos", icon: CalendarClock, soloAdmin: true },
-  { to: "/asistencia", label: "Asistencia", icon: CalendarCheck, soloAdmin: true },
-  { to: "/usuarios", label: "Usuarios", icon: UserCog, soloAdmin: true },
-  { to: "/configuracion", label: "Configuración", icon: Settings, soloAdmin: true },
-  { to: "/historial", label: "Historial", icon: History, soloAdmin: true },
-  { to: "/estado-datos", label: "Estado de los datos", icon: DatabaseZap },
+// Menú agrupado por área. Cada grupo es un acordeón: se abre solo el del módulo actual (y los que el usuario deje abiertos).
+const INICIO: NavItem = { to: "/", label: "Resumen", icon: LayoutDashboard };
+const GRUPOS: NavGrupo[] = [
+  { id: "seguimiento", label: "Seguimiento", items: [
+    { to: "/reunion", label: "Reunión semanal", icon: Users2 },
+    { to: "/feedback", label: "Feedback", icon: MessageSquareText },
+    { to: "/tiempos", label: "Tiempos", icon: Timer },
+    { to: "/estado-datos", label: "Estado de los datos", icon: DatabaseZap },
+  ] },
+  { id: "operacion", label: "Operación", items: [
+    { to: "/flota", label: "Flota", icon: Bike },
+    { to: "/comercios", label: "Comercios", icon: Store },
+    { to: "/mapas", label: "Mapas", icon: Map },
+    { to: "/turnos", label: "Turnos", icon: CalendarClock, soloAdmin: true },
+    { to: "/asistencia", label: "Asistencia", icon: CalendarCheck, soloAdmin: true },
+  ] },
+  { id: "calidad", label: "Calidad y soporte", items: [
+    { to: "/incidencias", label: "Incidencias", icon: ShieldAlert },
+    { to: "/bot-casos", label: "Casos del bot", icon: Bot },
+  ] },
+  { id: "clientes", label: "Clientes", items: [
+    { to: "/investigacion-clientes", label: "Investigación de clientes", icon: SearchCheck },
+  ] },
+  { id: "personal", label: "Reclutamiento y documentos", items: [
+    { to: "/reclutamiento", label: "Reclutamiento", icon: UserPlus, soloAdmin: true },
+    { to: "/documentos", label: "Documentos", icon: FileText, soloAdmin: true },
+  ] },
+  { id: "inventario", label: "Inventario y finanzas", items: [
+    { to: "/stock", label: "Stock", icon: Package },
+    { to: "/uniformes", label: "Uniformes", icon: Shirt, soloAdmin: true },
+    { to: "/deudas", label: "Bolsos y Deudas", icon: Backpack },
+    { to: "/pagos", label: "Pagos", icon: Wallet },
+  ] },
+  { id: "admin", label: "Administración", items: [
+    { to: "/usuarios", label: "Usuarios", icon: UserCog, soloAdmin: true },
+    { to: "/configuracion", label: "Configuración", icon: Settings, soloAdmin: true },
+    { to: "/historial", label: "Historial", icon: History, soloAdmin: true },
+  ] },
 ];
+
+const esActivo = (to: string, pathname: string) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/"));
+
+const CLAVE_GRUPOS = "choppi-menu-grupos";
+function leerGrupos(): string[] {
+  try { const v: unknown = JSON.parse(localStorage.getItem(CLAVE_GRUPOS) ?? "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; } catch { return []; }
+}
+function guardarGrupos(ids: string[]) { try { localStorage.setItem(CLAVE_GRUPOS, JSON.stringify(ids)); } catch { /* sin almacenamiento: no pasa nada */ } }
 
 function NavLinks({ onNavigate, colapsada }: { onNavigate?: () => void; colapsada?: boolean }) {
   const { esAdmin, rol } = useAuth();
@@ -73,33 +102,82 @@ function NavLinks({ onNavigate, colapsada }: { onNavigate?: () => void; colapsad
   // Feedback: tardanzas de la semana pasada que faltan por justificar antes de la reunión.
   const semana = semanaPasada();
   const { data: pendientes } = useConteoPendientes(semana.desde, semana.hasta, !!rol);
+  const grupos = GRUPOS.map((g) => ({ ...g, items: g.items.filter((i) => !i.soloAdmin || esAdmin) })).filter((g) => g.items.length > 0);
+  const grupoActual = grupos.find((g) => g.items.some((i) => esActivo(i.to, pathname)))?.id;
+  const [abiertos, setAbiertos] = useState<string[]>(() => leerGrupos());
+  const alternar = (id: string, abrir: boolean) => setAbiertos((prev) => {
+    const sig = abrir ? [...new Set([...prev, id])] : prev.filter((x) => x !== id);
+    guardarGrupos(sig);
+    return sig;
+  });
+
+  const badge = (cuantos: number, enIcono?: boolean) => (
+    <span title={`${cuantos} tardanzas de la semana pasada por justificar`} className={cn("rounded-full bg-state-error px-1.5 text-xs font-semibold text-white", enIcono ? "absolute right-1 top-0.5 text-[10px]" : "ml-auto")}>
+      {cuantos}<span className="sr-only"> tardanzas por justificar</span>
+    </span>
+  );
+
+  const enlace = (item: NavItem, anidado?: boolean) => {
+    const activo = esActivo(item.to, pathname);
+    const Icono = item.icon;
+    return (
+      <Link
+        key={item.to}
+        to={item.to}
+        onClick={onNavigate}
+        title={item.label}
+        aria-current={activo ? "page" : undefined}
+        className={cn(
+          "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+          "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+          activo && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
+          anidado && !colapsada && "pl-4",
+          colapsada && "justify-center px-2",
+        )}
+      >
+        <Icono className="size-4 shrink-0" aria-hidden />
+        {!colapsada && <span className="truncate">{item.label}</span>}
+        {item.to === "/feedback" && !!pendientes && badge(pendientes, colapsada)}
+      </Link>
+    );
+  };
+
+  // Menú angosto: solo íconos, con una línea entre grupos (el nombre del grupo queda en el «title» de cada ícono).
+  if (colapsada) {
+    return (
+      <nav className="flex flex-col gap-1 p-2" aria-label="Menú principal">
+        {enlace(INICIO)}
+        {grupos.map((g) => (
+          <div key={g.id} className="flex flex-col gap-1 border-t border-sidebar-border pt-1">{g.items.map((i) => enlace(i))}</div>
+        ))}
+      </nav>
+    );
+  }
 
   return (
-    <nav className="flex flex-col gap-1 p-2">
-      {NAV.filter((i) => !i.soloAdmin || esAdmin).map((item) => {
-        const activo = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
-        const Icono = item.icon;
+    <nav className="flex flex-col gap-1 p-2" aria-label="Menú principal">
+      {enlace(INICIO)}
+      {grupos.map((g) => {
+        const abierto = abiertos.includes(g.id) || g.id === grupoActual;
+        const tieneFeedback = g.items.some((i) => i.to === "/feedback");
         return (
-          <Link
-            key={item.to}
-            to={item.to}
-            onClick={onNavigate}
-            title={item.label}
-            className={cn(
-              "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-              "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-              activo && "bg-primary/10 text-primary",
-              colapsada && "justify-center px-2",
-            )}
-          >
-            <Icono className="size-4 shrink-0" aria-hidden />
-            {!colapsada && <span className="truncate">{item.label}</span>}
-            {item.to === "/feedback" && !!pendientes && (
-              <span title={`${pendientes} tardanzas de la semana pasada por justificar`} className={cn("rounded-full bg-state-error px-1.5 text-xs font-semibold text-white", colapsada ? "absolute right-1 top-0.5 text-[10px]" : "ml-auto")}>
-                {pendientes}<span className="sr-only"> tardanzas por justificar</span>
-              </span>
-            )}
-          </Link>
+          <Collapsible key={g.id} open={abierto} onOpenChange={(o) => alternar(g.id, o)} className="mt-1">
+            <CollapsibleTrigger
+              disabled={g.id === grupoActual}
+              className={cn(
+                "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground transition-colors",
+                "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground disabled:cursor-default disabled:hover:bg-transparent",
+                g.id === grupoActual && "text-primary disabled:hover:text-primary",
+              )}
+            >
+              <span className="flex-1 truncate text-left">{g.label}</span>
+              {!abierto && tieneFeedback && !!pendientes && badge(pendientes)}
+              <ChevronDown className={cn("size-3.5 shrink-0 transition-transform", !abierto && "-rotate-90")} aria-hidden />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="flex flex-col gap-1 pt-1">
+              {g.items.map((i) => enlace(i, true))}
+            </CollapsibleContent>
+          </Collapsible>
         );
       })}
     </nav>
