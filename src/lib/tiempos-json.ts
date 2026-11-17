@@ -39,6 +39,10 @@ export const CAMPOS: DefCampo[] = [
   { campo: "comentario_cliente", nombre: "Comentario del cliente", tipo: "texto", grupo: "Cliente", alias: ["comentariocliente", "comentario", "comment", "customercomment", "review"] },
   { campo: "comentarios_predefinidos", nombre: "Comentarios predefinidos", tipo: "texto", grupo: "Cliente", alias: ["comentariospredefinidos", "predefinedcomments", "ratingtags", "tags", "etiquetascalificacion", "ratingreasons"], ayuda: "Varios se guardan separados por « | »." },
   { campo: "vehiculo_pedido", nombre: "Vehículo usado en el pedido", tipo: "texto", grupo: "Chopper", alias: ["vehiculopedido", "vehiculo", "vehicle", "vehicletype", "tipovehiculo", "vehiculousado"], ayuda: "Moto o Carro. Importa para los choppers «Ambos»." },
+  { campo: "cliente_id", nombre: "ID del cliente", tipo: "texto", grupo: "Cola del mismo cliente", alias: ["clienteid", "idcliente", "customerid", "userid", "idusuario", "clientid", "buyerid"], ayuda: "Con el mismo chopper, los pedidos encadenados de un cliente forman un lote (pedidos en cola)." },
+  { campo: "lote_id", nombre: "Lote (si el sistema lo trae)", tipo: "texto", grupo: "Cola del mismo cliente", alias: ["loteid", "lote", "batchid", "batch", "grupoid"], ayuda: "Si no viene, el lote se detecta solo." },
+  { campo: "posicion_en_lote", nombre: "Posición en el lote", tipo: "entero", grupo: "Cola del mismo cliente", alias: ["posicionenlote", "posicionlote", "batchposition", "positioninbatch"] },
+  { campo: "pedidos_en_lote", nombre: "Pedidos en el lote", tipo: "entero", grupo: "Cola del mismo cliente", alias: ["pedidosenlote", "pedidoslote", "batchsize", "ordersinbatch"] },
   { campo: "cancelado", nombre: "Cancelado (sí / no)", tipo: "booleano", grupo: "Cancelación", alias: ["cancelado", "cancelled", "canceled", "iscancelled", "iscanceled"] },
   { campo: "reasignaciones", nombre: "Veces reasignado", tipo: "entero", grupo: "Reasignación", alias: ["reasignaciones", "cantidadreasignaciones", "numreasignaciones", "vecesreasignado", "reassignments", "reassignmentcount", "reassigncount", "reasignado"], ayuda: "0 si nunca cambió de chopper." },
   { campo: "id_chopper_anterior", nombre: "ID del chopper anterior", tipo: "texto", grupo: "Reasignación", alias: ["idchopperanterior", "chopperanteriorid", "chopperanterioridsistema", "idsistemachopperanterior", "previouschopperid", "previousdriverid", "previousriderid"], ayuda: "Quién tenía el pedido antes. Se busca solo por ID del sistema o cédula." },
@@ -271,6 +275,7 @@ export type PedidoJson = {
   reasignaciones: number | null; id_chopper_anterior: string | null; cedula_chopper_anterior: string | null;
   // Estado tal como lo informa el sistema de origen (p. ej. «completed», «fallido»).
   estado: string | null;
+  cliente_id: string | null; lote_id: string | null; posicion_en_lote: number | null; pedidos_en_lote: number | null;
 };
 export type Fila = { pedido: PedidoJson; avisos: string[]; errores: string[] };
 
@@ -358,6 +363,8 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
       reasignaciones: typeof bruto("reasignaciones") === "boolean" ? Number(bruto("reasignaciones")) : entero("reasignaciones", "Veces reasignado", 0, 50),
       id_chopper_anterior: texto("id_chopper_anterior"), cedula_chopper_anterior: texto("cedula_chopper_anterior"),
       estado,
+      cliente_id: texto("cliente_id"), lote_id: texto("lote_id"),
+      posicion_en_lote: entero("posicion_en_lote", "Posición en el lote", 1, 50), pedidos_en_lote: entero("pedidos_en_lote", "Pedidos en el lote", 1, 50),
     };
 
     // Las marcas deben ir en orden; si no, los tiempos por etapa saldrían negativos.
