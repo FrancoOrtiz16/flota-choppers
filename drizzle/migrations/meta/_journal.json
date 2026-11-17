@@ -267,6 +267,13 @@
       "when": 1794928778389,
       "tag": "0037_pedidos_en_cola_justificaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794928871506,
+      "tag": "0038_pedidos_feedback_lotes",
+      "breakpoints": true
     }
   ]
 }

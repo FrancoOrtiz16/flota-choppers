@@ -38,3 +38,4 @@
 11. Publicar desde Lovable cuando los datos de configuración y permisos estén revisados.
 
 La base de datos arranca sin datos operativos reales. Los cálculos de saldos, cuotas y tiempos residen en la base de datos; las exportaciones CSV reflejan los datos visibles. La URL de WhatsApp abre el servicio externo, pero no confirma automáticamente la entrega del mensaje.
+- [x] Pedidos en cola del mismo cliente: detección de lotes, espera por cola sin penalización, traslado, entrega una vez por lote, justificación automática, panel de línea de tiempo, filtro, métricas en Resumen y Reunión.

@@ -27,4 +27,11 @@ describe("Semana de operaciones", () => {
     expect(Object.hasOwn(t, "adjunto_path")).toBe(false);
     expect(informeReunionSchema.parse({ semana: "2026-10-05", fin: "2026-10-11", general: {}, entregas: [], etapas: {}, choppers: [], dias: [] }).tardanzas).toEqual([]);
   });
+  test("los pedidos en lote del informe compartido no llevan identificadores internos y son opcionales en informes viejos", () => {
+    const base = { semana: "2026-11-16", fin: "2026-11-22", general: {}, entregas: [], etapas: {}, choppers: [], dias: [] };
+    expect(informeReunionSchema.parse(base).lotes).toBeUndefined();
+    const r = informeReunionSchema.parse({ ...base, lotes: { entregados: 3, en_lote: 3, lotes: 1, pct_lote: 100, pph_lote: 2.65, pph_sin_lote: null, choppers: [{ codigo: "MC-001", nombre: "Ejemplo", chopper_id: "interno", entregados: 3, en_lote: 3, lotes: 1, pct_lote: 100, pph_lote: 2.65, pph_sin_lote: null }] } });
+    expect(r.lotes?.pct_lote).toBe(100);
+    expect(Object.hasOwn(r.lotes?.choppers[0] ?? {}, "chopper_id")).toBe(false);
+  });
 });

@@ -100,7 +100,7 @@ function FilaMotivo({ motivo, editable, guardando, onGuardar }: { motivo?: Motiv
   const etiqueta = motivo?.nombre ?? "nuevo motivo";
   return (
     <tr className={`border-t align-top ${motivo && !v.activo ? "text-muted-foreground" : ""}`}>
-      <td className="p-2"><Input aria-label={`Nombre de ${etiqueta}`} value={v.nombre} placeholder={motivo ? "" : "Nuevo motivo"} maxLength={80} disabled={!editable} onChange={(e) => setV({ ...v, nombre: e.target.value })} /></td>
+      <td className="p-2"><Input aria-label={`Nombre de ${etiqueta}`} value={v.nombre} placeholder={motivo ? "" : "Nuevo motivo"} maxLength={80} disabled={!editable} onChange={(e) => setV({ ...v, nombre: e.target.value })} />{motivo?.clave === "cola_mismo_cliente" && <p className="mt-1 text-xs text-muted-foreground">Automático: lo pone la base en la llegada de los pedidos en cola cuando el retraso fue solo por la espera. Déjalo activo y con la etapa Llegada.</p>}</td>
       <td className="p-2"><Input aria-label={`Descripción de ${etiqueta}`} value={v.descripcion} maxLength={300} disabled={!editable} onChange={(e) => setV({ ...v, descripcion: e.target.value })} /></td>
       {ETAPAS_TARDANZA.map((e) => (
         <td key={e.key} className="p-2 text-center">

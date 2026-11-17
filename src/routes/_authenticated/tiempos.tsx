@@ -44,7 +44,7 @@ const REINTENTOS = 3;
 const formatoMB = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString("es-VE", { maximumFractionDigits: 1 })} MB`;
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 class CargaInterrumpida extends Error { constructor(mensaje: string, readonly parcial: Resultado) { super(mensaje); } }
-type Resultado = { total: number; nuevos: number; actualizados: number; sin_cambios: number; sin_chopper: number; asignados_por: Record<string, number>; codigos_sin_chopper: string[]; reasignados: number };
+type Resultado = { total: number; nuevos: number; actualizados: number; sin_cambios: number; sin_chopper: number; asignados_por: Record<string, number>; codigos_sin_chopper: string[]; reasignados: number; lotes?: number; pedidos_en_lote?: number };
 type FiltroVista = "todos" | "avisos" | "sin_chopper" | "errores";
 // Etapas en el mismo orden y con las mismas marcas que la base (orders_tiempos). La espera de asignación llega hasta la primera asignación;
 // la selección va del inicio del picking (o la llegada, estimada) al último producto (o el checkout), y la caja sigue hasta en camino.
@@ -161,6 +161,7 @@ function Tiempos() {
         if (error) { setReporte({ estado: "error", mensaje: error.message.includes("permiso") ? "No tienes permiso para cargar pedidos." : `No se pudo calcular el reporte: ${error.message}` }); return; }
         const r = data as unknown as Resultado;
         total.total += r.total; total.nuevos += r.nuevos; total.actualizados += r.actualizados; total.sin_cambios += r.sin_cambios; total.sin_chopper += r.sin_chopper;
+        total.lotes = (total.lotes ?? 0) + (r.lotes ?? 0); total.pedidos_en_lote = (total.pedidos_en_lote ?? 0) + (r.pedidos_en_lote ?? 0);
         setReporte({ estado: "calculando", hechos: i / LOTE + 1, total: lotes });
       }
       setReporte({ estado: "listo", r: total });
@@ -209,6 +210,7 @@ function Tiempos() {
         }
         const r = data as unknown as Resultado;
         total.total += r.total; total.nuevos += r.nuevos; total.actualizados += r.actualizados; total.sin_cambios += r.sin_cambios; total.sin_chopper += r.sin_chopper; total.reasignados += r.reasignados ?? 0;
+        total.lotes = (total.lotes ?? 0) + (r.lotes ?? 0); total.pedidos_en_lote = (total.pedidos_en_lote ?? 0) + (r.pedidos_en_lote ?? 0);
         for (const [via, n] of Object.entries(r.asignados_por ?? {})) total.asignados_por[via] = (total.asignados_por[via] ?? 0) + n;
         total.codigos_sin_chopper.push(...(r.codigos_sin_chopper ?? []));
         setProgreso({ hechos: numero, total: lotes, guardados: total.total });
@@ -344,6 +346,7 @@ function Tiempos() {
                   <Dato titulo="Pendientes (sin entregar ni cancelar)" valor={pendientes} />
                   <Dato titulo="Con advertencias" valor={conAdvertencias} alerta={conAdvertencias > 0} />
                   <Dato titulo="Quedarían sin chopper" valor={reporte.r.sin_chopper} alerta={reporte.r.sin_chopper > 0} />
+                  <Dato titulo={`Pedidos en cola del mismo cliente (${reporte.r.lotes ?? 0} ${reporte.r.lotes === 1 ? "lote" : "lotes"})`} valor={reporte.r.pedidos_en_lote ?? 0} />
                 </div>
               ) : null}
             {conteo.errores > 0 && <p className="text-sm text-state-error">{conteo.errores} pedidos no se cargan (sin código).</p>}
@@ -451,6 +454,7 @@ function Tiempos() {
               <Dato titulo="Actualizados" valor={resultado.actualizados} />
               <Dato titulo="Sin cambios" valor={resultado.sin_cambios} />
               <Dato titulo="Quedaron sin chopper" valor={resultado.sin_chopper} alerta={resultado.sin_chopper > 0} />
+              <Dato titulo={`Pedidos en cola del mismo cliente (${resultado.lotes ?? 0} ${resultado.lotes === 1 ? "lote" : "lotes"})`} valor={resultado.pedidos_en_lote ?? 0} />
             </div>
             {Object.keys(resultado.asignados_por).length > 0 && (
               <p className="text-sm text-muted-foreground">Asignados por: {Object.entries(resultado.asignados_por).map(([v, n]) => `${v.toLowerCase()} ${n}`).join(" · ")}</p>

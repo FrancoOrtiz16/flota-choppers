@@ -8,6 +8,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { FLOTAS } from "@/lib/flota";
 import { formatFecha } from "@/lib/format";
 import { downloadCsv, STAGES } from "@/lib/operaciones";
+import { PedidosEnLote } from "@/components/resumen/PedidosEnLote";
 import type { InformeReunion, FilaReunion, ScoreReunion, TardanzaReunion } from "@/lib/reunion";
 import { textoTardanza } from "@/lib/tardanzas";
 import { Calificacion } from "@/components/pedidos/Calificacion";
@@ -40,6 +41,7 @@ export function InformeSemanal({ informe }: { informe: InformeReunion }) {
     </section>
     <CalidadSemana informe={informe} />
     <ChopperScore filas={informe.score} />
+    {informe.lotes && <PedidosEnLote general={informe.lotes} choppers={informe.lotes.choppers} />}
     <Tardanzas filas={informe.tardanzas.filter((t) => visibles.has(t.codigo))} filtrado={flota !== "todas" || !!buscar} />
     <section className="min-w-0"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Comparación entre choppers</h2><Button variant="outline" size="sm" onClick={exportar} disabled={!filas.length}><Download />CSV</Button></div>
       <div className="mb-4 flex flex-wrap gap-3"><div className="relative min-w-48 flex-1"><Search className="absolute left-3 top-3.5 size-4 text-muted-foreground"/><Input className="pl-9" placeholder="Buscar chopper…" aria-label="Buscar en la comparación" value={buscar} onChange={(e) => setBuscar(e.target.value)} /></div><Select value={flota} onValueChange={setFlota}><SelectTrigger className="w-full sm:w-64" aria-label="Flota de la comparación"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todas">Todas las flotas</SelectItem>{FLOTAS.map((f) => <SelectItem key={f.codigo} value={f.codigo}>{f.nombre}</SelectItem>)}</SelectContent></Select><Select value={orden} onValueChange={setOrden}><SelectTrigger className="w-full sm:w-48" aria-label="Ordenar comparación"><ArrowDownWideNarrow className="size-4"/><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pedidos">Más pedidos</SelectItem><SelectItem value="entregados">Más entregados</SelectItem><SelectItem value="cancelados">Más cancelados</SelectItem><SelectItem value="nombre">Nombre</SelectItem></SelectContent></Select></div>

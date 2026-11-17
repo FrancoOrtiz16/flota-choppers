@@ -44,6 +44,11 @@ export const informeReunionSchema = z.object({
   // Tasa de calificación y casos de calificación baja; temas de los comentarios (sin el texto de los comentarios).
   calidad: z.object({ entregados: numero, calificados: numero, tasa_calificacion: numero, casos: numero, casos_abiertos: numero }).nullable().optional(),
   temas: z.array(z.object({ tema: z.string(), pedidos: z.number(), malas: z.number() })).default([]),
+  // Pedidos en cola del mismo cliente: % en lote y pedidos por hora con y sin lote (lotes_chopper_semanal), por chopper.
+  lotes: z.object({
+    entregados: numero, en_lote: numero, lotes: numero, pct_lote: numero, pph_lote: numero, pph_sin_lote: numero,
+    choppers: z.array(z.object({ codigo: z.string(), nombre: z.string(), entregados: numero, en_lote: numero, lotes: numero, pct_lote: numero, pph_lote: numero, pph_sin_lote: numero })).default([]),
+  }).nullable().optional(),
   compartido_at: z.string().optional(), vence_at: z.string().optional(),
 });
 export type InformeReunion = z.infer<typeof informeReunionSchema>;

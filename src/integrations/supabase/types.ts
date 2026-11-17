@@ -4952,7 +4952,9 @@ export type Database = {
           chopper_codigo: string | null
           chopper_id: string | null
           chopper_nombre: string | null
+          cliente_id: string | null
           codigo_pedido: string | null
+          cola_justificable: boolean | null
           comentario_cliente: string | null
           comentarios_predefinidos: string | null
           comercio: string | null
@@ -4963,21 +4965,28 @@ export type Database = {
           entrega: number | null
           entrega_desvio_min: number | null
           entrega_esperada_min: number | null
+          entrega_evaluada: boolean | null
           entregado_at: string | null
           es_prueba: boolean | null
           espera_asignacion: number | null
+          espera_cola_min: number | null
           espera_inicio: number | null
           estado_origen: string | null
           estado_puntualidad: string | null
           fill_rate: number | null
+          fin_anterior_at: string | null
           fin_seleccion_origen: string | null
           flota: string | null
           id: string | null
           inicio_picking_at: string | null
           llegada_comercio: number | null
           llegada_comercio_at: string | null
+          lote_id: string | null
           min_por_producto: number | null
+          mismo_comercio: boolean | null
           motivo_cancelacion: string | null
+          pedidos_en_lote: number | null
+          posicion_en_lote: number | null
           productos_eliminados: number | null
           productos_pedidos: number | null
           productos_seleccion: number | null
@@ -4996,6 +5005,7 @@ export type Database = {
           tipo_chopper: string | null
           tipo_programacion: string | null
           total: number | null
+          traslado_min: number | null
           ultimo_producto_at: string | null
           vehiculo_pedido: string | null
         }

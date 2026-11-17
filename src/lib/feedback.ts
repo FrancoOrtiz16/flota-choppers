@@ -136,6 +136,7 @@ export const COLUMNAS_EXPORT = [
   "metas_semana_anterior", "revisar", "avisos", "es_prueba",
   "llegada_estado_justificacion", "llegada_motivo", "seleccion_estado_justificacion", "seleccion_motivo",
   "caja_estado_justificacion", "caja_motivo", "entrega_estado_justificacion", "entrega_motivo",
+  "cliente_id", "lote_id", "posicion_en_lote", "pedidos_en_lote", "espera_cola_min", "traslado_min", "mismo_comercio", "entrega_evaluada",
 ] as const;
 const MARCAS = ["creado_at", "asignado_at", "llegada_comercio_at", "inicio_picking_at", "ultimo_producto_at", "checkout_at", "en_camino_at", "entregado_at", "programado_para"] as const;
 const DOS_DECIMALES = ["espera_asignacion", "llegada_comercio", "espera_inicio", "seleccion", "caja", "entrega", "total", "fill_rate", "min_por_producto", "entrega_esperada_min", "entrega_desvio_min"] as const;
