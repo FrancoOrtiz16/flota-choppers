@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { etiquetaLote, pedidosPorHora, resumenLote, textoLote, tramosPedido } from "./lotes";
+import { etiquetaLote, pedidosPorHora, resumenLote, salidaDelLote, seleccionAproximada, textoLote, trasladoAproximado, tramosPedido } from "./lotes";
 
 const base = { id: "x", comercio: "A", lote_id: "P1", pedidos_en_lote: 3, entrega_evaluada: false, mismo_comercio: false, entrega_esperada_min: null, productos_seleccion: 3, checkout_at: null, fin_anterior_at: null };
 const t = (hm) => `2026-11-16T${hm}:00-04:00`;
@@ -39,6 +39,28 @@ describe("Pedidos en cola del mismo cliente", () => {
   test("verde por debajo de lo esperado y rojo sobre el máximo", () => {
     expect(resumenLote([p1, p2, p3], { ...estandar, meta_min_por_producto: 3 }, 18).estado).toBe("verde");
     expect(resumenLote([p1, p2, p3], { meta_min_por_producto: 1, max_min_por_producto: 1, meta_caja_min: 5, max_caja_min: 5 }, 12).estado).toBe("rojo");
+  });
+  test("la entrega del lote se mide desde la salida de la última tienda hasta la última entrega", () => {
+    const s = (hms) => `2026-11-16T${hms}-04:00`;
+    const a = { ...base, codigo_pedido: "ME-347001-00653", posicion_en_lote: 1, en_camino_at: s("13:46:41"), entregado_at: s("15:50:00") };
+    const b = { ...base, codigo_pedido: "ME-227001-00095", posicion_en_lote: 2, en_camino_at: s("15:29:27"), entregado_at: s("16:02:08"), entrega_evaluada: true };
+    const salida = salidaDelLote([a, b]);
+    expect(salida).toBe(s("15:29:27"));
+    expect(tramosPedido(b, salida).find((x) => x.tipo === "entrega")?.minutos).toBe(32.7);
+    // El pedido que no se evalúa no dibuja su propia entrega.
+    expect(tramosPedido(a, salida).some((x) => x.tipo === "entrega")).toBe(false);
+  });
+  test("sin inicio del picking, el traslado y la selección usan la llegada al comercio (≈); sin último producto, hasta el checkout", () => {
+    const s = (hms) => `2026-11-16T${hms}-04:00`;
+    const p = { ...base, codigo_pedido: "ME-463001-00073", posicion_en_lote: 2, asignado_at: s("13:30:00"), fin_anterior_at: s("13:46:40"),
+      llegada_comercio_at: s("13:51:38"), inicio_picking_at: null, ultimo_producto_at: null, checkout_at: s("14:55:03"), en_camino_at: s("15:00:00"), entregado_at: s("15:20:00") };
+    const tramos = tramosPedido(p);
+    expect(tramos.find((x) => x.tipo === "traslado")).toMatchObject({ desde: s("13:46:40"), hasta: s("13:51:38"), minutos: 5 });
+    expect(tramos.find((x) => x.tipo === "seleccion")).toMatchObject({ desde: s("13:51:38"), hasta: s("14:55:03") });
+    expect(trasladoAproximado(p)).toBe(true);
+    expect(seleccionAproximada(p)).toBe(true);
+    expect(trasladoAproximado(p2)).toBe(false);
+    expect(seleccionAproximada(p2)).toBe(false);
   });
   test("pedidos por hora", () => {
     expect(pedidosPorHora(3, 1.5)).toBe(2);

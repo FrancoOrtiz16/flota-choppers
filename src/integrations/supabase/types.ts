@@ -4803,6 +4803,7 @@ export type Database = {
           estado_puntualidad: string | null
           fill_rate: number | null
           fin_anterior_at: string | null
+          fin_seleccion_estimado: boolean | null
           flota: string | null
           id: string | null
           id_chopper_sistema: string | null
@@ -4830,6 +4831,7 @@ export type Database = {
           tiempo_reasignacion: number | null
           tiempo_total: number | null
           tipo_programacion: string | null
+          traslado_estimado: boolean | null
           traslado_min: number | null
           updated_at: string | null
           vehiculo: string | null

@@ -49,15 +49,26 @@ function tramo(tipo: TipoTramo, desde: string | null, hasta: string | null): Tra
 }
 
 // Tramos de un pedido con las mismas marcas que la base: en la posición 2 en adelante, la espera por cola va de la
-// asignación al fin del pedido anterior y el traslado de ahí al inicio real del picking (nunca picking_at).
+// asignación al fin del pedido anterior y el traslado de ahí al inicio del picking. Sin inicio_picking_at, el inicio es
+// la llegada al comercio (picking_at), aproximado; sin último producto, la selección termina en el checkout.
 // El fin del anterior (fin_anterior_at) lo da la base: su en_camino_at, o si falta, último producto + caja.
-export function tramosPedido(p: PedidoLote): Tramo[] {
+// En un lote la entrega solo se dibuja en el pedido evaluado, desde la salida de la última tienda (salidaLote).
+export function tramosPedido(p: PedidoLote, salidaLote?: string | null): Tramo[] {
   const finSel = p.ultimo_producto_at ?? p.checkout_at;
-  const inicio = enCola(p) ? [tramo("cola", p.asignado_at, p.fin_anterior_at), tramo("traslado", p.fin_anterior_at, p.inicio_picking_at)]
+  const inicioSel = p.inicio_picking_at ?? p.llegada_comercio_at;
+  const inicio = enCola(p) ? [tramo("cola", p.asignado_at, p.fin_anterior_at), tramo("traslado", p.fin_anterior_at, inicioSel)]
     : [tramo("llegada", p.asignado_at, p.llegada_comercio_at), tramo("espera", p.llegada_comercio_at, p.inicio_picking_at)];
-  return [...inicio, tramo("seleccion", p.inicio_picking_at ?? (enCola(p) ? null : p.llegada_comercio_at), finSel),
-    tramo("caja", finSel, p.en_camino_at), tramo("entrega", p.en_camino_at, p.entregado_at)].filter((t): t is Tramo => !!t && t.minutos > 0);
+  const entrega = !enLote(p) ? tramo("entrega", p.en_camino_at, p.entregado_at)
+    : p.entrega_evaluada ? tramo("entrega", salidaLote ?? p.en_camino_at, p.entregado_at) : null;
+  return [...inicio, tramo("seleccion", inicioSel, finSel), tramo("caja", finSel, p.en_camino_at), entrega]
+    .filter((t): t is Tramo => !!t && t.minutos > 0);
 }
+// Salida de la última tienda del lote: el en_camino_at más tardío.
+export const salidaDelLote = (pedidos: Pick<PedidoLote, "en_camino_at">[]) =>
+  pedidos.map((p) => p.en_camino_at).filter((x): x is string => !!x).sort((a, b) => ms(a) - ms(b)).at(-1) ?? null;
+// Marcas aproximadas (≈): traslado y selección sin inicio del picking, o selección sin último producto.
+export const trasladoAproximado = (p: PedidoLote) => enCola(p) && !p.inicio_picking_at && !!p.llegada_comercio_at;
+export const seleccionAproximada = (p: PedidoLote) => (!p.inicio_picking_at && !!p.llegada_comercio_at) || (enLote(p) && !p.ultimo_producto_at && !!p.checkout_at);
 
 export const ordenarLote = <T extends PedidoLote>(pedidos: T[]) =>
   [...pedidos].sort((a, b) => (a.posicion_en_lote ?? 99) - (b.posicion_en_lote ?? 99) || (a.codigo_pedido ?? "").localeCompare(b.codigo_pedido ?? ""));

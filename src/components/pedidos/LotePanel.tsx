@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Layers } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { estandarVigente, fmt, horaCaracas, useEstandares, type PedidoFeedback } from "@/lib/feedback";
-import { NOMBRE_TRAMO, etiquetaLote, ordenarLote, resumenLote, tramosPedido, type TipoTramo } from "@/lib/lotes";
+import { NOMBRE_TRAMO, etiquetaLote, ordenarLote, resumenLote, salidaDelLote, seleccionAproximada, trasladoAproximado, tramosPedido, type TipoTramo } from "@/lib/lotes";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
@@ -48,6 +48,7 @@ export function LotePanel({ loteId, onClose }: { loteId: string | null; onClose:
   const pedidos = data?.pedidos ?? [];
   const dia = pedidos.map((p) => p.dia).filter((d): d is string => !!d).sort().at(-1) ?? null;
   const estandar = dia ? estandarVigente(estandares, dia) : null;
+  const salida = salidaDelLote(pedidos);
   const resumen = pedidos.length ? resumenLote(pedidos, estandar, data?.entregaMaxima ?? null) : null;
   const marcas = pedidos.flatMap((p) => [p.creado_at, p.asignado_at, p.entregado_at]).map((m) => (m ? Date.parse(m) : NaN)).filter(Number.isFinite);
   const inicio = marcas.length ? Math.min(...marcas) : 0;
@@ -91,7 +92,7 @@ export function LotePanel({ loteId, onClose }: { loteId: string | null; onClose:
                     <span className="text-xs text-muted-foreground">{horaCaracas(p.asignado_at).slice(11, 16)} → {horaCaracas(p.entregado_at).slice(11, 16) || "—"}</span>
                   </div>
                   <div className="relative h-5 overflow-hidden rounded-full bg-muted">
-                    {tramosPedido(p).map((t) => (
+                    {tramosPedido(p, salida).map((t) => (
                       <div key={t.tipo} title={`${NOMBRE_TRAMO[t.tipo]}: ${fmt(t.minutos)} min`} className={cn("absolute inset-y-0", COLOR_TRAMO[t.tipo])}
                         style={{ left: `${pos(t.desde)}%`, width: `${Math.max(0.5, pos(t.hasta) - pos(t.desde))}%` }} />
                     ))}
@@ -99,10 +100,10 @@ export function LotePanel({ loteId, onClose }: { loteId: string | null; onClose:
                   <p className="text-xs text-muted-foreground">
                     {[
                       p.espera_cola_min != null && `Espera por cola ${fmt(p.espera_cola_min)} min`,
-                      p.posicion_en_lote != null && p.posicion_en_lote >= 2 && (p.mismo_comercio ? "Traslado: mismo comercio" : `Traslado ${fmt(p.traslado_min)} min`),
-                      p.seleccion != null && `Selección ${fmt(p.seleccion)} min`,
+                      p.posicion_en_lote != null && p.posicion_en_lote >= 2 && (p.mismo_comercio ? "Traslado: mismo comercio" : `Traslado ${trasladoAproximado(p) ? "≈ " : ""}${fmt(p.traslado_min)} min`),
+                      p.seleccion != null && `Selección ${seleccionAproximada(p) ? "≈ " : ""}${fmt(p.seleccion)} min`,
                       p.caja != null && `Caja ${fmt(p.caja)} min`,
-                      p.entrega_evaluada ? (p.entrega != null ? `Entrega ${fmt(p.entrega)} min (evaluada)` : null) : "Entrega en lote",
+                      p.entrega_evaluada ? (p.entrega != null ? `Entrega ${fmt(p.entrega)} min (evaluada, desde la salida de la última tienda)` : null) : "Entrega en lote",
                     ].filter(Boolean).join(" · ")}
                   </p>
                 </div>

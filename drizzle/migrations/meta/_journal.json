@@ -281,6 +281,13 @@
       "when": 1794930480376,
       "tag": "0039_lote_fin_anterior_en_camino",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794931138481,
+      "tag": "0040_lote_entrega_y_picking",
+      "breakpoints": true
     }
   ]
 }
