@@ -50,6 +50,7 @@ function tramo(tipo: TipoTramo, desde: string | null, hasta: string | null): Tra
 
 // Tramos de un pedido con las mismas marcas que la base: en la posición 2 en adelante, la espera por cola va de la
 // asignación al fin del pedido anterior y el traslado de ahí al inicio real del picking (nunca picking_at).
+// El fin del anterior (fin_anterior_at) lo da la base: su en_camino_at, o si falta, último producto + caja.
 export function tramosPedido(p: PedidoLote): Tramo[] {
   const finSel = p.ultimo_producto_at ?? p.checkout_at;
   const inicio = enCola(p) ? [tramo("cola", p.asignado_at, p.fin_anterior_at), tramo("traslado", p.fin_anterior_at, p.inicio_picking_at)]
