@@ -895,6 +895,13 @@ export type Database = {
             referencedColumns: ["codigo"]
           },
           {
+            foreignKeyName: "choppers_rotativo_turno_fkey"
+            columns: ["rotativo_turno"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
             foreignKeyName: "choppers_sab_fkey"
             columns: ["sab"]
             isOneToOne: false
@@ -3628,6 +3635,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "turnos_excepciones_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "turnos_excepciones_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+          {
             foreignKeyName: "turnos_excepciones_turno_fkey"
             columns: ["turno"]
             isOneToOne: false
@@ -4210,66 +4231,6 @@ export type Database = {
           vie: string | null
           whatsapp: string | null
         }
-        Insert: {
-          alerta_por_confirmar?: never
-          alerta_sin_horario?: never
-          cedula?: string | null
-          codigo?: string | null
-          comentarios?: string | null
-          correo?: string | null
-          created_at?: string | null
-          created_by?: string | null
-          dias_semana?: never
-          dom?: string | null
-          estado?: string | null
-          firmo_contrato?: boolean | null
-          flota?: string | null
-          horas_semana?: never
-          id?: string | null
-          id_sistema?: string | null
-          jue?: string | null
-          lun?: string | null
-          mar?: string | null
-          mie?: string | null
-          nombre?: string | null
-          sab?: string | null
-          tiene_camisa?: boolean | null
-          tipo?: string | null
-          updated_at?: string | null
-          vehiculo?: string | null
-          vie?: string | null
-          whatsapp?: string | null
-        }
-        Update: {
-          alerta_por_confirmar?: never
-          alerta_sin_horario?: never
-          cedula?: string | null
-          codigo?: string | null
-          comentarios?: string | null
-          correo?: string | null
-          created_at?: string | null
-          created_by?: string | null
-          dias_semana?: never
-          dom?: string | null
-          estado?: string | null
-          firmo_contrato?: boolean | null
-          flota?: string | null
-          horas_semana?: never
-          id?: string | null
-          id_sistema?: string | null
-          jue?: string | null
-          lun?: string | null
-          mar?: string | null
-          mie?: string | null
-          nombre?: string | null
-          sab?: string | null
-          tiene_camisa?: boolean | null
-          tipo?: string | null
-          updated_at?: string | null
-          vehiculo?: string | null
-          vie?: string | null
-          whatsapp?: string | null
-        }
         Relationships: [
           {
             foreignKeyName: "choppers_dom_fkey"
@@ -4302,6 +4263,13 @@ export type Database = {
           {
             foreignKeyName: "choppers_mie_fkey"
             columns: ["mie"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "choppers_rotativo_turno_fkey"
+            columns: ["rotativo_turno"]
             isOneToOne: false
             referencedRelation: "turnos"
             referencedColumns: ["codigo"]
@@ -5702,6 +5670,33 @@ export type Database = {
       cargo_en_texto: { Args: { _t: string }; Returns: number }
       chopper_score_nivel: { Args: { _score: number }; Returns: string }
       clasificar_comentario: { Args: { _texto: string }; Returns: string[] }
+      cliente_por_token_encuesta: {
+        Args: { _token: string }
+        Returns: {
+          contactado_at: string | null
+          contactos: number
+          created_at: string
+          datos: Json
+          email: string | null
+          id: string
+          id_externo: string | null
+          nombre: string
+          origen: string
+          pedidos: number | null
+          registrado_at: string | null
+          telefono: string | null
+          token_encuesta: string
+          ultima_compra_at: string | null
+          updated_at: string
+          zona: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "clientes_investigacion"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       compartir_reunion: { Args: { _semana: string }; Returns: Json }
       confirmar_deuda_merma: {
         Args: { _movimiento_id: string; _numero_cuotas?: number }
@@ -5765,9 +5760,6 @@ export type Database = {
         }
       }
       ensure_profile: { Args: { _nombre?: string }; Returns: undefined }
-      es_staff: { Args: never; Returns: boolean }
-      estado_no_completado: { Args: { _estado: string }; Returns: boolean }
-      etapa_desde_texto: { Args: { _t: string }; Returns: string }
       entregar_camisa_chopper: {
         Args: {
           _chopper_id: string
@@ -5777,6 +5769,9 @@ export type Database = {
         }
         Returns: string
       }
+      es_staff: { Args: never; Returns: boolean }
+      estado_no_completado: { Args: { _estado: string }; Returns: boolean }
+      etapa_desde_texto: { Args: { _t: string }; Returns: string }
       etapas_sobre_maximo: {
         Args: {
           _caja: number
@@ -5817,7 +5812,10 @@ export type Database = {
         }
         Returns: boolean
       }
-      importar_clientes: { Args: { _filas: Json; _origen: string }; Returns: Json }
+      importar_clientes: {
+        Args: { _filas: Json; _origen: string }
+        Returns: Json
+      }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
       is_active_staff: { Args: never; Returns: boolean }
       justificacion_exigida: { Args: { _dia: string }; Returns: boolean }
@@ -5923,7 +5921,10 @@ export type Database = {
         Returns: number
       }
       semana_caracas: { Args: { _t: string }; Returns: string }
-      simular_importacion_clientes: { Args: { _filas: Json; _origen: string }; Returns: Json }
+      simular_importacion_clientes: {
+        Args: { _filas: Json; _origen: string }
+        Returns: Json
+      }
       simular_importacion_pedidos: { Args: { _pedidos: Json }; Returns: Json }
       sincronizar_candidatos: {
         Args: { _claves?: string[]; _filas: Json; _ultima_fecha?: string }
