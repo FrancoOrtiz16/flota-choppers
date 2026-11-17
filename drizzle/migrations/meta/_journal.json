@@ -253,6 +253,20 @@
       "when": 1794506126912,
       "tag": "0035_horario_rotativo_excepciones",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794928693632,
+      "tag": "0036_pedidos_en_cola_lotes",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794928778389,
+      "tag": "0037_pedidos_en_cola_justificaciones",
+      "breakpoints": true
     }
   ]
 }

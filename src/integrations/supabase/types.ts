@@ -2172,6 +2172,7 @@ export type Database = {
       motivos_demora: {
         Row: {
           activo: boolean
+          clave: string | null
           created_at: string
           descripcion: string
           etapas: string[]
@@ -2182,6 +2183,7 @@ export type Database = {
         }
         Insert: {
           activo?: boolean
+          clave?: string | null
           created_at?: string
           descripcion?: string
           etapas?: string[]
@@ -2192,6 +2194,7 @@ export type Database = {
         }
         Update: {
           activo?: boolean
+          clave?: string | null
           created_at?: string
           descripcion?: string
           etapas?: string[]
@@ -2242,6 +2245,7 @@ export type Database = {
           cedula_chopper: string | null
           checkout_at: string | null
           chopper_id: string | null
+          cliente_id: string | null
           codigo_pedido: string
           comentario_cliente: string | null
           comentarios_predefinidos: string | null
@@ -2256,10 +2260,14 @@ export type Database = {
           id: string
           id_chopper_sistema: string | null
           inicio_picking_at: string | null
+          lote_id: string | null
+          lote_manual: boolean
           motivo_cancelacion: string | null
           motivo_cancelacion_catalogo: string | null
           motivo_reasignacion: string | null
+          pedidos_en_lote: number
           picking_at: string | null
+          posicion_en_lote: number | null
           primera_asignacion_at: string | null
           productos_eliminados: number | null
           programado_para: string | null
@@ -2282,6 +2290,7 @@ export type Database = {
           cedula_chopper?: string | null
           checkout_at?: string | null
           chopper_id?: string | null
+          cliente_id?: string | null
           codigo_pedido: string
           comentario_cliente?: string | null
           comentarios_predefinidos?: string | null
@@ -2296,10 +2305,14 @@ export type Database = {
           id?: string
           id_chopper_sistema?: string | null
           inicio_picking_at?: string | null
+          lote_id?: string | null
+          lote_manual?: boolean
           motivo_cancelacion?: string | null
           motivo_cancelacion_catalogo?: string | null
           motivo_reasignacion?: string | null
+          pedidos_en_lote?: number
           picking_at?: string | null
+          posicion_en_lote?: number | null
           primera_asignacion_at?: string | null
           productos_eliminados?: number | null
           programado_para?: string | null
@@ -2322,6 +2335,7 @@ export type Database = {
           cedula_chopper?: string | null
           checkout_at?: string | null
           chopper_id?: string | null
+          cliente_id?: string | null
           codigo_pedido?: string
           comentario_cliente?: string | null
           comentarios_predefinidos?: string | null
@@ -2336,10 +2350,14 @@ export type Database = {
           id?: string
           id_chopper_sistema?: string | null
           inicio_picking_at?: string | null
+          lote_id?: string | null
+          lote_manual?: boolean
           motivo_cancelacion?: string | null
           motivo_cancelacion_catalogo?: string | null
           motivo_reasignacion?: string | null
+          pedidos_en_lote?: number
           picking_at?: string | null
+          posicion_en_lote?: number | null
           primera_asignacion_at?: string | null
           productos_eliminados?: number | null
           programado_para?: string | null
@@ -4628,6 +4646,115 @@ export type Database = {
         }
         Relationships: []
       }
+      lotes_chopper_diario: {
+        Row: {
+          chopper_id: string | null
+          dia: string | null
+          en_lote: number | null
+          entregados: number | null
+          horas_lote: number | null
+          horas_sin_lote: number | null
+          lotes: number | null
+          pedidos_lote_validos: number | null
+          pedidos_sin_lote_validos: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
+      }
+      lotes_chopper_semanal: {
+        Row: {
+          chopper_id: string | null
+          en_lote: number | null
+          entregados: number | null
+          horas_lote: number | null
+          horas_sin_lote: number | null
+          lotes: number | null
+          pct_lote: number | null
+          pedidos_lote_validos: number | null
+          pedidos_sin_lote_validos: number | null
+          pph_lote: number | null
+          pph_sin_lote: number | null
+          semana: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
+      }
+      lotes_grupos: {
+        Row: {
+          chopper_id: string | null
+          dia: string | null
+          en_lote: boolean | null
+          grupo: string | null
+          horas: number | null
+          pedidos: number | null
+          semana: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
+        ]
+      }
       modelo_entrega: {
         Row: {
           base_min: number | null
@@ -4652,7 +4779,9 @@ export type Database = {
           checkout_at: string | null
           chopper_id: string | null
           chopper_nombre: string | null
+          cliente_id: string | null
           codigo_pedido: string | null
+          cola_justificable: boolean | null
           comentario_cliente: string | null
           comercio: string | null
           creado_at: string | null
@@ -4662,23 +4791,30 @@ export type Database = {
           entrega_cliente: number | null
           entrega_desvio: number | null
           entrega_esperada: number | null
+          entrega_evaluada: boolean | null
           entrega_maxima: number | null
           entregado_at: string | null
           es_prueba: boolean | null
           espera_asignacion: number | null
+          espera_cola_min: number | null
           espera_inicio_picking: number | null
           estado_entrega: string | null
           estado_origen: string | null
           estado_puntualidad: string | null
           fill_rate: number | null
+          fin_anterior_at: string | null
           flota: string | null
           id: string | null
           id_chopper_sistema: string | null
           inicio_picking_at: string | null
           llegada_comercio: number | null
+          lote_id: string | null
           min_por_producto: number | null
+          mismo_comercio: boolean | null
           motivo_cancelacion: string | null
+          pedidos_en_lote: number | null
           picking_at: string | null
+          posicion_en_lote: number | null
           primera_asignacion_at: string | null
           productos_eliminados: number | null
           productos_recogidos: number | null
@@ -4694,6 +4830,7 @@ export type Database = {
           tiempo_reasignacion: number | null
           tiempo_total: number | null
           tipo_programacion: string | null
+          traslado_min: number | null
           updated_at: string | null
           vehiculo: string | null
           velocidad_kmh: number | null
@@ -4905,6 +5042,7 @@ export type Database = {
           cedula_chopper: string | null
           checkout_at: string | null
           chopper_id: string | null
+          cliente_id: string | null
           codigo_pedido: string | null
           comentario_cliente: string | null
           comentarios_predefinidos: string | null
@@ -4919,10 +5057,14 @@ export type Database = {
           id: string | null
           id_chopper_sistema: string | null
           inicio_picking_at: string | null
+          lote_id: string | null
+          lote_manual: boolean | null
           motivo_cancelacion: string | null
           motivo_cancelacion_catalogo: string | null
           motivo_reasignacion: string | null
+          pedidos_en_lote: number | null
           picking_at: string | null
+          posicion_en_lote: number | null
           primera_asignacion_at: string | null
           productos_eliminados: number | null
           programado_para: string | null
@@ -4945,6 +5087,7 @@ export type Database = {
           cedula_chopper?: string | null
           checkout_at?: string | null
           chopper_id?: string | null
+          cliente_id?: string | null
           codigo_pedido?: string | null
           comentario_cliente?: string | null
           comentarios_predefinidos?: string | null
@@ -4959,10 +5102,14 @@ export type Database = {
           id?: string | null
           id_chopper_sistema?: string | null
           inicio_picking_at?: string | null
+          lote_id?: string | null
+          lote_manual?: boolean | null
           motivo_cancelacion?: string | null
           motivo_cancelacion_catalogo?: string | null
           motivo_reasignacion?: string | null
+          pedidos_en_lote?: number | null
           picking_at?: string | null
+          posicion_en_lote?: number | null
           primera_asignacion_at?: string | null
           productos_eliminados?: number | null
           programado_para?: string | null
@@ -4985,6 +5132,7 @@ export type Database = {
           cedula_chopper?: string | null
           checkout_at?: string | null
           chopper_id?: string | null
+          cliente_id?: string | null
           codigo_pedido?: string | null
           comentario_cliente?: string | null
           comentarios_predefinidos?: string | null
@@ -4999,10 +5147,14 @@ export type Database = {
           id?: string | null
           id_chopper_sistema?: string | null
           inicio_picking_at?: string | null
+          lote_id?: string | null
+          lote_manual?: boolean | null
           motivo_cancelacion?: string | null
           motivo_cancelacion_catalogo?: string | null
           motivo_reasignacion?: string | null
+          pedidos_en_lote?: number | null
           picking_at?: string | null
+          posicion_en_lote?: number | null
           primera_asignacion_at?: string | null
           productos_eliminados?: number | null
           programado_para?: string | null
@@ -5817,8 +5969,10 @@ export type Database = {
         Returns: Json
       }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
+      importar_pedidos_json_base: { Args: { _pedidos: Json }; Returns: Json }
       is_active_staff: { Args: never; Returns: boolean }
       justificacion_exigida: { Args: { _dia: string }; Returns: boolean }
+      justificar_colas: { Args: { _pedidos?: string[] }; Returns: number }
       leer_encuesta_cliente: { Args: { _token: string }; Returns: Json }
       leer_encuesta_zonas: { Args: { _token: string }; Returns: Json }
       leer_reunion_compartida: { Args: { _token: string }; Returns: Json }
@@ -5864,6 +6018,7 @@ export type Database = {
         Args: { _cancelado: boolean; _estado: string }
         Returns: boolean
       }
+      recalcular_lotes: { Args: { _claves?: string[] }; Returns: number }
       recibir_postulacion_basica: { Args: { _datos: Json }; Returns: undefined }
       registrar_conteo_stock: {
         Args: {
@@ -5912,9 +6067,14 @@ export type Database = {
         Returns: Json
       }
       reunion_semanal: { Args: { _semana: string }; Returns: Json }
+      reunion_semanal_base: { Args: { _semana: string }; Returns: Json }
       revisar_conteo_stock: {
         Args: { _conteo_id: string; _nota: string }
         Returns: undefined
+      }
+      revisar_justificaciones_lotes: {
+        Args: { _claves: string[] }
+        Returns: number
       }
       saldo_stock: {
         Args: { _producto: string; _ubicacion: string }
