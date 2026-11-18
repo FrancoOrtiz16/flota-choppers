@@ -263,8 +263,8 @@ export type Database = {
         Row: {
           cantidad: number
           codigo_pedido: string
-          created_at: string
           creado_por: string | null
+          created_at: string
           enviado_at: string | null
           error: string | null
           estado: string
@@ -278,8 +278,8 @@ export type Database = {
         Insert: {
           cantidad: number
           codigo_pedido: string
-          created_at?: string
           creado_por?: string | null
+          created_at?: string
           enviado_at?: string | null
           error?: string | null
           estado?: string
@@ -293,8 +293,8 @@ export type Database = {
         Update: {
           cantidad?: number
           codigo_pedido?: string
-          created_at?: string
           creado_por?: string | null
+          created_at?: string
           enviado_at?: string | null
           error?: string | null
           estado?: string
@@ -310,8 +310,57 @@ export type Database = {
             foreignKeyName: "avisos_faltantes_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "comentarios_temas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avisos_faltantes_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avisos_faltantes_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avisos_faltantes_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_calidad_datos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avisos_faltantes_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_cancelados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avisos_faltantes_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_feedback"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avisos_faltantes_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_reales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avisos_faltantes_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "tardanzas_pedido"
+            referencedColumns: ["pedido_id"]
           },
         ]
       }
@@ -2661,8 +2710,57 @@ export type Database = {
             foreignKeyName: "pedido_articulos_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "comentarios_temas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_articulos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_articulos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "orders_tiempos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_articulos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_calidad_datos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_articulos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_cancelados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_articulos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_feedback"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_articulos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_reales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_articulos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "tardanzas_pedido"
+            referencedColumns: ["pedido_id"]
           },
         ]
       }
@@ -6127,7 +6225,10 @@ export type Database = {
       chopper_score_nivel: { Args: { _score: number }; Returns: string }
       clasificar_comentario: { Args: { _texto: string }; Returns: string[] }
       clave_comercio: { Args: { _t: string }; Returns: string }
-      clave_producto: { Args: { _nombre: string; _sku: string }; Returns: string }
+      clave_producto: {
+        Args: { _nombre: string; _sku: string }
+        Returns: string
+      }
       cliente_por_token_encuesta: {
         Args: { _token: string }
         Returns: {
@@ -6300,7 +6401,10 @@ export type Database = {
       }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
       importar_pedidos_json_base: { Args: { _pedidos: Json }; Returns: Json }
-      importar_pedidos_json_sin_productos: { Args: { _pedidos: Json }; Returns: Json }
+      importar_pedidos_json_sin_productos: {
+        Args: { _pedidos: Json }
+        Returns: Json
+      }
       is_active_staff: { Args: never; Returns: boolean }
       justificacion_exigida: { Args: { _dia: string }; Returns: boolean }
       justificar_colas: { Args: { _pedidos?: string[] }; Returns: number }
@@ -6352,7 +6456,10 @@ export type Database = {
       }
       productos_en_importacion: {
         Args: { _pedidos: Json }
-        Returns: { pedido_id: string; productos: Json }[]
+        Returns: {
+          pedido_id: string
+          productos: Json
+        }[]
       }
       recalcular_lotes: { Args: { _claves?: string[] }; Returns: number }
       recibir_postulacion_basica: { Args: { _datos: Json }; Returns: undefined }
