@@ -1253,6 +1253,51 @@ export type Database = {
         }
         Relationships: []
       }
+      debt_cuotas: {
+        Row: {
+          created_at: string
+          debt_id: string
+          fecha: string
+          id: string
+          monto: number
+          numero: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          debt_id: string
+          fecha: string
+          id?: string
+          monto: number
+          numero: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          debt_id?: string
+          fecha?: string
+          id?: string
+          monto?: number
+          numero?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debt_cuotas_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "debt_cuotas_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts_resumen"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       debts: {
         Row: {
           chopper_id: string
@@ -1262,6 +1307,8 @@ export type Database = {
           cuotas_previas: number
           estado_bolso: string | null
           fecha_inicio: string
+          fecha_primera_cuota: string | null
+          frecuencia_cuotas: string | null
           id: string
           monto_total: number
           notas: string
@@ -1276,6 +1323,8 @@ export type Database = {
           cuotas_previas?: number
           estado_bolso?: string | null
           fecha_inicio?: string
+          fecha_primera_cuota?: string | null
+          frecuencia_cuotas?: string | null
           id?: string
           monto_total: number
           notas?: string
@@ -1290,6 +1339,8 @@ export type Database = {
           cuotas_previas?: number
           estado_bolso?: string | null
           fecha_inicio?: string
+          fecha_primera_cuota?: string | null
+          frecuencia_cuotas?: string | null
           id?: string
           monto_total?: number
           notas?: string
@@ -3700,6 +3751,7 @@ export type Database = {
           chopper_id: string | null
           costo_unitario: number | null
           created_at: string
+          entregado_a_personal: string | null
           fecha: string
           id: string
           motivo_anulacion: string | null
@@ -3717,6 +3769,7 @@ export type Database = {
           chopper_id?: string | null
           costo_unitario?: number | null
           created_at?: string
+          entregado_a_personal?: string | null
           fecha?: string
           id?: string
           motivo_anulacion?: string | null
@@ -3734,6 +3787,7 @@ export type Database = {
           chopper_id?: string | null
           costo_unitario?: number | null
           created_at?: string
+          entregado_a_personal?: string | null
           fecha?: string
           id?: string
           motivo_anulacion?: string | null
@@ -4393,6 +4447,38 @@ export type Database = {
           },
         ]
       }
+      debt_cuotas_estado: {
+        Row: {
+          chopper_codigo: string | null
+          chopper_id: string | null
+          chopper_nombre: string | null
+          codigo: string | null
+          concepto: string | null
+          debt_id: string | null
+          dias_atraso: number | null
+          estado: string | null
+          fecha: string | null
+          id: string | null
+          monto: number | null
+          numero: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debt_cuotas_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "debt_cuotas_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts_resumen"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       debts_resumen: {
         Row: {
           chopper_codigo: string | null
@@ -4403,19 +4489,26 @@ export type Database = {
           codigo: string | null
           concepto: string | null
           created_at: string | null
+          cuotas_calendario: number | null
           cuotas_pagadas: number | null
           cuotas_pendientes: number | null
           cuotas_previas: number | null
+          cuotas_vencidas: number | null
           estado_bolso: string | null
           estado_deuda: string | null
           fecha_inicio: string | null
+          fecha_primera_cuota: string | null
           flota: string | null
+          frecuencia_cuotas: string | null
           id: string | null
           monto_pagado: number | null
           monto_total: number | null
+          monto_vencido: number | null
           notas: string | null
           numero_cuotas: number | null
           pagos_registrados: number | null
+          proxima_cuota: string | null
+          proxima_cuota_monto: number | null
           saldo: number | null
           ultimo_pago: string | null
           updated_at: string | null
@@ -5958,6 +6051,7 @@ export type Database = {
         Args: { _chopper: string; _t: string }
         Returns: boolean
       }
+      generar_cuotas_deuda: { Args: { _debt_id: string }; Returns: number }
       guardar_justificacion: {
         Args: {
           _adjunto_path?: string

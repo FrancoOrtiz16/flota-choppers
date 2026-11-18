@@ -13,8 +13,8 @@ export const PLANTILLAS = [
     variables: { nombre: "María Pérez", enlace: "https://…/mis-tiempos/…" },
   },
   {
-    clave: "cobro_deuda", titulo: "Cobro de deuda", donde: "Bolsos y Deudas → Cobrar por WhatsApp",
-    variables: { nombre: "María Pérez", codigo: "D-004", concepto: "Bolso", cuotas_pendientes: "3", saldo: "$15,00" },
+    clave: "cobro_deuda", titulo: "Cobro de deuda", donde: "Cobranza (Por cobrar y Deudas) y ficha del chopper → Cobrar por WhatsApp",
+    variables: { nombre: "María Pérez", codigo: "D-004", concepto: "Bolso", cuotas_pendientes: "3", saldo: "$15,00", proxima_cuota: "25/11/2026" },
   },
   {
     clave: "feedback", titulo: "Feedback de desempeño", donde: "Feedback → Generar feedback (el texto se puede ajustar antes de enviar)",

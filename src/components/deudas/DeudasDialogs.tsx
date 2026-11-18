@@ -11,7 +11,8 @@ import {
   traducirErrorDeuda,
   type Debt,
 } from "@/lib/operaciones";
-import { formatUSD } from "@/lib/format";
+import { formatFecha, formatUSD } from "@/lib/format";
+import { FRECUENCIAS_CUOTA, previsualizarCuotas, primeraCuotaSugerida, type FrecuenciaCuota } from "@/lib/cuotas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,6 +48,8 @@ const deudaNueva = (chopperId = "") => ({
   monto_total: "",
   numero_cuotas: "",
   cuotas_previas: "0",
+  frecuencia_cuotas: "semanal" as FrecuenciaCuota,
+  fecha_primera_cuota: primeraCuotaSugerida(isoToday()),
   notas: "",
 });
 
@@ -87,6 +90,9 @@ export function DeudaDialog({
         monto_total: Number(form.monto_total),
         numero_cuotas: form.numero_cuotas ? Number(form.numero_cuotas) : null,
         cuotas_previas: Number(form.cuotas_previas),
+        // Con cuotas, la base genera el calendario de cobro con la 1.ª fecha y la frecuencia.
+        frecuencia_cuotas: form.numero_cuotas ? form.frecuencia_cuotas : null,
+        fecha_primera_cuota: form.numero_cuotas ? form.fecha_primera_cuota || null : null,
         notas: form.notas,
       });
       if (error) throw new Error(traducirErrorDeuda(error.message));
@@ -187,7 +193,16 @@ export function DeudaDialog({
                 type="date"
                 required
                 value={form.fecha_inicio}
-                onChange={(e) => setForm({ ...form, fecha_inicio: e.target.value })}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    fecha_inicio: e.target.value,
+                    // La 1.ª cuota sigue al inicio mientras no se haya elegido otra a mano.
+                    ...(form.fecha_primera_cuota === primeraCuotaSugerida(form.fecha_inicio) && e.target.value
+                      ? { fecha_primera_cuota: primeraCuotaSugerida(e.target.value) }
+                      : {}),
+                  })
+                }
               />
             </div>
             <div>
@@ -220,6 +235,58 @@ export function DeudaDialog({
               />
             </div>
           </div>
+          {!!Number(form.numero_cuotas) && (
+            <div className="space-y-3 rounded-lg border p-3">
+              <p className="text-sm font-semibold">Calendario de cobro</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Frecuencia</Label>
+                  <Select
+                    value={form.frecuencia_cuotas}
+                    onValueChange={(v) => setForm({ ...form, frecuencia_cuotas: v as FrecuenciaCuota })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {FRECUENCIAS_CUOTA.map((f) => (
+                        <SelectItem key={f.valor} value={f.valor}>
+                          {f.nombre}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Fecha de la 1.ª cuota</Label>
+                  <Input
+                    type="date"
+                    required
+                    value={form.fecha_primera_cuota}
+                    onChange={(e) => setForm({ ...form, fecha_primera_cuota: e.target.value })}
+                  />
+                </div>
+              </div>
+              {(() => {
+                const vista = previsualizarCuotas(
+                  Number(form.monto_total) || 0,
+                  Number(form.numero_cuotas),
+                  form.fecha_primera_cuota,
+                  form.frecuencia_cuotas,
+                );
+                return vista.length ? (
+                  <p className="text-xs text-muted-foreground">
+                    {vista
+                      .slice(0, 6)
+                      .map((q) => `${q.numero}.ª ${formatFecha(q.fecha)} · ${formatUSD(q.monto)}`)
+                      .join(" — ")}
+                    {vista.length > 6 ? ` — … última ${formatFecha(vista.at(-1)!.fecha)}` : ""}. Después podrás mover cada fecha en
+                    «Calendario».
+                  </p>
+                ) : null;
+              })()}
+            </div>
+          )}
           <div>
             <Label>Notas</Label>
             <Textarea

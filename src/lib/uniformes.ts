@@ -6,20 +6,23 @@ export type Proveedor = Database["public"]["Tables"]["proveedores_uniformes"]["R
 export type ContactoProveedor = Database["public"]["Tables"]["proveedor_contactos"]["Row"];
 export type UniformeStock = Database["public"]["Views"]["uniformes_stock"]["Row"];
 
-export const PRENDAS = ["Camisa", "Chaqueta"] as const;
+export const PRENDAS = ["Camisa", "Chaqueta", "Bolso"] as const;
 export type Prenda = (typeof PRENDAS)[number];
 export const TALLAS = ["XS", "S", "M", "L", "XL", "XXL", "Única"] as const;
 export type Talla = (typeof TALLAS)[number];
+// El bolso es de talla única.
+export const tallasDe = (prenda: Prenda): readonly Talla[] => (prenda === "Bolso" ? ["Única"] : TALLAS);
+export const pluralPrenda: Record<Prenda, string> = { Camisa: "Camisas", Chaqueta: "Chaquetas", Bolso: "Bolsos" };
 export const tallaTexto = (t: string | null) => (t === "Única" ? "Talla única" : (t ?? "—"));
 
 export const TIPOS_MOVIMIENTO_UNIFORME = [
   { valor: "Ingreso", ayuda: "Prendas que llegan a la sede (compra al proveedor)." },
-  { valor: "Entrega", ayuda: "Prendas que salen de la sede hacia un chopper." },
+  { valor: "Entrega", ayuda: "Prendas que salen de la sede hacia un chopper o una persona del personal administrativo." },
   { valor: "Ajuste", ayuda: "Corrección tras un conteo. Usa negativo para restar." },
 ] as const;
 export type TipoMovimientoUniforme = (typeof TIPOS_MOVIMIENTO_UNIFORME)[number]["valor"];
 
-// Lo que puede fabricar un proveedor. Los bolsos solo se registran aquí; su stock y deudas viven en Bolsos y Deudas.
+// Lo que puede fabricar un proveedor. Los bolsos tienen stock en la sede (talla única); su deuda vive en Cobranza.
 export const PRODUCTOS_PROVEEDOR = [
   { valor: "Camisa", plural: "Camisas", campo: "precio_camisa" },
   { valor: "Chaqueta", plural: "Chaquetas", campo: "precio_chaqueta" },
@@ -101,6 +104,8 @@ export function traducirErrorUniformes(msg: string): string {
   if (msg.includes("unif_mov_ajuste_nota")) return "Explica el motivo del ajuste en la nota.";
   if (msg.includes("unif_mov_anulacion")) return "Indica el motivo de la anulación.";
   if (msg.includes("Solo se puede anular")) return "Este movimiento ya fue anulado o no se puede modificar.";
+  if (msg.includes("Indica a quién se entrega")) return "Indica a quién se entrega: un chopper o una persona del personal.";
+  if (msg.includes("uniforme_movimientos_personal_check")) return "Escribe el nombre de quien recibe la entrega (máximo 120 caracteres).";
   if (msg.includes("proveedores_unif_productos")) return "Marca al menos un producto que fabrique.";
   if (msg.includes("proveedores_uniformes_nombre_check")) return "Escribe el nombre del proveedor.";
   if (msg.includes("proveedor_contactos_resumen_check")) return "Describe brevemente el contacto.";

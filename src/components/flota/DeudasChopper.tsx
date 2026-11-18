@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { MessageCircle, Plus, Receipt, Wallet } from "lucide-react";
+import { CalendarDays, MessageCircle, Plus, Receipt, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatFecha, formatUSD } from "@/lib/format";
-import { ESTADOS_BOLSO, estadoDeudaClase, traducirErrorDeuda } from "@/lib/operaciones";
+import { ESTADOS_BOLSO, estadoDeudaClase, traducirErrorDeuda, type Debt } from "@/lib/operaciones";
 import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { AnularPagoDialog, DeudaDialog, PagoDialog } from "@/components/deudas/DeudasDialogs";
+import { CalendarioCuotasDialog, ProximaCuota } from "@/components/deudas/CalendarioCuotas";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge } from "@/components/flota/Badges";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ export function DeudasChopper({
   const [nuevaDeuda, setNuevaDeuda] = useState(false);
   const [abono, setAbono] = useState<{ debtId?: string | undefined } | null>(null);
   const [anular, setAnular] = useState<string | null>(null);
+  const [calendario, setCalendario] = useState<Debt | null>(null);
 
   const { data: deudas, isLoading } = useQuery({
     queryKey: ["debts", "chopper", chopperId],
@@ -76,13 +78,15 @@ export function DeudasChopper({
   const saldo = lista.reduce((a, d) => a + Number(d.saldo ?? 0), 0);
   const pagado = lista.reduce((a, d) => a + Number(d.monto_pagado ?? 0), 0);
   const cuotasPend = lista.reduce((a, d) => a + Number(d.cuotas_pendientes ?? 0), 0);
+  const vencido = lista.reduce((a, d) => a + Number(d.monto_vencido ?? 0), 0);
+  const proxima = lista.filter((d) => Number(d.saldo) > 0 && d.proxima_cuota).sort((a, b) => (a.proxima_cuota ?? "").localeCompare(b.proxima_cuota ?? ""))[0];
   const codigoDeuda = (id: string) => lista.find((d) => d.id === id)?.codigo ?? "—";
 
   if (isLoading) return <Card className="p-5 text-sm text-muted-foreground">Cargando deudas…</Card>;
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-5">
           <p className="text-sm text-muted-foreground">Saldo pendiente</p>
           <p className={`metric-value ${saldo > 0 ? "text-state-error" : ""}`}>
@@ -96,6 +100,13 @@ export function DeudasChopper({
         <Card className="p-5">
           <p className="text-sm text-muted-foreground">Cuotas pendientes</p>
           <p className="metric-value">{cuotasPend}</p>
+        </Card>
+        <Card className="p-5">
+          <p className="text-sm text-muted-foreground">Por cobrar</p>
+          <p className={`metric-value ${vencido > 0 ? "text-state-error" : ""}`}>{vencido > 0 ? `${formatUSD(vencido)} vencido` : proxima ? formatFecha(proxima.proxima_cuota) : "—"}</p>
+          <p className="text-xs text-muted-foreground">
+            {proxima ? `Próxima cuota: ${formatFecha(proxima.proxima_cuota)} · ${formatUSD(Number(proxima.proxima_cuota_monto))}` : "Sin cuotas por cobrar con fecha"}
+          </p>
         </Card>
       </div>
 
@@ -185,6 +196,7 @@ export function DeudasChopper({
                   )}
                   <td className="p-3">
                     {d.cuotas_pagadas} / {d.numero_cuotas ?? "—"}
+                    <ProximaCuota d={d} />
                   </td>
                   <td className="p-3">
                     {formatUSD(Number(d.monto_pagado))}
@@ -198,6 +210,12 @@ export function DeudasChopper({
                   </td>
                   <td className="p-3">
                     <div className="flex justify-end gap-1">
+                      {!!d.numero_cuotas && (
+                        <Button variant="ghost" size="sm" onClick={() => setCalendario(d)}>
+                          <CalendarDays className="mr-1 h-4 w-4" />
+                          Calendario
+                        </Button>
+                      )}
                       {Number(d.saldo) > 0 && (
                         <Button
                           variant="ghost"
@@ -224,6 +242,7 @@ export function DeudasChopper({
                                 concepto: d.concepto,
                                 cuotas_pendientes: d.cuotas_pendientes,
                                 saldo: formatUSD(Number(d.saldo)),
+                                proxima_cuota: d.proxima_cuota ? formatFecha(d.proxima_cuota) : "",
                               },
                             })
                           }
@@ -306,6 +325,7 @@ export function DeudasChopper({
         debtId={abono?.debtId}
       />
       <AnularPagoDialog pagoId={anular} onCerrar={() => setAnular(null)} />
+      <CalendarioCuotasDialog deuda={calendario && (lista.find((d) => d.id === calendario.id) ?? calendario)} onCerrar={() => setCalendario(null)} />
     </div>
   );
 }

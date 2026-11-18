@@ -116,7 +116,7 @@ export function ConteoStockDialog({
           throw new Error(
             `El conteo quedó guardado, pero no se creó la deuda: ${traducirErrorStock(e2.message)} Puedes cobrarla desde el historial.`,
           );
-        return "Conteo guardado y merma cobrada en Bolsos y Deudas";
+        return "Conteo guardado y merma cobrada en Cobranza";
       }
       return dif === 0
         ? "Conteo guardado: cuadra"

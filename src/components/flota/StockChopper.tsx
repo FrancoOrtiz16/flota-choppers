@@ -68,7 +68,7 @@ export function StockChopper({
       });
       if (error) throw new Error(traducirErrorStock(error.message));
     },
-    onSuccess: () => toast.success("Deuda creada en Bolsos y Deudas"),
+    onSuccess: () => toast.success("Deuda creada en Cobranza"),
     onError: (e: Error) => toast.error(e.message),
   });
 

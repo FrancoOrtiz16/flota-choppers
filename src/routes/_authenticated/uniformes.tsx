@@ -2,7 +2,7 @@ import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Ban, Download, Mail, MessageCircle, Pencil, Phone, Plus, Shirt, SlidersHorizontal, Trash2, Truck } from "lucide-react";
+import { Backpack, Ban, Download, Mail, MessageCircle, Pencil, Phone, Plus, Shirt, SlidersHorizontal, Trash2, Truck } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge } from "@/components/flota/Badges";
@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { formatFecha, formatFechaHora, formatUSD } from "@/lib/format";
 import { downloadCsv } from "@/lib/operaciones";
 import {
-  MEDIOS_CONTACTO, PRENDAS, PRODUCTOS_PROVEEDOR, TALLAS, TIPOS_MOVIMIENTO_UNIFORME, estadoUniformeClase, tallaTexto, traducirErrorUniformes,
+  MEDIOS_CONTACTO, PRENDAS, PRODUCTOS_PROVEEDOR, TALLAS, TIPOS_MOVIMIENTO_UNIFORME, estadoUniformeClase, pluralPrenda, tallaTexto, tallasDe, traducirErrorUniformes,
   useChoppersActivos, useContactosProveedor, useProveedores, useUniformesMovimientos, useUniformesStock,
   type MovimientoUniforme, type Prenda, type ProductoProveedor, type Proveedor, type Talla, type TipoMovimientoUniforme,
 } from "@/lib/uniformes";
@@ -43,16 +43,18 @@ export const Route = createFileRoute("/_authenticated/uniformes")({
 });
 
 const SIN = "ninguno";
-type FormMovimiento = { prenda: Prenda; tipo: TipoMovimientoUniforme; cantidades: Record<Talla, string>; proveedor_id: string; costo_unitario: string; chopper_id: string; nota: string };
+// Una entrega va a un chopper o a una persona del personal administrativo (nombre escrito a mano).
+type FormMovimiento = { prenda: Prenda; tipo: TipoMovimientoUniforme; cantidades: Record<Talla, string>; proveedor_id: string; costo_unitario: string; destinatario: "chopper" | "personal"; chopper_id: string; personal: string; nota: string };
 const cantidadesVacias = () => Object.fromEntries(TALLAS.map((t) => [t, ""])) as Record<Talla, string>;
 const movimientoVacio = (prenda: Prenda = "Camisa", tipo: TipoMovimientoUniforme = "Ingreso", talla?: Talla): FormMovimiento => ({
-  prenda, tipo, cantidades: { ...cantidadesVacias(), ...(talla ? { [talla]: "1" } : {}) }, proveedor_id: SIN, costo_unitario: "", chopper_id: SIN, nota: "",
+  prenda, tipo, cantidades: { ...cantidadesVacias(), ...(talla ? { [talla]: "1" } : {}) }, proveedor_id: SIN, costo_unitario: "", destinatario: "chopper", chopper_id: SIN, personal: "", nota: "",
 });
 
 type FormProveedor = { id?: string; nombre: string; contacto_nombre: string; telefono: string; email: string; direccion: string; productos: ProductoProveedor[]; precio_camisa: string; precio_chaqueta: string; precio_bolso: string; pedido_minimo: string; notas: string; activo: boolean };
 const proveedorVacio: FormProveedor = { nombre: "", contacto_nombre: "", telefono: "", email: "", direccion: "", productos: ["Camisa", "Chaqueta"], precio_camisa: "", precio_chaqueta: "", precio_bolso: "", pedido_minimo: "", notas: "", activo: true };
 const numeroONulo = (v: string) => (v.trim() === "" ? null : Number(v));
-const precioDe = (p: Proveedor | undefined, prenda: Prenda) => (prenda === "Camisa" ? p?.precio_camisa : p?.precio_chaqueta);
+const precioDe = (p: Proveedor | undefined, prenda: Prenda) => (prenda === "Camisa" ? p?.precio_camisa : prenda === "Bolso" ? p?.precio_bolso : p?.precio_chaqueta);
+const FILTROS_DESTINO = [["todos", "Cualquier destino"], ["chopper", "Entregas a choppers"], ["personal", "Entregas al personal"]] as const;
 
 function Uniformes() {
   const qc = useQueryClient();
@@ -73,15 +75,20 @@ function Uniformes() {
 
   const registrar = useMutation({
     mutationFn: async (f: FormMovimiento) => {
-      const filas = TALLAS.map((talla) => ({ talla, cantidad: Math.trunc(Number(f.cantidades[talla]) || 0) })).filter((x) => x.cantidad !== 0);
+      const filas = tallasDe(f.prenda).map((talla) => ({ talla, cantidad: Math.trunc(Number(f.cantidades[talla]) || 0) })).filter((x) => x.cantidad !== 0);
       if (!filas.length) throw new Error("Indica la cantidad de al menos una talla.");
       if (f.tipo !== "Ajuste" && filas.some((x) => x.cantidad < 0)) throw new Error("Las cantidades deben ser positivas.");
+      const aChopper = f.tipo === "Entrega" && f.destinatario === "chopper";
+      const aPersonal = f.tipo === "Entrega" && f.destinatario === "personal";
+      if (aChopper && f.chopper_id === SIN) throw new Error("Elige el chopper que la recibe.");
+      if (aPersonal && !f.personal.trim()) throw new Error("Escribe el nombre de la persona del personal que la recibe.");
       const costo = numeroONulo(f.costo_unitario);
       const { error } = await supabase.from("uniforme_movimientos").insert(filas.map((x) => ({
         prenda: f.prenda, talla: x.talla, tipo: f.tipo, cantidad: x.cantidad, nota: f.nota.trim(),
         proveedor_id: f.tipo === "Ingreso" && f.proveedor_id !== SIN ? f.proveedor_id : null,
         costo_unitario: f.tipo === "Ingreso" ? costo : null,
-        chopper_id: f.tipo === "Entrega" && f.chopper_id !== SIN ? f.chopper_id : null,
+        chopper_id: aChopper ? f.chopper_id : null,
+        entregado_a_personal: aPersonal ? f.personal.trim() : null,
       })));
       if (error) throw new Error(traducirErrorUniformes(error.message));
     },
@@ -116,7 +123,7 @@ function Uniformes() {
 
   const guardarMinimos = useMutation({
     mutationFn: async (m: { prenda: Prenda; valores: Record<Talla, string> }) => {
-      const filas = TALLAS.map((talla) => ({ prenda: m.prenda, talla, minimo: Math.trunc(Number(m.valores[talla]) || 0) }));
+      const filas = tallasDe(m.prenda).map((talla) => ({ prenda: m.prenda, talla, minimo: Math.trunc(Number(m.valores[talla]) || 0) }));
       if (filas.some((f) => f.minimo < 0)) throw new Error("El mínimo no puede ser negativo.");
       const { error } = await supabase.from("uniforme_minimos").upsert(filas, { onConflict: "prenda,talla" });
       if (error) throw new Error(traducirErrorUniformes(error.message));
@@ -126,13 +133,15 @@ function Uniformes() {
   });
 
   const provFiltrados = (proveedores ?? []).filter((p) => filtroProducto === "todos" || p.productos.includes(filtroProducto));
-  const movsFiltrados = useMemo(() => (movimientos ?? []).filter((m) => filtroPrenda === "todas" || m.prenda === filtroPrenda), [movimientos, filtroPrenda]);
+  const [filtroDestino, setFiltroDestino] = useState("todos");
+  const movsFiltrados = useMemo(() => (movimientos ?? []).filter((m) => (filtroPrenda === "todas" || m.prenda === filtroPrenda)
+    && (filtroDestino === "todos" || (m.tipo === "Entrega" && (filtroDestino === "chopper" ? !!m.chopper_id : !!m.entregado_a_personal)))), [movimientos, filtroPrenda, filtroDestino]);
 
   if (!cargando && !esAdmin) return <Navigate to="/" />;
 
   const total = (prenda: string) => (stock ?? []).filter((s) => s.prenda === prenda).reduce((a, s) => a + Number(s.disponible ?? 0), 0);
   const cuenta = (estado: string) => (stock ?? []).filter((s) => s.estado_stock === estado).length;
-  const abrirMinimos = (prenda: Prenda) => setMinimos({ prenda, valores: Object.fromEntries(TALLAS.map((t) => [t, String(stock?.find((s) => s.prenda === prenda && s.talla === t)?.minimo ?? 5)])) as Record<Talla, string> });
+  const abrirMinimos = (prenda: Prenda) => setMinimos({ prenda, valores: Object.fromEntries(tallasDe(prenda).map((t) => [t, String(stock?.find((s) => s.prenda === prenda && s.talla === t)?.minimo ?? 5)])) as Record<Talla, string> });
   const editarProveedor = (p: Proveedor) => setFormProv({
     id: p.id, nombre: p.nombre, contacto_nombre: p.contacto_nombre, telefono: p.telefono, email: p.email, direccion: p.direccion,
     productos: p.productos as ProductoProveedor[], precio_camisa: p.precio_camisa?.toString() ?? "", precio_chaqueta: p.precio_chaqueta?.toString() ?? "", precio_bolso: p.precio_bolso?.toString() ?? "", pedido_minimo: p.pedido_minimo?.toString() ?? "", notas: p.notas, activo: p.activo,
@@ -150,16 +159,15 @@ function Uniformes() {
         <TabsList><TabsTrigger value="sede">Stock en sede</TabsTrigger><TabsTrigger value="movimientos">Movimientos</TabsTrigger><TabsTrigger value="proveedores">Proveedores</TabsTrigger></TabsList>
 
         <TabsContent value="sede" className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="p-5"><p className="text-sm text-muted-foreground">Camisas en sede</p><p className="metric-value">{total("Camisa")}</p></Card>
-            <Card className="p-5"><p className="text-sm text-muted-foreground">Chaquetas en sede</p><p className="metric-value">{total("Chaqueta")}</p></Card>
+          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {PRENDAS.map((p) => <Card key={p} className="p-5"><p className="text-sm text-muted-foreground">{pluralPrenda[p]} en sede</p><p className="metric-value">{total(p)}</p></Card>)}
             <Card className="p-5"><p className="text-sm text-muted-foreground">Tallas con stock bajo</p><p className={`metric-value ${cuenta("Bajo") ? "text-state-inactivo" : ""}`}>{cuenta("Bajo")}</p></Card>
             <Card className="p-5"><p className="text-sm text-muted-foreground">Tallas agotadas</p><p className={`metric-value ${cuenta("Agotado") ? "text-state-error" : ""}`}>{cuenta("Agotado")}</p></Card>
           </div>
           {isLoading ? <div className="space-y-2">{[1, 2].map((i) => <Skeleton key={i} className="h-40" />)}</div> : PRENDAS.map((prenda) => (
             <Card key={prenda} className="space-y-4 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 font-semibold"><Shirt className="h-4 w-4 text-primary" />{prenda === "Camisa" ? "Camisas" : "Chaquetas"}</h2>
+                <h2 className="flex items-center gap-2 font-semibold">{prenda === "Bolso" ? <Backpack className="h-4 w-4 text-primary" /> : <Shirt className="h-4 w-4 text-primary" />}{pluralPrenda[prenda]}</h2>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="ghost" onClick={() => abrirMinimos(prenda)}><SlidersHorizontal className="mr-1 h-4 w-4" />Mínimos</Button>
                   <Button variant="outline" onClick={() => setMov(movimientoVacio(prenda, "Entrega"))}>Entregar</Button>
@@ -189,12 +197,18 @@ function Uniformes() {
               <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="todas">Todas las prendas</SelectItem>{PRENDAS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
             </Select>
-            <Button variant="outline" onClick={() => setMov(movimientoVacio("Camisa", "Ajuste"))}>Ajuste por conteo</Button>
+            <div className="flex flex-wrap gap-2">
+              <Select value={filtroDestino} onValueChange={setFiltroDestino}>
+                <SelectTrigger className="w-52" aria-label="Destino de la entrega"><SelectValue /></SelectTrigger>
+                <SelectContent>{FILTROS_DESTINO.map(([v, t]) => <SelectItem key={v} value={v}>{t}</SelectItem>)}</SelectContent>
+              </Select>
+              <Button variant="outline" onClick={() => setMov(movimientoVacio("Camisa", "Ajuste"))}>Ajuste por conteo</Button>
+            </div>
           </div>
           <Card className="overflow-x-auto">
-            {!movsFiltrados.length ? <EstadoVacio icono={Shirt} titulo="Sin movimientos" descripcion="Registra el primer ingreso de camisas o chaquetas a la sede." accion="Registrar ingreso" onAccion={() => setMov(movimientoVacio())} /> : (
+            {!movsFiltrados.length ? <EstadoVacio icono={Shirt} titulo="Sin movimientos" descripcion="Registra el primer ingreso de camisas, chaquetas o bolsos a la sede." accion="Registrar ingreso" onAccion={() => setMov(movimientoVacio())} /> : (
               <Table>
-                <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Prenda</TableHead><TableHead>Talla</TableHead><TableHead>Tipo</TableHead><TableHead className="text-right">Cantidad</TableHead><TableHead>Detalle</TableHead><TableHead /></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Prenda</TableHead><TableHead>Talla</TableHead><TableHead>Tipo</TableHead><TableHead className="text-right">Cantidad</TableHead><TableHead>Entregado a</TableHead><TableHead>Detalle</TableHead><TableHead /></TableRow></TableHeader>
                 <TableBody>
                   {movsFiltrados.map((m) => (
                     <TableRow key={m.id} className={m.anulado ? "opacity-50" : ""}>
@@ -203,8 +217,13 @@ function Uniformes() {
                       <TableCell>{tallaTexto(m.talla)}</TableCell>
                       <TableCell>{m.tipo}{m.anulado && <span className="block text-xs text-destructive">{m.motivo_anulacion ?? "Anulado"}</span>}</TableCell>
                       <TableCell className={`text-right font-semibold tabular-nums ${m.cantidad < 0 ? "text-state-error" : "text-state-activo"} ${m.anulado ? "line-through" : ""}`}>{m.cantidad > 0 ? `+${m.cantidad}` : m.cantidad}</TableCell>
+                      <TableCell className="text-sm">
+                        {m.chopper ? <>{m.chopper.nombre}<span className="block text-xs text-muted-foreground">Chopper · {m.chopper.codigo}</span></>
+                          : m.entregado_a_personal ? <>{m.entregado_a_personal}<span className="block text-xs text-muted-foreground">Personal administrativo</span></>
+                          : m.tipo === "Entrega" ? <span className="text-muted-foreground">Sin especificar</span> : "—"}
+                      </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {[m.proveedor?.nombre, m.costo_unitario != null ? `${formatUSD(Number(m.costo_unitario))} c/u` : null, m.chopper ? `${m.chopper.nombre} (${m.chopper.codigo})` : null, m.nota || null].filter(Boolean).join(" · ")}
+                        {[m.proveedor?.nombre, m.costo_unitario != null ? `${formatUSD(Number(m.costo_unitario))} c/u` : null, m.nota || null].filter(Boolean).join(" · ")}
                       </TableCell>
                       <TableCell>{!m.anulado && <Button size="icon" variant="ghost" aria-label="Anular" title="Anular" onClick={() => setAnular({ mov: m, motivo: "" })}><Ban className="h-4 w-4 text-destructive" /></Button>}</TableCell>
                     </TableRow>
@@ -274,7 +293,7 @@ function Uniformes() {
               </div>
               <div className="space-y-1"><Label>Cantidad por talla</Label>
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-                  {TALLAS.map((t) => {
+                  {tallasDe(mov.prenda).map((t) => {
                     const disponible = stock?.find((s) => s.prenda === mov.prenda && s.talla === t)?.disponible ?? 0;
                     return (
                       <div key={t} className="space-y-1">
@@ -298,11 +317,25 @@ function Uniformes() {
                 </div>
               )}
               {mov.tipo === "Entrega" && (
-                <div className="space-y-1"><Label>Chopper que la recibe</Label>
-                  <Select value={mov.chopper_id} onValueChange={(v) => setMov({ ...mov, chopper_id: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent><SelectItem value={SIN}>Sin especificar</SelectItem>{choppers?.map((c) => <SelectItem key={c.id} value={c.id}>{c.nombre} · {c.codigo}</SelectItem>)}</SelectContent>
-                  </Select>
+                <div className="grid gap-3 sm:grid-cols-[auto_1fr] sm:items-end">
+                  <div className="space-y-1"><Label>¿Quién la recibe?</Label>
+                    <Select value={mov.destinatario} onValueChange={(v) => setMov({ ...mov, destinatario: v as FormMovimiento["destinatario"] })}>
+                      <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+                      <SelectContent><SelectItem value="chopper">Un chopper</SelectItem><SelectItem value="personal">Personal administrativo</SelectItem></SelectContent>
+                    </Select>
+                  </div>
+                  {mov.destinatario === "chopper" ? (
+                    <div className="space-y-1"><Label>Chopper</Label>
+                      <Select value={mov.chopper_id} onValueChange={(v) => setMov({ ...mov, chopper_id: v })}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent><SelectItem value={SIN}>Elige el chopper</SelectItem>{choppers?.map((c) => <SelectItem key={c.id} value={c.id}>{c.nombre} · {c.codigo}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                  ) : (
+                    <div className="space-y-1"><Label htmlFor="entrega-personal">Nombre de quien la tiene</Label>
+                      <Input id="entrega-personal" maxLength={120} placeholder="Ej.: Ana López (Soporte)" value={mov.personal} onChange={(e) => setMov({ ...mov, personal: e.target.value })} />
+                    </div>
+                  )}
                 </div>
               )}
               <div className="space-y-1"><Label>Nota{mov.tipo === "Ajuste" && " (obligatoria)"}</Label><Textarea rows={2} required={mov.tipo === "Ajuste"} value={mov.nota} onChange={(e) => setMov({ ...mov, nota: e.target.value })} /></div>
@@ -361,12 +394,12 @@ function Uniformes() {
 
       <Dialog open={!!minimos} onOpenChange={(o) => !o && setMinimos(null)}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Mínimos de {minimos?.prenda === "Chaqueta" ? "chaquetas" : "camisas"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Mínimos de {minimos ? pluralPrenda[minimos.prenda].toLowerCase() : ""}</DialogTitle></DialogHeader>
           {minimos && (
             <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); guardarMinimos.mutate(minimos); }}>
               <p className="text-sm text-muted-foreground">Cuando lo disponible en una talla llegue a su mínimo o menos, se marca como <b>Bajo</b>.</p>
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-                {TALLAS.map((t) => (
+                {tallasDe(minimos.prenda).map((t) => (
                   <div key={t} className="space-y-1">
                     <p className="text-center text-xs font-medium">{tallaTexto(t)}</p>
                     <Input type="number" min="0" step="1" required className="text-center" value={minimos.valores[t]} onChange={(e) => setMinimos({ ...minimos, valores: { ...minimos.valores, [t]: e.target.value } })} />

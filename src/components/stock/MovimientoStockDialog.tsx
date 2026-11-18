@@ -216,7 +216,7 @@ export function MovimientoStockDialog({
           throw new Error(
             `La merma quedó registrada, pero no se creó la deuda: ${traducirErrorStock(e2.message)} Puedes cobrarla desde el historial.`,
           );
-        return "Merma registrada y cobrada en Bolsos y Deudas";
+        return "Merma registrada y cobrada en Cobranza";
       }
       return "Movimiento registrado";
     },

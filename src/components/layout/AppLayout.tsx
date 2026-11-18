@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   Users2,
   Map,
-  Backpack,
   Package,
   Shirt,
   FileText,
@@ -51,35 +50,32 @@ type NavGrupo = { id: string; label: string; items: NavItem[] };
 // Menú agrupado por área. Cada grupo es un acordeón: se abre solo el del módulo actual (y los que el usuario deje abiertos).
 const INICIO: NavItem = { to: "/", label: "Resumen", icon: LayoutDashboard };
 const GRUPOS: NavGrupo[] = [
-  { id: "seguimiento", label: "Seguimiento", items: [
-    { to: "/reunion", label: "Reunión semanal", icon: Users2 },
-    { to: "/feedback", label: "Feedback", icon: MessageSquareText },
-    { to: "/tiempos", label: "Tiempos", icon: Timer },
-    { to: "/estado-datos", label: "Estado de los datos", icon: DatabaseZap },
-  ] },
-  { id: "operacion", label: "Operación", items: [
+  { id: "operacion", label: "Día a día", items: [
     { to: "/flota", label: "Flota", icon: Bike },
-    { to: "/comercios", label: "Comercios", icon: Store },
-    { to: "/mapas", label: "Mapas", icon: Map },
     { to: "/turnos", label: "Turnos", icon: CalendarClock, soloAdmin: true },
     { to: "/asistencia", label: "Asistencia", icon: CalendarCheck, soloAdmin: true },
+    { to: "/mapas", label: "Mapas", icon: Map },
+    { to: "/comercios", label: "Comercios", icon: Store },
   ] },
-  { id: "calidad", label: "Calidad y soporte", items: [
+  { id: "seguimiento", label: "Pedidos y desempeño", items: [
+    { to: "/tiempos", label: "Tiempos (cargar pedidos)", icon: Timer },
+    { to: "/feedback", label: "Feedback", icon: MessageSquareText },
+    { to: "/reunion", label: "Reunión semanal", icon: Users2 },
+    { to: "/estado-datos", label: "Estado de los datos", icon: DatabaseZap },
+  ] },
+  { id: "inventario", label: "Cobranza e inventario", items: [
+    { to: "/deudas", label: "Cobranza", icon: Wallet },
+    { to: "/uniformes", label: "Uniformes y bolsos", icon: Shirt, soloAdmin: true },
+    { to: "/stock", label: "Stock", icon: Package },
+  ] },
+  { id: "calidad", label: "Calidad y clientes", items: [
     { to: "/incidencias", label: "Incidencias", icon: ShieldAlert },
     { to: "/bot-casos", label: "Casos del bot", icon: Bot },
-  ] },
-  { id: "clientes", label: "Clientes", items: [
     { to: "/investigacion-clientes", label: "Investigación de clientes", icon: SearchCheck },
   ] },
-  { id: "personal", label: "Reclutamiento y documentos", items: [
+  { id: "personal", label: "Personal", items: [
     { to: "/reclutamiento", label: "Reclutamiento", icon: UserPlus, soloAdmin: true },
     { to: "/documentos", label: "Documentos", icon: FileText, soloAdmin: true },
-  ] },
-  { id: "inventario", label: "Inventario y finanzas", items: [
-    { to: "/stock", label: "Stock", icon: Package },
-    { to: "/uniformes", label: "Uniformes", icon: Shirt, soloAdmin: true },
-    { to: "/deudas", label: "Bolsos y Deudas", icon: Backpack },
-    { to: "/pagos", label: "Pagos", icon: Wallet },
   ] },
   { id: "admin", label: "Administración", items: [
     { to: "/usuarios", label: "Usuarios", icon: UserCog, soloAdmin: true },
