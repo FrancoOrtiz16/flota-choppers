@@ -3,3 +3,5 @@ project_id = "grqfkkfdqwlrznpaiask"
 verify_jwt = false
 [functions.slack-bot]
 verify_jwt = false
+[functions.enviar-aviso-slack]
+verify_jwt = true

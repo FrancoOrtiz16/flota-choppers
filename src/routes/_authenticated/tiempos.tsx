@@ -192,6 +192,20 @@ function Tiempos() {
   });
 
   const avisarFaltantes = useServerFn(avisarFaltantesSlack);
+  // Avisa por Slack los faltantes de cada pedido importado que traiga su lista de productos; la función decide cuáles
+  // (sin cancelados, sin pedidos con productos pendientes, sin repetir lo ya avisado) y respeta el interruptor.
+  const avisarFaltantesPedidos = async (codigos: string[]) => {
+    let enviados = 0, fallidos = 0;
+    for (let i = 0; i < codigos.length; i += 500) {
+      const { data, error } = await supabase.functions.invoke("enviar-aviso-slack", { body: { codigos: codigos.slice(i, i + 500) } });
+      if (error) throw new Error("No se pudieron enviar los avisos de faltantes (función enviar-aviso-slack).");
+      const r = data as { enviados?: number; fallidos?: number; desactivado?: boolean };
+      if (r.desactivado) return;
+      enviados += r.enviados ?? 0; fallidos += r.fallidos ?? 0;
+    }
+    if (enviados) toast.warning(`${enviados} ${enviados === 1 ? "pedido con faltantes avisado" : "pedidos con faltantes avisados"} en Slack`);
+    if (fallidos) toast.error(`${fallidos} ${fallidos === 1 ? "aviso de faltantes falló" : "avisos de faltantes fallaron"}: reinténtalos en Configuración → Avisos de faltantes`);
+  };
   const cargar = useMutation({
     mutationFn: async () => {
       if (!mapeo["codigo_pedido"]) throw new Error("Elige qué dato del JSON es el código del pedido.");
@@ -230,8 +244,10 @@ function Tiempos() {
       setResultado(r);
       toast.success(`Carga lista: ${r.nuevos} nuevos, ${r.actualizados} actualizados`);
       qc.invalidateQueries({ queryKey: ["orders"] });
-      // Con productos cargados, revisa si algún producto cruzó el umbral de «No encontrado» y avisa por Slack.
+      // Con productos cargados: un aviso por pedido con faltantes y, aparte, los productos que cruzaron el umbral.
       if (r.productos) {
+        const codigos = cargables.filter((f) => f.pedido.productos_detalle?.length).map((f) => f.pedido.codigo_pedido);
+        avisarFaltantesPedidos(codigos).catch((e: Error) => toast.error(e.message));
         avisarFaltantes()
           .then((a) => { if (a.avisados) toast.warning(`${a.avisados} ${a.avisados === 1 ? "producto no encontrado repetido" : "productos no encontrados repetidos"}: aviso enviado a Slack`); })
           .catch((e: Error) => toast.error(e.message));

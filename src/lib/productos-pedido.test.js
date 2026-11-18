@@ -25,6 +25,8 @@ describe("Productos del pedido en el JSON de Tiempos", () => {
   });
   test("estado desde el texto o, si no hay, desde las cantidades", () => {
     expect(estadoProducto("not_found", 1, 1)).toBe("No encontrado");
+    expect(estadoProducto("faltante", 1, 0)).toBe("No encontrado");
+    expect(estadoProducto("Pendiente", 1, null)).toBe("Pendiente");
     expect(estadoProducto("No surtido", null, null)).toBe("No encontrado");
     expect(estadoProducto("Encontrado", 2, 2)).toBe("Encontrado");
     expect(estadoProducto(undefined, 2, 0)).toBe("No encontrado");

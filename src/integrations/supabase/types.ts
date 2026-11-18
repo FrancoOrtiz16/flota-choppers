@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       ajustes_operacion: {
         Row: {
+          avisos_faltantes_slack: boolean
           capacidad_pedidos_hora: number
           faltante_dias: number
           faltante_umbral: number
@@ -30,6 +31,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          avisos_faltantes_slack?: boolean
           capacidad_pedidos_hora?: number
           faltante_dias?: number
           faltante_umbral?: number
@@ -44,6 +46,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          avisos_faltantes_slack?: boolean
           capacidad_pedidos_hora?: number
           faltante_dias?: number
           faltante_umbral?: number
@@ -255,6 +258,62 @@ export type Database = {
           ultimo_envio?: string | null
         }
         Relationships: []
+      }
+      avisos_faltantes: {
+        Row: {
+          cantidad: number
+          codigo_pedido: string
+          created_at: string
+          creado_por: string | null
+          enviado_at: string | null
+          error: string | null
+          estado: string
+          id: string
+          intentos: number
+          mensaje: string
+          pedido_id: string
+          productos: Json
+          updated_at: string
+        }
+        Insert: {
+          cantidad: number
+          codigo_pedido: string
+          created_at?: string
+          creado_por?: string | null
+          enviado_at?: string | null
+          error?: string | null
+          estado?: string
+          id?: string
+          intentos?: number
+          mensaje: string
+          pedido_id: string
+          productos?: Json
+          updated_at?: string
+        }
+        Update: {
+          cantidad?: number
+          codigo_pedido?: string
+          created_at?: string
+          creado_por?: string | null
+          enviado_at?: string | null
+          error?: string | null
+          estado?: string
+          id?: string
+          intentos?: number
+          mensaje?: string
+          pedido_id?: string
+          productos?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "avisos_faltantes_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bot_casos: {
         Row: {
@@ -6190,6 +6249,20 @@ export type Database = {
           maximo: number
           minutos: number
           orden: number
+        }[]
+      }
+      faltantes_por_avisar: {
+        Args: { _codigos: string[] }
+        Returns: {
+          chopper_nombre: string
+          codigo_pedido: string
+          comercio: string
+          creado_at: string
+          faltantes: Json
+          pedido_id: string
+          productos_pedidos: number
+          productos_surtidos: number
+          reemplazos: Json
         }[]
       }
       fecha_hora_o_nula: { Args: { _t: string }; Returns: string }

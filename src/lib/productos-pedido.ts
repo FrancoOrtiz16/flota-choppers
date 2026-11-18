@@ -5,7 +5,7 @@
 // de campo parecidos en inglés (name, qty, quantity, picked, status: not_found…). La base vuelve a normalizar el estado
 // con la misma regla (estado_producto) y guarda las líneas en pedido_articulos.
 
-export const ESTADOS_PRODUCTO = ["Encontrado", "No encontrado", "Reemplazado", "Parcial"] as const;
+export const ESTADOS_PRODUCTO = ["Encontrado", "No encontrado", "Reemplazado", "Parcial", "Pendiente"] as const;
 export type EstadoProducto = (typeof ESTADOS_PRODUCTO)[number];
 export type LineaProducto = {
   sku: string; nombre: string; cantidad_pedida: number | null; cantidad_surtida: number | null; estado: EstadoProducto; reemplazo: string;
@@ -36,7 +36,8 @@ const texto = (v: unknown, max: number): string => {
 // Misma regla que estado_producto en la base.
 export function estadoProducto(estado: unknown, pedida: number | null, surtida: number | null): EstadoProducto {
   const e = typeof estado === "string" ? estado.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ").trim() : "";
-  if (/(no ?encontrad|no surtid|not ?found|notfound|missing|unavailable|no disponible|sin stock|agotad|out ?of ?stock)/.test(e)) return "No encontrado";
+  if (/(pendient|pending|por surtir|en proceso|sin revisar)/.test(e)) return "Pendiente";
+  if (/(faltant|no ?encontrad|no surtid|not ?found|notfound|missing|unavailable|no disponible|sin stock|agotad|out ?of ?stock)/.test(e)) return "No encontrado";
   if (/(reemplaz|sustitu|replac|substitut)/.test(e)) return "Reemplazado";
   if (/(parcial|partial|incomplet)/.test(e)) return "Parcial";
   if (/(encontrad|found|picked|surtid|ok|complet)/.test(e)) return "Encontrado";
