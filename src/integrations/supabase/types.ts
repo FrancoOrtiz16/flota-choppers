@@ -1029,8 +1029,14 @@ export type Database = {
           direccion: string
           horario: string
           id: string
+          id_sistema: string | null
+          latitud: number | null
+          longitud: number | null
+          marca: string
           nombre: string
           notas: string
+          pedidos_totales: number | null
+          ultimo_pedido: string | null
           updated_at: string
           zona: string | null
         }
@@ -1040,8 +1046,14 @@ export type Database = {
           direccion?: string
           horario?: string
           id?: string
+          id_sistema?: string | null
+          latitud?: number | null
+          longitud?: number | null
+          marca?: string
           nombre: string
           notas?: string
+          pedidos_totales?: number | null
+          ultimo_pedido?: string | null
           updated_at?: string
           zona?: string | null
         }
@@ -1051,8 +1063,14 @@ export type Database = {
           direccion?: string
           horario?: string
           id?: string
+          id_sistema?: string | null
+          latitud?: number | null
+          longitud?: number | null
+          marca?: string
           nombre?: string
           notas?: string
+          pedidos_totales?: number | null
+          ultimo_pedido?: string | null
           updated_at?: string
           zona?: string | null
         }
@@ -6074,6 +6092,10 @@ export type Database = {
         Args: { _filas: Json; _origen: string }
         Returns: Json
       }
+      importar_fichas_comercios: {
+        Args: { _fichas: Json; _sobrescribir?: boolean }
+        Returns: Json
+      }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
       importar_pedidos_json_base: { Args: { _pedidos: Json }; Returns: Json }
       is_active_staff: { Args: never; Returns: boolean }
@@ -6189,6 +6211,10 @@ export type Database = {
       semana_caracas: { Args: { _t: string }; Returns: string }
       simular_importacion_clientes: {
         Args: { _filas: Json; _origen: string }
+        Returns: Json
+      }
+      simular_importacion_fichas: {
+        Args: { _fichas: Json; _sobrescribir?: boolean }
         Returns: Json
       }
       simular_importacion_pedidos: { Args: { _pedidos: Json }; Returns: Json }

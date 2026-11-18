@@ -7,6 +7,7 @@ import { colorMeta, descargarCsv, estandarVigente, fmt, semanaPasada, useEstanda
 import { MIN_PEDIDOS_FILL, ZONAS_COMERCIO, pctJustificadasComercio, useComercios, useMetricasComercios, type MetricaComercio } from "@/lib/comercios";
 import { useAjustesOperacion } from "@/lib/cobertura";
 import { AgregarComercios } from "@/components/comercios/AgregarComercios";
+import { ImportarFichas } from "@/components/comercios/ImportarFichas";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -47,6 +48,7 @@ function Comercios() {
   const { data: ajustes } = useAjustesOperacion();
   const estandar = estandarVigente(estandares, rango.hasta);
   const minimo = ajustes?.fill_rate_minimo ?? 90;
+  const marcaDe = useMemo(() => new Map((comercios ?? []).map((c) => [c.id, c.marca])), [comercios]);
 
   // Comercios con pedidos en el rango; con «todos», también las fichas sin pedidos.
   const filas = useMemo(() => {
@@ -65,7 +67,7 @@ function Comercios() {
     filas as unknown as Record<string, unknown>[]);
 
   return (
-    <AppLayout titulo="Comercios" breadcrumbs={["Inicio", "Comercios"]} acciones={<div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!filas.length} onClick={exportar}><Download className="mr-1 h-4 w-4" />CSV</Button><AgregarComercios existentes={comercios ?? []} /></div>}>
+    <AppLayout titulo="Comercios" breadcrumbs={["Inicio", "Comercios"]} acciones={<div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!filas.length} onClick={exportar}><Download className="mr-1 h-4 w-4" />CSV</Button><ImportarFichas /><AgregarComercios existentes={comercios ?? []} /></div>}>
       <div className="space-y-6">
         <Card className="flex flex-wrap items-end gap-3 p-4">
           <div><Label htmlFor="c-desde">Desde</Label><Input id="c-desde" type="date" value={rango.desde} max={rango.hasta} onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))} /></div>
@@ -113,7 +115,7 @@ function Comercios() {
                   const pct = pctJustificadasComercio(f);
                   return (
                     <TableRow key={f.comercio}>
-                      <TableCell>{f.id ? <Link to="/comercios/$id" params={{ id: f.id }} className="font-medium text-primary hover:underline">{f.comercio}</Link> : <span className="font-medium">{f.comercio}</span>}<span className="block text-xs text-muted-foreground">{f.zona || "Sin zona"}</span></TableCell>
+                      <TableCell>{f.id ? <Link to="/comercios/$id" params={{ id: f.id }} className="font-medium text-primary hover:underline">{f.comercio}</Link> : <span className="font-medium">{f.comercio}</span>}<span className="block text-xs text-muted-foreground">{[marcaDe.get(f.id ?? ""), f.zona || "Sin zona"].filter(Boolean).join(" · ")}</span></TableCell>
                       <TableCell className="text-right tabular-nums">{f.pedidos}{f.cancelados > 0 && <span className="block text-xs text-muted-foreground">{f.cancelados} cancelados</span>}</TableCell>
                       <TableCell className={`text-right tabular-nums ${colorMeta(f.llegada, estandar?.meta_llegada_min, estandar?.max_llegada_min)}`}>{fmt(f.llegada)}</TableCell>
                       <TableCell className={`text-right tabular-nums ${colorMeta(f.min_por_producto, estandar?.meta_min_por_producto, estandar?.max_min_por_producto)}`}>{fmt(f.min_por_producto, 2)}</TableCell>

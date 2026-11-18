@@ -9,6 +9,7 @@ import { PedidoForm } from "@/components/pedidos/PedidoForm";
 import { supabase } from "@/integrations/supabase/client";
 import { colorMeta, estandarVigente, fmt, sumarDias, useEstandares } from "@/lib/feedback";
 import { formatFechaHora } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
 import { isoToday } from "@/lib/operaciones";
 import { ZONAS_COMERCIO, pctJustificadasComercio, useMetricasComercios, type Comercio } from "@/lib/comercios";
 import { useAjustesOperacion } from "@/lib/cobertura";
@@ -88,6 +89,21 @@ function FichaComercio() {
     <AppLayout titulo={comercio.nombre} breadcrumbs={["Inicio", "Comercios", comercio.nombre]}
       acciones={<Button variant="outline" asChild><Link to="/comercios"><ArrowLeft className="mr-1 h-4 w-4" />Comercios</Link></Button>}>
       <div className="space-y-6">
+        {/* Datos que vienen del sistema de pedidos (Importar fichas). */}
+        <Card className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
+          <div><p className="text-xs text-muted-foreground">Marca</p><p className="font-semibold">{comercio.marca || "—"}</p></div>
+          <div><p className="text-xs text-muted-foreground">Último pedido</p><p className="font-semibold">{comercio.ultimo_pedido ? formatFechaHora(comercio.ultimo_pedido) : "—"}</p></div>
+          <div><p className="text-xs text-muted-foreground">Pedidos totales (sistema)</p><p className="font-semibold tabular-nums">{comercio.pedidos_totales ?? "—"}</p></div>
+          {comercio.latitud != null && comercio.longitud != null && (
+            <div><p className="text-xs text-muted-foreground">Ubicación</p>
+              <a className="font-semibold text-primary hover:underline" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${comercio.latitud}&mlon=${comercio.longitud}#map=18/${comercio.latitud}/${comercio.longitud}`}>
+                {Number(comercio.latitud).toFixed(5)}, {Number(comercio.longitud).toFixed(5)}
+              </a>
+            </div>
+          )}
+          {comercio.id_sistema && <Badge variant="outline" className="ml-auto" title="ID en el sistema de pedidos: las importaciones cruzan por él">ID sistema {comercio.id_sistema}</Badge>}
+        </Card>
+
         <section className="space-y-2">
           <h2 className="text-lg font-bold">Últimas 4 semanas</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
