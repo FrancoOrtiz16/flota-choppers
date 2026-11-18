@@ -4495,6 +4495,27 @@ export type Database = {
             referencedRelation: "debts_resumen"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "debts_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "debts_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers_resumen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "debts_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "stock_choppers"
+            referencedColumns: ["chopper_id"]
+          },
         ]
       }
       debts_resumen: {
@@ -5945,6 +5966,7 @@ export type Database = {
       cargo_en_texto: { Args: { _t: string }; Returns: number }
       chopper_score_nivel: { Args: { _score: number }; Returns: string }
       clasificar_comentario: { Args: { _texto: string }; Returns: string[] }
+      clave_comercio: { Args: { _t: string }; Returns: string }
       cliente_por_token_encuesta: {
         Args: { _token: string }
         Returns: {
@@ -6064,6 +6086,7 @@ export type Database = {
           orden: number
         }[]
       }
+      fecha_hora_o_nula: { Args: { _t: string }; Returns: string }
       fecha_o_nula: { Args: { _t: string }; Returns: string }
       fuera_de_turno: {
         Args: { _chopper: string; _t: string }
@@ -6138,6 +6161,7 @@ export type Database = {
       normalizar_telefono_ve: { Args: { _t: string }; Returns: string }
       normalizar_texto: { Args: { _t: string }; Returns: string }
       normalizar_texto_etapa: { Args: { _t: string }; Returns: string }
+      numero_o_nulo: { Args: { _t: string }; Returns: number }
       palabras_en: {
         Args: { _palabras: string[]; _texto: string }
         Returns: string[]
