@@ -2,6 +2,7 @@
 // Acepta: una lista de pedidos, un objeto que contiene la lista (p. ej. { "data": [...] }), un solo pedido o
 // JSON por líneas. Los datos anidados se aplanan (chopper.cedula, tiempos.entregado) y los historiales de estados
 // ([{ "estado": "entregado", "fecha": "…" }]) se convierten en las marcas de tiempo de cada etapa.
+import { extraerProductos, noEncontrados, type LineaProducto } from "@/lib/productos-pedido";
 
 export type TipoCampo = "texto" | "fecha" | "entero" | "numero" | "booleano" | "programacion" | "estado";
 export type DefCampo = { campo: string; nombre: string; tipo: TipoCampo; grupo: string; alias: string[]; ayuda?: string };
@@ -71,7 +72,8 @@ const CLAVES_ESTADO = ["estado", "status", "evento", "event", "etapa", "stage", 
 const CLAVES_FECHA_EVENTO = ["fecha", "date", "at", "time", "timestamp", "hora", "createdat", "fechahora", "datetime", "ts"];
 
 type Plano = Record<string, unknown>;
-export type Registro = { plano: Plano; indice: number };
+// productos: la lista de productos del pedido (formato «productos_detalle»), o null si no trae.
+export type Registro = { plano: Plano; indice: number; productos?: LineaProducto[] | null };
 
 function aplanar(valor: unknown, ruta: string, destino: Plano) {
   if (valor === null || valor === undefined) return;
@@ -143,7 +145,7 @@ export function leerJson(texto: string): Registro[] {
   let lista = buscarLista(datos);
   if (!lista && datos && typeof datos === "object") lista = [datos as Record<string, unknown>];
   if (!lista?.length) throw new Error("No se encontraron pedidos en el JSON.");
-  return lista.map((o, indice) => { const plano: Plano = {}; aplanar(o, "", plano); return { plano, indice }; });
+  return lista.map((o, indice) => { const plano: Plano = {}; aplanar(o, "", plano); return { plano, indice, productos: extraerProductos(o) }; });
 }
 
 export type ClaveJson = { clave: string; ejemplos: string[]; presentes: number };
@@ -276,6 +278,8 @@ export type PedidoJson = {
   // Estado tal como lo informa el sistema de origen (p. ej. «completed», «fallido»).
   estado: string | null;
   cliente_id: string | null; lote_id: string | null; posicion_en_lote: number | null; pedidos_en_lote: number | null;
+  // Solo si el JSON trae la lista: la base reemplaza los productos guardados del pedido por estos.
+  productos_detalle?: LineaProducto[];
 };
 export type Fila = { pedido: PedidoJson; avisos: string[]; errores: string[] };
 
@@ -285,7 +289,7 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
   const ordenProgramado = mapeo["programado_para"] ? ordenDeFechas(registros.map((r) => r.plano[mapeo["programado_para"]!])) : "dia-mes";
   const enMetros = !!mapeo["distancia_km"] && /metro|meters|(^|[._])m$|distancem$/i.test(mapeo["distancia_km"]!);
 
-  return registros.map(({ plano, indice }) => {
+  return registros.map(({ plano, indice, productos }) => {
     const avisos: string[] = [];
     const errores: string[] = [];
     const bruto = (campo: string) => (mapeo[campo] ? plano[mapeo[campo]!] : undefined);
@@ -367,6 +371,14 @@ export function convertir(registros: Registro[], mapeo: Mapeo): Fila[] {
       posicion_en_lote: entero("posicion_en_lote", "Posición en el lote", 1, 50), pedidos_en_lote: entero("pedidos_en_lote", "Pedidos en el lote", 1, 50),
     };
 
+    // Con la lista de productos, los totales que no vengan en el JSON salen de ella (base del fill rate).
+    if (productos?.length) {
+      pedido.productos_detalle = productos;
+      pedido.cantidad_productos_pedidos ??= productos.length;
+      pedido.cantidad_productos_surtidos ??= productos.length - noEncontrados(productos);
+      pedido.productos_eliminados ??= noEncontrados(productos);
+    }
+
     // Las marcas deben ir en orden; si no, los tiempos por etapa saldrían negativos.
     // En un pedido reasignado, el chopper anterior pudo llegar al comercio antes de la última asignación: eso no es un error.
     const reasignado = !!pedido.reasignaciones || (!!pedido.primera_asignacion_at && !!pedido.asignado_at && pedido.primera_asignacion_at < pedido.asignado_at);
@@ -434,7 +446,12 @@ export const EJEMPLO_JSON = `[
       "en_camino": "2026-09-30T14:36:40-04:00",
       "entregado": "2026-09-30T14:52:05-04:00"
     },
-    "productos": { "pedidos": 18, "surtidos": 17, "eliminados": 1 },
+    "productos": { "pedidos": 3, "surtidos": 2, "eliminados": 1 },
+    "productos_detalle": [
+      { "sku": "7591002000011", "nombre": "Harina PAN 1 kg", "cantidad_pedida": 2, "cantidad_surtida": 2, "estado": "Encontrado" },
+      { "sku": "7591016850012", "nombre": "Leche completa 1 L", "cantidad_pedida": 1, "cantidad_surtida": 0, "estado": "No encontrado" },
+      { "sku": "7590011205158", "nombre": "Pan de sándwich", "cantidad_pedida": 1, "cantidad_surtida": 1, "estado": "Reemplazado", "reemplazo": "Pan integral" }
+    ],
     "distancia_km": 3.4,
     "calificacion": 5,
     "comentario": "Muy amable"

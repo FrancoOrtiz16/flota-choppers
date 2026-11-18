@@ -430,3 +430,53 @@ export const enviarChoppersActivosSlack = createServerFn({ method: "POST" })
     }
     return { dias: resultado };
   });
+
+// Avisa por Slack de los productos marcados «No encontrado» varias veces en el mismo comercio
+// (productos_no_encontrados_alertas: umbral y ventana en Configuración). Va a un canal aparte, con el secreto
+// SLACK_WEBHOOK_FALTANTES (Incoming Webhook de ese canal). Cada producto y comercio se avisa una vez por ventana:
+// el aviso queda en faltantes_notificados. Sin el secreto no envía nada ni falla (la carga de pedidos sigue igual).
+export const avisarFaltantesSlack = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const webhook = process.env["SLACK_WEBHOOK_FALTANTES"];
+    if (!webhook) return { avisados: 0, sinCanal: true };
+    const { data, error } = await context.supabase
+      .from("productos_no_encontrados_alertas")
+      .select("comercio, producto_clave, sku, nombre, veces, pedidos, ultima, umbral, dias")
+      .eq("pendiente_aviso", true)
+      .order("veces", { ascending: false })
+      .limit(200);
+    if (error) throw new Error("No se pudieron leer los productos no encontrados.");
+    const alertas = data ?? [];
+    if (!alertas.length) return { avisados: 0, sinCanal: false };
+
+    const dias = alertas[0]?.dias ?? 7;
+    const lineas = alertas.map((a) => {
+      const pedidos = (a.pedidos ?? []).slice(0, 8).join(", ");
+      const mas = (a.pedidos?.length ?? 0) > 8 ? ` y ${(a.pedidos?.length ?? 0) - 8} más` : "";
+      return `• *${a.nombre || a.sku}*${a.sku && a.nombre ? ` (${a.sku})` : ""} — ${a.comercio}: *${a.veces} veces* en ${dias} días · pedidos ${pedidos}${mas}`;
+    });
+    const bloques: object[] = [
+      { type: "header", text: { type: "plain_text", text: "Productos no encontrados repetidos" } },
+      { type: "context", elements: [{ type: "mrkdwn", text: `Mismo producto marcado «No encontrado» ${alertas[0]?.umbral ?? 3} veces o más en el mismo comercio en los últimos ${dias} días. Revisa si pasó algo con el producto.` }] },
+    ];
+    let actual = "";
+    for (const l of lineas) {
+      if ((actual + "\n" + l).length > MAX_TEXTO) { bloques.push({ type: "section", text: { type: "mrkdwn", text: actual } }); actual = ""; }
+      actual = actual ? `${actual}\n${l}` : l;
+    }
+    if (actual) bloques.push({ type: "section", text: { type: "mrkdwn", text: actual } });
+    for (let i = 0; i < bloques.length; i += MAX_BLOQUES) {
+      const res = await fetch(webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: `Productos no encontrados repetidos (${alertas.length})`, blocks: bloques.slice(i, i + MAX_BLOQUES) }),
+      });
+      if (!res.ok) throw new Error(`Slack rechazó el aviso de productos no encontrados: ${await res.text()}`);
+    }
+    const { error: errAviso } = await context.supabase.from("faltantes_notificados").insert(
+      alertas.map((a) => ({ comercio: a.comercio ?? "", producto_clave: a.producto_clave ?? "", veces: a.veces ?? 1 })),
+    );
+    if (errAviso) throw new Error("El aviso se envió, pero no se pudo registrar; podría repetirse en la próxima carga.");
+    return { avisados: alertas.length, sinCanal: false };
+  });

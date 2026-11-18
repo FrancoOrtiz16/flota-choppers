@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { avisarFaltantesSlack } from "@/lib/slack.functions";
+import { noEncontrados } from "@/lib/productos-pedido";
 import { toast } from "sonner";
 import { AlertTriangle, Braces, CheckCircle2, ClipboardCheck, FileJson, Link2, RotateCcw, Timer, Upload, UserPlus, X, XCircle } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -44,7 +47,7 @@ const REINTENTOS = 3;
 const formatoMB = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString("es-VE", { maximumFractionDigits: 1 })} MB`;
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 class CargaInterrumpida extends Error { constructor(mensaje: string, readonly parcial: Resultado) { super(mensaje); } }
-type Resultado = { total: number; nuevos: number; actualizados: number; sin_cambios: number; sin_chopper: number; asignados_por: Record<string, number>; codigos_sin_chopper: string[]; reasignados: number; lotes?: number; pedidos_en_lote?: number };
+type Resultado = { total: number; nuevos: number; actualizados: number; sin_cambios: number; sin_chopper: number; asignados_por: Record<string, number>; codigos_sin_chopper: string[]; reasignados: number; lotes?: number; pedidos_en_lote?: number; pedidos_con_productos?: number; productos?: number };
 type FiltroVista = "todos" | "avisos" | "sin_chopper" | "errores";
 // Etapas en el mismo orden y con las mismas marcas que la base (orders_tiempos). La espera de asignación llega hasta la primera asignación;
 // la selección va del inicio del picking (o la llegada, estimada) al último producto (o el checkout), y la caja sigue hasta en camino.
@@ -162,6 +165,7 @@ function Tiempos() {
         const r = data as unknown as Resultado;
         total.total += r.total; total.nuevos += r.nuevos; total.actualizados += r.actualizados; total.sin_cambios += r.sin_cambios; total.sin_chopper += r.sin_chopper;
         total.lotes = (total.lotes ?? 0) + (r.lotes ?? 0); total.pedidos_en_lote = (total.pedidos_en_lote ?? 0) + (r.pedidos_en_lote ?? 0);
+        total.pedidos_con_productos = (total.pedidos_con_productos ?? 0) + (r.pedidos_con_productos ?? 0); total.productos = (total.productos ?? 0) + (r.productos ?? 0);
         setReporte({ estado: "calculando", hechos: i / LOTE + 1, total: lotes });
       }
       setReporte({ estado: "listo", r: total });
@@ -187,6 +191,7 @@ function Tiempos() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const avisarFaltantes = useServerFn(avisarFaltantesSlack);
   const cargar = useMutation({
     mutationFn: async () => {
       if (!mapeo["codigo_pedido"]) throw new Error("Elige qué dato del JSON es el código del pedido.");
@@ -211,6 +216,7 @@ function Tiempos() {
         const r = data as unknown as Resultado;
         total.total += r.total; total.nuevos += r.nuevos; total.actualizados += r.actualizados; total.sin_cambios += r.sin_cambios; total.sin_chopper += r.sin_chopper; total.reasignados += r.reasignados ?? 0;
         total.lotes = (total.lotes ?? 0) + (r.lotes ?? 0); total.pedidos_en_lote = (total.pedidos_en_lote ?? 0) + (r.pedidos_en_lote ?? 0);
+        total.pedidos_con_productos = (total.pedidos_con_productos ?? 0) + (r.pedidos_con_productos ?? 0); total.productos = (total.productos ?? 0) + (r.productos ?? 0);
         for (const [via, n] of Object.entries(r.asignados_por ?? {})) total.asignados_por[via] = (total.asignados_por[via] ?? 0) + n;
         total.codigos_sin_chopper.push(...(r.codigos_sin_chopper ?? []));
         setProgreso({ hechos: numero, total: lotes, guardados: total.total });
@@ -224,6 +230,12 @@ function Tiempos() {
       setResultado(r);
       toast.success(`Carga lista: ${r.nuevos} nuevos, ${r.actualizados} actualizados`);
       qc.invalidateQueries({ queryKey: ["orders"] });
+      // Con productos cargados, revisa si algún producto cruzó el umbral de «No encontrado» y avisa por Slack.
+      if (r.productos) {
+        avisarFaltantes()
+          .then((a) => { if (a.avisados) toast.warning(`${a.avisados} ${a.avisados === 1 ? "producto no encontrado repetido" : "productos no encontrados repetidos"}: aviso enviado a Slack`); })
+          .catch((e: Error) => toast.error(e.message));
+      }
     },
     onError: (e: Error) => {
       if (e instanceof CargaInterrumpida && e.parcial.total) { setResultado(e.parcial); qc.invalidateQueries({ queryKey: ["orders"] }); }
@@ -347,6 +359,7 @@ function Tiempos() {
                   <Dato titulo="Con advertencias" valor={conAdvertencias} alerta={conAdvertencias > 0} />
                   <Dato titulo="Quedarían sin chopper" valor={reporte.r.sin_chopper} alerta={reporte.r.sin_chopper > 0} />
                   <Dato titulo={`Pedidos en cola del mismo cliente (${reporte.r.lotes ?? 0} ${reporte.r.lotes === 1 ? "lote" : "lotes"})`} valor={reporte.r.pedidos_en_lote ?? 0} />
+                  <Dato titulo={`Productos detallados (${reporte.r.pedidos_con_productos ?? 0} pedidos)`} valor={reporte.r.productos ?? 0} />
                 </div>
               ) : null}
             {conteo.errores > 0 && <p className="text-sm text-state-error">{conteo.errores} pedidos no se cargan (sin código).</p>}
@@ -419,7 +432,8 @@ function Tiempos() {
                           <TableCell className="font-medium">{p.codigo_pedido || "—"}{p.cancelado && <Badge variant="outline" className="ml-2 border-state-error/30 text-state-error">Cancelado</Badge>}
                             {p.tipo_programacion === "programmed" && <Badge variant="outline" className="ml-2">Programado</Badge>}
                             {reasignado && <Badge variant="outline" className="ml-2" title="Las etapas se miden desde la última asignación">Reasignado</Badge>}
-                            {p.estado && <p className="text-xs font-normal text-muted-foreground">{p.estado}</p>}</TableCell>
+                            {p.estado && <p className="text-xs font-normal text-muted-foreground">{p.estado}</p>}
+                            {!!p.productos_detalle?.length && <p className="text-xs font-normal text-muted-foreground">{p.productos_detalle.length} productos{noEncontrados(p.productos_detalle) ? <span className="text-state-error"> · {noEncontrados(p.productos_detalle)} no encontrados</span> : ""}</p>}</TableCell>
                           <TableCell className="text-sm">
                             {a ? <><p>{a.chopper.nombre}</p><p className="text-xs text-muted-foreground">{a.chopper.codigo} · por {a.via.toLowerCase()}</p></>
                               : <span className="text-state-inactivo">Sin chopper{p.cedula_chopper || p.id_chopper_sistema ? ` (${p.id_chopper_sistema ?? p.cedula_chopper})` : ""}</span>}
@@ -455,6 +469,7 @@ function Tiempos() {
               <Dato titulo="Sin cambios" valor={resultado.sin_cambios} />
               <Dato titulo="Quedaron sin chopper" valor={resultado.sin_chopper} alerta={resultado.sin_chopper > 0} />
               <Dato titulo={`Pedidos en cola del mismo cliente (${resultado.lotes ?? 0} ${resultado.lotes === 1 ? "lote" : "lotes"})`} valor={resultado.pedidos_en_lote ?? 0} />
+              <Dato titulo={`Productos detallados (${resultado.pedidos_con_productos ?? 0} pedidos)`} valor={resultado.productos ?? 0} />
             </div>
             {Object.keys(resultado.asignados_por).length > 0 && (
               <p className="text-sm text-muted-foreground">Asignados por: {Object.entries(resultado.asignados_por).map(([v, n]) => `${v.toLowerCase()} ${n}`).join(" · ")}</p>

@@ -6,6 +6,7 @@ import { ArrowLeft, Save, Store } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { PedidoForm } from "@/components/pedidos/PedidoForm";
+import { ProductosNoEncontrados } from "@/components/comercios/ProductosNoEncontrados";
 import { supabase } from "@/integrations/supabase/client";
 import { colorMeta, estandarVigente, fmt, sumarDias, useEstandares } from "@/lib/feedback";
 import { formatFechaHora } from "@/lib/format";
@@ -133,6 +134,8 @@ function FichaComercio() {
           </div>
           <Button disabled={!cambiado || guardar.isPending} onClick={() => guardar.mutate()}><Save className="mr-1 h-4 w-4" />{guardar.isPending ? "Guardando…" : "Guardar ficha"}</Button>
         </Card>
+
+        <ProductosNoEncontrados comercio={comercio.nombre} />
 
         <section className="space-y-2">
           <h2 className="text-lg font-bold">Pedidos recientes</h2>

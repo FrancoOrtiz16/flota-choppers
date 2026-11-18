@@ -17,6 +17,8 @@ export type Database = {
       ajustes_operacion: {
         Row: {
           capacidad_pedidos_hora: number
+          faltante_dias: number
+          faltante_umbral: number
           fill_rate_minimo: number
           id: boolean
           justificar_desde: string
@@ -29,6 +31,8 @@ export type Database = {
         }
         Insert: {
           capacidad_pedidos_hora?: number
+          faltante_dias?: number
+          faltante_umbral?: number
           fill_rate_minimo?: number
           id?: boolean
           justificar_desde?: string
@@ -41,6 +45,8 @@ export type Database = {
         }
         Update: {
           capacidad_pedidos_hora?: number
+          faltante_dias?: number
+          faltante_umbral?: number
           fill_rate_minimo?: number
           id?: boolean
           justificar_desde?: string
@@ -1539,6 +1545,33 @@ export type Database = {
         }
         Relationships: []
       }
+      faltantes_notificados: {
+        Row: {
+          comercio: string
+          id: string
+          notificado_at: string
+          notificado_por: string | null
+          producto_clave: string
+          veces: number
+        }
+        Insert: {
+          comercio: string
+          id?: string
+          notificado_at?: string
+          notificado_por?: string | null
+          producto_clave: string
+          veces: number
+        }
+        Update: {
+          comercio?: string
+          id?: string
+          notificado_at?: string
+          notificado_por?: string | null
+          producto_clave?: string
+          veces?: number
+        }
+        Relationships: []
+      }
       feedbacks: {
         Row: {
           canal: string | null
@@ -2520,6 +2553,56 @@ export type Database = {
             columns: ["debt_id"]
             isOneToOne: false
             referencedRelation: "debts_resumen"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pedido_articulos: {
+        Row: {
+          cantidad_pedida: number | null
+          cantidad_surtida: number | null
+          created_at: string
+          estado: string
+          id: string
+          linea: number
+          nombre: string
+          pedido_id: string
+          producto_clave: string | null
+          reemplazo: string
+          sku: string
+        }
+        Insert: {
+          cantidad_pedida?: number | null
+          cantidad_surtida?: number | null
+          created_at?: string
+          estado: string
+          id?: string
+          linea: number
+          nombre?: string
+          pedido_id: string
+          producto_clave?: string | null
+          reemplazo?: string
+          sku?: string
+        }
+        Update: {
+          cantidad_pedida?: number | null
+          cantidad_surtida?: number | null
+          created_at?: string
+          estado?: string
+          id?: string
+          linea?: number
+          nombre?: string
+          pedido_id?: string
+          producto_clave?: string | null
+          reemplazo?: string
+          sku?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedido_articulos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]
@@ -5336,6 +5419,24 @@ export type Database = {
           },
         ]
       }
+      productos_no_encontrados_alertas: {
+        Row: {
+          comercio: string | null
+          comercio_id: string | null
+          dias: number | null
+          nombre: string | null
+          pedidos: string[] | null
+          pendiente_aviso: boolean | null
+          primera: string | null
+          producto_clave: string | null
+          sku: string | null
+          ultima: string | null
+          ultimo_aviso: string | null
+          umbral: number | null
+          veces: number | null
+        }
+        Relationships: []
+      }
       query_pedidos_detalle: {
         Row: {
           creado_por: string | null
@@ -5967,6 +6068,7 @@ export type Database = {
       chopper_score_nivel: { Args: { _score: number }; Returns: string }
       clasificar_comentario: { Args: { _texto: string }; Returns: string[] }
       clave_comercio: { Args: { _t: string }; Returns: string }
+      clave_producto: { Args: { _nombre: string; _sku: string }; Returns: string }
       cliente_por_token_encuesta: {
         Args: { _token: string }
         Returns: {
@@ -6068,6 +6170,10 @@ export type Database = {
       }
       es_staff: { Args: never; Returns: boolean }
       estado_no_completado: { Args: { _estado: string }; Returns: boolean }
+      estado_producto: {
+        Args: { _estado: string; _pedida: number; _surtida: number }
+        Returns: string
+      }
       etapa_desde_texto: { Args: { _t: string }; Returns: string }
       etapas_sobre_maximo: {
         Args: {
@@ -6121,6 +6227,7 @@ export type Database = {
       }
       importar_pedidos_json: { Args: { _pedidos: Json }; Returns: Json }
       importar_pedidos_json_base: { Args: { _pedidos: Json }; Returns: Json }
+      importar_pedidos_json_sin_productos: { Args: { _pedidos: Json }; Returns: Json }
       is_active_staff: { Args: never; Returns: boolean }
       justificacion_exigida: { Args: { _dia: string }; Returns: boolean }
       justificar_colas: { Args: { _pedidos?: string[] }; Returns: number }
@@ -6169,6 +6276,10 @@ export type Database = {
       pedido_cancelado: {
         Args: { _cancelado: boolean; _estado: string }
         Returns: boolean
+      }
+      productos_en_importacion: {
+        Args: { _pedidos: Json }
+        Returns: { pedido_id: string; productos: Json }[]
       }
       recalcular_lotes: { Args: { _claves?: string[] }; Returns: number }
       recibir_postulacion_basica: { Args: { _datos: Json }; Returns: undefined }
