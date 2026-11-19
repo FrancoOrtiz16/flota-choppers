@@ -49,7 +49,7 @@ export function ExportarFeedback({ desde, hasta, onDesde, onHasta }: { desde: st
   }
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4">
+    <section className="space-y-3 rounded-xl border bg-card shadow-card p-4">
       <div>
         <h3 className="font-bold">Exportar para feedback</h3>
         <p className="text-sm text-muted-foreground">CSV para el reporte general: pedidos entregados en el rango (hora de Caracas; los cancelados, por fecha de creación), con tiempos por etapa, estándares, metas y calidad de datos.</p>

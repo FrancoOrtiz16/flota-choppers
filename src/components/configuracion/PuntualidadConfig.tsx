@@ -33,7 +33,7 @@ export function PuntualidadConfig() {
     onError: (e: Error) => toast.error(e.message),
   });
   return (
-    <section className="rounded-xl border bg-card p-5">
+    <section className="rounded-xl border bg-card shadow-card p-5">
       <h3 className="text-lg font-bold">Puntualidad de programados</h3>
       <p className="text-sm text-muted-foreground">Minutos entre la hora de entrega que pidió el cliente y la entrega real. Se ve en la tabla de pedidos, el perfil del chopper y la Reunión semanal.</p>
       <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>

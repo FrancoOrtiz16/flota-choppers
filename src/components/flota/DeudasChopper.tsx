@@ -133,7 +133,7 @@ export function DeudasChopper({
           descripcion="Registra aquí bolsos, camisas, chaquetas, adelantos, daños a mercancía o merma de stock con su plan de cuotas."
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead className="bg-muted">
               <tr>

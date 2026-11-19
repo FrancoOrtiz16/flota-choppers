@@ -424,7 +424,7 @@ function Reclutamiento() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {ETAPAS.map((etapa) => (
               <button key={etapa} type="button" onClick={() => setFiltroEtapa(filtroEtapa === etapa ? TODAS : etapa)} title={etapaAyuda(etapa)}
-                className={`rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/50 ${filtroEtapa === etapa ? "border-primary ring-1 ring-primary" : ""}`}>
+                className={`rounded-xl border bg-card shadow-card p-4 text-left transition-colors hover:border-primary/50 ${filtroEtapa === etapa ? "border-primary ring-1 ring-primary" : ""}`}>
                 <p className="truncate text-sm text-muted-foreground">{etapa}</p>
                 <p className="metric-value">{cuenta(etapa)}</p>
               </button>

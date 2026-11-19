@@ -44,43 +44,44 @@ import { ThemeToggle } from "@/lib/theme";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 
-type NavItem = { to: string; label: string; icon: typeof Users2; soloAdmin?: boolean };
+// descripcion: subtítulo del encabezado de la página (si la página no trae uno propio).
+type NavItem = { to: string; label: string; icon: typeof Users2; soloAdmin?: boolean; descripcion?: string };
 type NavGrupo = { id: string; label: string; items: NavItem[] };
 
 // Menú agrupado por área. Cada grupo es un acordeón: se abre solo el del módulo actual (y los que el usuario deje abiertos).
-const INICIO: NavItem = { to: "/", label: "Resumen", icon: LayoutDashboard };
+const INICIO: NavItem = { to: "/", label: "Resumen", icon: LayoutDashboard, descripcion: "Panel ejecutivo: indicadores clave, tendencias y alertas de toda la operación." };
 const GRUPOS: NavGrupo[] = [
   { id: "operacion", label: "Día a día", items: [
-    { to: "/flota", label: "Flota", icon: Bike },
-    { to: "/turnos", label: "Turnos", icon: CalendarClock, soloAdmin: true },
-    { to: "/asistencia", label: "Asistencia", icon: CalendarCheck, soloAdmin: true },
-    { to: "/mapas", label: "Mapas", icon: Map },
-    { to: "/comercios", label: "Comercios", icon: Store },
+    { to: "/flota", label: "Flota", icon: Bike, descripcion: "Choppers, su estado, horario y desempeño de la semana." },
+    { to: "/turnos", label: "Turnos", icon: CalendarClock, soloAdmin: true, descripcion: "Horarios semanales y cobertura frente a la demanda." },
+    { to: "/asistencia", label: "Asistencia", icon: CalendarCheck, soloAdmin: true, descripcion: "Asistencia de los choppers fijos a sus turnos." },
+    { to: "/mapas", label: "Mapas", icon: Map, descripcion: "Cobertura por zona y zonas operativas de los choppers." },
+    { to: "/comercios", label: "Comercios", icon: Store, descripcion: "Calidad por comercio: fill rate, tiempos, faltantes y fichas operativas." },
   ] },
   { id: "seguimiento", label: "Pedidos y desempeño", items: [
-    { to: "/tiempos", label: "Tiempos (cargar pedidos)", icon: Timer },
-    { to: "/feedback", label: "Feedback", icon: MessageSquareText },
-    { to: "/reunion", label: "Reunión semanal", icon: Users2 },
-    { to: "/estado-datos", label: "Estado de los datos", icon: DatabaseZap },
+    { to: "/tiempos", label: "Tiempos (cargar pedidos)", icon: Timer, descripcion: "Carga de pedidos desde JSON con sus tiempos por etapa y productos." },
+    { to: "/feedback", label: "Feedback", icon: MessageSquareText, descripcion: "Detalle de pedidos, tardanzas por justificar y feedback a los choppers." },
+    { to: "/reunion", label: "Reunión semanal", icon: Users2, descripcion: "Informe de la semana para la reunión, con enlace para compartir." },
+    { to: "/estado-datos", label: "Estado de los datos", icon: DatabaseZap, descripcion: "Cargas de pedidos y pedidos con datos por revisar." },
   ] },
   { id: "inventario", label: "Cobranza e inventario", items: [
-    { to: "/deudas", label: "Cobranza", icon: Wallet },
-    { to: "/uniformes", label: "Uniformes y bolsos", icon: Shirt, soloAdmin: true },
-    { to: "/stock", label: "Stock", icon: Package },
+    { to: "/deudas", label: "Cobranza", icon: Wallet, descripcion: "Deudas de los choppers, cuotas por cobrar y pagos." },
+    { to: "/uniformes", label: "Uniformes y bolsos", icon: Shirt, soloAdmin: true, descripcion: "Stock en sede, entregas y proveedores de camisas, chaquetas y bolsos." },
+    { to: "/stock", label: "Stock", icon: Package, descripcion: "Inventario de la sede, soporte y choppers, con conciliación." },
   ] },
   { id: "calidad", label: "Calidad y clientes", items: [
-    { to: "/incidencias", label: "Incidencias", icon: ShieldAlert },
-    { to: "/bot-casos", label: "Casos del bot", icon: Bot },
-    { to: "/investigacion-clientes", label: "Investigación de clientes", icon: SearchCheck },
+    { to: "/incidencias", label: "Incidencias", icon: ShieldAlert, descripcion: "Faltas y sucesos de los choppers con su consecuencia sugerida." },
+    { to: "/bot-casos", label: "Casos del bot", icon: Bot, descripcion: "Respuestas del bot de Slack y sus pruebas." },
+    { to: "/investigacion-clientes", label: "Investigación de clientes", icon: SearchCheck, descripcion: "Encuestas a clientes y mejoras sugeridas." },
   ] },
   { id: "personal", label: "Personal", items: [
-    { to: "/reclutamiento", label: "Reclutamiento", icon: UserPlus, soloAdmin: true },
-    { to: "/documentos", label: "Documentos", icon: FileText, soloAdmin: true },
+    { to: "/reclutamiento", label: "Reclutamiento", icon: UserPlus, soloAdmin: true, descripcion: "Candidatos, entrevistas y capacitación." },
+    { to: "/documentos", label: "Documentos", icon: FileText, soloAdmin: true, descripcion: "Modelos de documentos y documentos generados de los choppers." },
   ] },
   { id: "admin", label: "Administración", items: [
-    { to: "/usuarios", label: "Usuarios", icon: UserCog, soloAdmin: true },
-    { to: "/configuracion", label: "Configuración", icon: Settings, soloAdmin: true },
-    { to: "/historial", label: "Historial", icon: History, soloAdmin: true },
+    { to: "/usuarios", label: "Usuarios", icon: UserCog, soloAdmin: true, descripcion: "Personas con acceso al panel y su rol." },
+    { to: "/configuracion", label: "Configuración", icon: Settings, soloAdmin: true, descripcion: "Estándares, umbrales, mensajes y avisos del panel." },
+    { to: "/historial", label: "Historial", icon: History, soloAdmin: true, descripcion: "Registro de cambios hechos en el panel." },
   ] },
 ];
 
@@ -189,17 +190,25 @@ function Logo({ compacta }: { compacta?: boolean }) {
   );
 }
 
+// Descripción del encabezado según el menú (solo en la página exacta, no en sus fichas).
+const descripcionDeRuta = (pathname: string) =>
+  [INICIO, ...GRUPOS.flatMap((g) => g.items)].find((i) => i.to === pathname)?.descripcion;
+
 export function AppLayout({
   titulo,
+  descripcion,
   breadcrumbs,
   acciones,
   children,
 }: {
   titulo: string;
+  descripcion?: ReactNode;
   breadcrumbs?: string[];
   acciones?: ReactNode;
   children: ReactNode;
 }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const subtitulo = descripcion ?? descripcionDeRuta(pathname);
   const [abierto, setAbierto] = useState(false);
   const [colapsada, setColapsada] = useState(false);
   const { perfil, rol } = useAuth();
@@ -266,9 +275,9 @@ export function AppLayout({
 
           <div className="min-w-0 flex-1">
             {breadcrumbs && breadcrumbs.length > 0 && (
-              <p className="truncate text-xs text-muted-foreground">{breadcrumbs.join(" / ")}</p>
+              <nav aria-label="Ruta" className="truncate text-xs text-muted-foreground">{breadcrumbs.filter(Boolean).join(" / ")}</nav>
             )}
-            <h1 className="truncate text-lg font-semibold">{titulo}</h1>
+            <p className="truncate text-sm font-semibold md:hidden">{titulo}</p>
           </div>
 
           <form onSubmit={buscar} className="order-last w-full md:order-none md:w-64">
@@ -283,8 +292,6 @@ export function AppLayout({
               />
             </div>
           </form>
-
-          {acciones}
 
           <ThemeToggle />
 
@@ -311,7 +318,17 @@ export function AppLayout({
           </DropdownMenu>
         </header>
 
-        <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-4 md:p-6">
+          {/* Encabezado común de todas las páginas: título, descripción y acciones. */}
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b pb-4">
+            <div className="min-w-0">
+              <h1 className="truncate text-2xl font-bold tracking-tight">{titulo}</h1>
+              {subtitulo && <p className="mt-0.5 max-w-3xl text-sm text-muted-foreground">{subtitulo}</p>}
+            </div>
+            {acciones && <div className="flex flex-wrap items-center gap-2">{acciones}</div>}
+          </div>
+          {children}
+        </main>
       </div>
     </div>
   );

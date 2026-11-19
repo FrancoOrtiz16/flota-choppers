@@ -401,7 +401,7 @@ function Guion({ children }: { children: ReactNode }) {
 }
 
 function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return <section className="space-y-3 rounded-xl border bg-card p-4"><h3 className="font-bold">{titulo}</h3>{children}</section>;
+  return <section className="space-y-3 rounded-xl border bg-card shadow-card p-4"><h3 className="font-bold">{titulo}</h3>{children}</section>;
 }
 
 function Campo({ titulo, htmlFor, children }: { titulo: string; htmlFor?: string; children: ReactNode }) {

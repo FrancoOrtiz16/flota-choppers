@@ -21,11 +21,11 @@ export function PedidosEnLote({ general, choppers, nota }: { general: LotesGener
       <h2 className="mb-1 flex items-center gap-2 text-xl font-bold"><Layers className="size-5 text-primary" />Pedidos en cola del mismo cliente</h2>
       <p className="mb-4 text-sm text-muted-foreground">Pedidos por hora: un lote cuenta desde su primera asignación hasta su última entrega; un pedido suelto, desde su asignación hasta su entrega.{nota ? ` ${nota}` : ""}</p>
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Pedidos que salieron en lote</p><p className="metric-value">{pct(general?.pct_lote)}</p><p className="text-xs text-muted-foreground">{general?.en_lote ?? 0} de {general?.entregados ?? 0} entregados · {general?.lotes ?? 0} {general?.lotes === 1 ? "lote" : "lotes"}</p></div>
-        <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Pedidos por hora con lote</p><p className="metric-value">{pph(general?.pph_lote)}</p></div>
-        <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Pedidos por hora sin lote</p><p className="metric-value">{pph(general?.pph_sin_lote)}</p></div>
+        <div className="rounded-xl border bg-card shadow-card p-4"><p className="text-sm text-muted-foreground">Pedidos que salieron en lote</p><p className="metric-value">{pct(general?.pct_lote)}</p><p className="text-xs text-muted-foreground">{general?.en_lote ?? 0} de {general?.entregados ?? 0} entregados · {general?.lotes ?? 0} {general?.lotes === 1 ? "lote" : "lotes"}</p></div>
+        <div className="rounded-xl border bg-card shadow-card p-4"><p className="text-sm text-muted-foreground">Pedidos por hora con lote</p><p className="metric-value">{pph(general?.pph_lote)}</p></div>
+        <div className="rounded-xl border bg-card shadow-card p-4"><p className="text-sm text-muted-foreground">Pedidos por hora sin lote</p><p className="metric-value">{pph(general?.pph_sin_lote)}</p></div>
       </div>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="bg-muted"><tr>{["Chopper", "Entregados", "En lote", "% en lote", "Pedidos/hora con lote", "Pedidos/hora sin lote"].map((c) => <th key={c} className="whitespace-nowrap p-3 font-semibold">{c}</th>)}</tr></thead>
           <tbody>

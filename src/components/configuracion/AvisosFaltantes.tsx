@@ -61,7 +61,7 @@ export function AvisosFaltantes() {
   });
 
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-5">
+    <section className="space-y-4 rounded-xl border bg-card shadow-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Avisos de faltantes a Slack</h2>

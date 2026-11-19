@@ -34,7 +34,7 @@ export function AjustesOperacion() {
     onError: (e: Error) => toast.error(e.message),
   });
   return (
-    <section className="rounded-xl border bg-card p-5">
+    <section className="rounded-xl border bg-card shadow-card p-5">
       <h3 className="text-lg font-bold">Comercios, capacidad y reconocimiento</h3>
       <p className="text-sm text-muted-foreground">Fill rate mínimo semanal de un comercio antes de alertar en el Resumen; cuántos pedidos atiende un chopper por hora para la sugerencia de turnos (Turnos → Demanda vs cobertura), y cuántos pedidos fuera de turno a tiempo hacen falta en el mes para que un chopper fijo sea candidato a reconocimiento.</p>
       <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>

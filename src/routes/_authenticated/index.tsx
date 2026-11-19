@@ -18,13 +18,51 @@ import { EnviarSlack } from "@/components/pedidos/EnviarSlack";
 import { EnviarActivosSlack } from "@/components/flota/EnviarActivosSlack";
 import { Button } from "@/components/ui/button";
 import { PedidosEnLoteResumen } from "@/components/resumen/PedidosEnLote";
+import { PanelEjecutivo, type ResumenAreas } from "@/components/resumen/PanelEjecutivo";
+import type { Alerta } from "@/components/panel/Panel";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 export const Route=createFileRoute("/_authenticated/")({head:()=>({meta:[{title:"Resumen — Choppi Flota"},{name:"description",content:"Indicadores de flota, cobertura, deudas y tiempos de entrega."},{property:"og:title",content:"Resumen — Choppi Flota"},{property:"og:description",content:"Indicadores de flota, cobertura, deudas y tiempos de entrega."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"}]}),component:Resumen});
-function Resumen(){const {perfil,esAdmin}=useAuth();const [tipo,setTipo]=useState<Tipo>("semana");const [mes,setMes]=useState(semanaActual);const cambiarTipo=(t:Tipo)=>{setTipo(t);setMes(t==="mes"?mesActual():semanaActual());};const {data:flota,error:fError}=useChoppers();const {data:deudas,error:dError}=useDebts();const activos=(flota??[]).filter(c=>c.estado==="Activo");const alertasStock=useAlertasStock();
+function Resumen(){
+ const {esAdmin}=useAuth();
+ // Por defecto la última semana completa: así la variación compara dos semanas cerradas.
+ const [tipo,setTipo]=useState<Tipo>("semana");const [mes,setMes]=useState(()=>sumarDias(semanaActual(),-7));
+ const cambiarTipo=(t:Tipo)=>{setTipo(t);setMes(t==="mes"?mesActual():sumarDias(semanaActual(),-7));};
+ const {data:flota,error:fError}=useChoppers();const {data:deudas,error:dError}=useDebts();const activos=(flota??[]).filter(c=>c.estado==="Activo");const alertasStock=useAlertasStock();
  // Comercios con fill rate bajo el umbral la semana pasada (con suficientes pedidos) y breaks fijos en horas pico.
  const sem=semanaPasada();const {data:metricasCom}=useMetricasComercios(sem.desde,sem.hasta);const {data:ajustes}=useAjustesOperacion();
- const fillBajo=(metricasCom??[]).filter(m=>m.con_fill_rate>=MIN_PEDIDOS_FILL&&m.fill_rate!=null&&Number(m.fill_rate)<(ajustes?.fill_rate_minimo??90)).length;
+ const fillMinimo=ajustes?.fill_rate_minimo??90;
+ const fillBajo=(metricasCom??[]).filter(m=>m.con_fill_rate>=MIN_PEDIDOS_FILL&&m.fill_rate!=null&&Number(m.fill_rate)<fillMinimo).length;
  const {data:turnos}=useTurnos();const {data:demanda}=useDemanda(semanaReunionActual());const choques=esAdmin?choquesDeBreak(activos,turnos,demanda).length:0;const {data:casosAbiertos}=useCasosAbiertos();
- const alerts=[{label:"Activos sin horario",value:activos.filter(c=>c.alerta_sin_horario).length,to:"/flota" as const},{label:"Días por confirmar",value:activos.filter(c=>c.alerta_por_confirmar).length,to:"/flota" as const},{label:"Choppers con deuda",value:new Set((deudas??[]).filter(d=>Number(d.saldo)>0).map(d=>d.chopper_id)).size,to:"/deudas" as const},{label:"Retirados con deuda",value:(deudas??[]).filter(d=>d.estado_deuda==="Retirado con deuda").length,to:"/deudas" as const},{label:"Cuotas pendientes",value:(deudas??[]).reduce((a,d)=>a+Number(d.cuotas_pendientes??0),0),to:"/deudas" as const},{label:"Cuotas vencidas por cobrar",value:formatUSD((deudas??[]).reduce((a,d)=>a+Number(d.monto_vencido??0),0)),to:"/deudas" as const},{label:"Saldo pendiente",value:formatUSD((deudas??[]).reduce((a,d)=>a+Number(d.saldo),0)),to:"/deudas" as const},...alertasStock,{label:`Comercios con fill rate bajo ${ajustes?.fill_rate_minimo??90} % (semana pasada)`,value:fillBajo,to:"/comercios" as const},...(esAdmin?[{label:"Breaks en horas pico",value:choques,to:"/turnos" as const}]:[]),{label:"Casos de calificación baja abiertos",value:casosAbiertos??0,to:"/incidencias" as const}];return <TipoCtx.Provider value={tipo}><AppLayout titulo="Resumen" breadcrumbs={["Inicio"]}><div className="space-y-8"><div><h2 className="text-2xl font-bold">{saludo()}, {perfil?.nombre||"bienvenido"}</h2><p className="text-sm text-muted-foreground first-letter:uppercase">{fechaLarga()}</p></div>{(fError||dError)&&<p role="alert" className="text-destructive">Algunos indicadores no se pudieron cargar.</p>}<SelectorMes mes={mes} onMes={setMes} tipo={tipo} onTipo={cambiarTipo}/><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"><div className="rounded-xl border bg-card p-5"><p className="text-sm text-muted-foreground">Choppers activos</p><p className="metric-value">{activos.length}</p><p className="mt-1 text-xs text-muted-foreground">Hoy</p><div className="mt-3 flex flex-wrap gap-2"><EnviarActivosSlack zona="caracas"/><EnviarActivosSlack zona="guarenas"/></div></div><ResumenEntregas mes={mes}/><TarjetaCancelados mes={mes}/></div><section><h3 className="mb-3 text-xl font-bold">Flota por ciudad</h3><div className="overflow-x-auto rounded-xl border bg-card"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-muted"><tr>{["Flota","Activos","Inactivos","Retirados","Fijos activos","Regulares activos","Horas semanales","Total"].map(t=><th key={t} className="p-3">{t}</th>)}</tr></thead><tbody>{FLOTAS.map(f=>{const rows=(flota??[]).filter(c=>c.flota===f.codigo);const active=rows.filter(c=>c.estado==="Activo");return <tr key={f.codigo} className="border-t"><th className="p-3">{f.nombre}</th><td className="p-3">{active.length}</td><td className="p-3">{rows.filter(c=>c.estado==="Inactivo").length}</td><td className="p-3">{rows.filter(c=>c.estado==="Retirado").length}</td><td className="p-3">{active.filter(c=>c.tipo==="Fijo").length}</td><td className="p-3">{active.filter(c=>c.tipo==="Regular").length}</td><td className="p-3">{active.reduce((a,c)=>a+Number(c.horas_semana),0)}</td><td className="p-3 font-bold">{rows.length}</td></tr>})}</tbody></table></div></section><section><h3 className="mb-3 text-xl font-bold">Alertas</h3><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{alerts.map(a=><Link key={a.label} to={a.to} search={a.to==="/flota"?{q:undefined}:{}} className="flex items-center justify-between rounded-xl border bg-card p-5 transition-colors hover:bg-muted"><span className="text-sm">{a.label}</span><strong className="text-lg">{a.value}</strong></Link>)}</div></section><TiemposPorEtapa mes={mes}/><LotesPeriodo mes={mes}/><PedidosCancelados mes={mes}/><HistoricoMensual mes={mes} onMes={setMes}/></div></AppLayout></TipoCtx.Provider>}
+ const conSaldo=(deudas??[]).filter(d=>Number(d.saldo)>0);
+ const areas:ResumenAreas={activos:activos.length,sinHorario:activos.filter(c=>c.alerta_sin_horario).length,porConfirmar:activos.filter(c=>c.alerta_por_confirmar).length,
+  saldo:conSaldo.reduce((a,d)=>a+Number(d.saldo),0),vencido:conSaldo.reduce((a,d)=>a+Number(d.monto_vencido??0),0),choppersConDeuda:new Set(conSaldo.map(d=>d.chopper_id)).size,
+  casosAbiertos:casosAbiertos??0,comerciosFillBajo:fillBajo,fillMinimo,alertasStock:alertasStock.reduce((a,x)=>a+Number(x.value||0),0)};
+ // Alertas con su gravedad: crítico = dinero vencido, stock negativo o pérdidas; atención = lo demás. Las que están en 0 no salen.
+ const retiradosConDeuda=(deudas??[]).filter(d=>d.estado_deuda==="Retirado con deuda").length;
+ const alertas:Alerta[]=([
+  {etiqueta:"Cuotas vencidas por cobrar",valor:formatUSD(areas.vencido),n:areas.vencido,nivel:"critico",to:"/deudas",area:"Cobranza"},
+  {etiqueta:"Retirados con deuda",valor:retiradosConDeuda,n:retiradosConDeuda,nivel:"critico",to:"/deudas",area:"Cobranza"},
+  {etiqueta:"Activos sin horario",valor:areas.sinHorario,n:areas.sinHorario,nivel:"atencion",to:"/flota",area:"Operación"},
+  {etiqueta:"Días por confirmar",valor:areas.porConfirmar,n:areas.porConfirmar,nivel:"atencion",to:"/flota",area:"Operación"},
+  ...(esAdmin?[{etiqueta:"Breaks en horas pico",valor:choques,n:choques,nivel:"atencion" as const,to:"/turnos",area:"Operación"}]:[]),
+  {etiqueta:`Comercios con fill rate bajo ${fillMinimo} % (semana pasada)`,valor:fillBajo,n:fillBajo,nivel:"atencion",to:"/comercios",area:"Calidad"},
+  {etiqueta:"Casos de calificación baja abiertos",valor:areas.casosAbiertos,n:areas.casosAbiertos,nivel:"atencion",to:"/incidencias",area:"Calidad"},
+  ...alertasStock.map(a=>({etiqueta:a.label,valor:a.value,n:Number(a.value||0),nivel:(/negativo|diferencia/i.test(a.label)?"critico":"atencion") as "critico"|"atencion",to:a.to,area:"Inventario"})),
+ ] as (Alerta&{n:number})[]).filter(a=>a.n>0);
+ const actual=tipo==="mes"?mesActual():semanaActual();
+ return <TipoCtx.Provider value={tipo}><AppLayout titulo="Resumen" breadcrumbs={["Inicio"]} acciones={<div className="flex flex-wrap gap-2"><EnviarActivosSlack zona="caracas"/><EnviarActivosSlack zona="guarenas"/></div>}><div className="space-y-6">
+  {(fError||dError)&&<p role="alert" className="text-destructive">Algunos indicadores no se pudieron cargar.</p>}
+  <SelectorMes mes={mes} onMes={setMes} tipo={tipo} onTipo={cambiarTipo}/>
+  <Tabs defaultValue="panel" className="space-y-6">
+   <TabsList><TabsTrigger value="panel">Panel</TabsTrigger><TabsTrigger value="detalle">Detalle de pedidos y flota</TabsTrigger></TabsList>
+   <TabsContent value="panel"><PanelEjecutivo tipo={tipo} periodo={mes} enCurso={mes===actual} areas={areas} alertas={alertas}/></TabsContent>
+   <TabsContent value="detalle" className="space-y-8">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"><div className="rounded-xl border bg-card p-5 shadow-card"><p className="text-sm text-muted-foreground">Choppers activos</p><p className="metric-value">{activos.length}</p><p className="mt-1 text-xs text-muted-foreground">Hoy</p></div><ResumenEntregas mes={mes}/><TarjetaCancelados mes={mes}/></div>
+    <section><h3 className="mb-3 text-xl font-bold">Flota por ciudad</h3><div className="overflow-x-auto rounded-xl border bg-card shadow-card"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-muted"><tr>{["Flota","Activos","Inactivos","Retirados","Fijos activos","Regulares activos","Horas semanales","Total"].map(t=><th key={t} className="p-3">{t}</th>)}</tr></thead><tbody>{FLOTAS.map(f=>{const rows=(flota??[]).filter(c=>c.flota===f.codigo);const active=rows.filter(c=>c.estado==="Activo");return <tr key={f.codigo} className="border-t"><th className="p-3">{f.nombre}</th><td className="p-3">{active.length}</td><td className="p-3">{rows.filter(c=>c.estado==="Inactivo").length}</td><td className="p-3">{rows.filter(c=>c.estado==="Retirado").length}</td><td className="p-3">{active.filter(c=>c.tipo==="Fijo").length}</td><td className="p-3">{active.filter(c=>c.tipo==="Regular").length}</td><td className="p-3">{active.reduce((a,c)=>a+Number(c.horas_semana),0)}</td><td className="p-3 font-bold">{rows.length}</td></tr>})}</tbody></table></div></section>
+    <TiemposPorEtapa mes={mes}/><LotesPeriodo mes={mes}/><PedidosCancelados mes={mes}/><HistoricoMensual mes={mes} onMes={setMes}/>
+   </TabsContent>
+  </Tabs>
+ </div></AppLayout></TipoCtx.Provider>}
 
 // ---------- Pedidos por mes ----------
 // Los contadores muestran el mes elegido (por defecto el actual: arrancan en 0 cada mes); los anteriores quedan en el histórico.
@@ -94,7 +132,7 @@ function ResumenEntregas({ mes }: { mes: string }) {
   const sinEstado = Number(asap?.sin_estado_origen ?? 0) + Number(prog?.sin_estado_origen ?? 0);
   const excluidos = (data?.excluidos ?? []).filter((x) => x.mes === mes);
   const tiempo = (f: typeof asap, titulo: string, detalle: string) => (
-    <div className="rounded-xl border bg-card p-5">
+    <div className="rounded-xl border bg-card shadow-card p-5">
       <p className="text-sm text-muted-foreground">{titulo}</p>
       <p className="metric-value">{minutos(f?.promedio_min)} <small className="text-sm font-normal">min</small></p>
       <p className="mt-1 text-xs text-muted-foreground">
@@ -105,7 +143,7 @@ function ResumenEntregas({ mes }: { mes: string }) {
   );
   return (
     <>
-      <div className="rounded-xl border bg-card p-5">
+      <div className="rounded-xl border bg-card shadow-card p-5">
         <p className="text-sm text-muted-foreground">Pedidos entregados</p>
         <p className="metric-value">{total}</p>
         <p className="mt-1 text-xs text-muted-foreground">ASAP {asap?.entregados ?? 0} · Programados {prog?.entregados ?? 0}</p>
@@ -129,7 +167,7 @@ function TarjetaCancelados({ mes }: { mes: string }) {
   const asap = fila("asap");
   const prog = fila("programmed");
   return (
-    <div className="rounded-xl border bg-card p-5">
+    <div className="rounded-xl border bg-card shadow-card p-5">
       <p className="text-sm text-muted-foreground">Pedidos cancelados</p>
       <p className="metric-value">{total?.cancelados ?? 0} <small className="text-sm font-normal text-muted-foreground">({porcentaje(total?.porcentaje_cancelados)})</small></p>
       <p className="mt-1 text-xs text-muted-foreground">
@@ -160,7 +198,7 @@ function TiemposPorEtapa({ mes }: { mes: string }) {
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {STAGES.map((s) => (
-          <div key={s.key} className="rounded-xl border bg-card p-4">
+          <div key={s.key} className="rounded-xl border bg-card shadow-card p-4">
             <p className="text-xs text-muted-foreground">{s.name}</p>
             <p className="text-xl font-bold">{minutos(fila?.[s.key])} <small className="text-xs font-normal">min</small></p>
             {s.key !== "espera_asignacion" && <p className="text-xs text-muted-foreground" title="Sin los pedidos con esta etapa justificada">Sin justificadas: {minutos(fila?.[`${s.key}_sin_justificadas`])} min</p>}
@@ -200,7 +238,7 @@ function PedidosCancelados({ mes }: { mes: string }) {
     <section>
       <h3 className="mb-3 text-xl font-bold">Pedidos cancelados · {textoMes(mes).toLowerCase()}</h3>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-        <div className="rounded-xl border bg-card p-4">
+        <div className="rounded-xl border bg-card shadow-card p-4">
           <p className="mb-2 text-sm font-semibold">Por motivo</p>
           <ul className="space-y-1 text-sm">
             {motivos.slice(0, 8).map(([m, n]) => (
@@ -208,7 +246,7 @@ function PedidosCancelados({ mes }: { mes: string }) {
             ))}
           </ul>
         </div>
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="bg-muted"><tr>{["Pedido", "Fecha", "Tipo", "Chopper", "Comercio", "Motivo"].map((t) => <th key={t} className="p-3">{t}</th>)}</tr></thead>
             <tbody>
@@ -246,7 +284,7 @@ function HistoricoMensual({ mes, onMes }: { mes: string; onMes: (m: string) => v
   return (
     <section>
       <h3 className="mb-3 text-xl font-bold">Histórico por {nombre}</h3>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="bg-muted"><tr>{[nombre === "mes" ? "Mes" : "Semana", "Pedidos", "Entregados", "ASAP prom.", "Programados prom.", "Cancelados"].map((t) => <th key={t} className="p-3">{t}</th>)}</tr></thead>
           <tbody>

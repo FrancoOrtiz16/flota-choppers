@@ -51,7 +51,7 @@ export function MotivosDemora() {
       </div>
       <JustificarDesde />
       {error && <p role="alert" className="text-destructive">No se pudieron cargar los motivos.</p>}
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
         <table className="w-full min-w-[860px] text-left text-sm">
           <thead className="bg-muted">
             <tr>{["Nombre", "Descripción", ...ETAPAS_TARDANZA.map((e) => e.nombre), "Activo", ""].map((c, i) => <th key={i} className="p-3">{c}</th>)}</tr>
@@ -83,7 +83,7 @@ function JustificarDesde() {
     onError: (e: Error) => toast.error(e.message),
   });
   return (
-    <form className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
+    <form className="flex flex-wrap items-end gap-3 rounded-xl border bg-card shadow-card p-4" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
       <label className="text-sm font-medium">Justificar tardanzas desde<Input aria-label="Justificar tardanzas desde" className="mt-1 w-44" type="date" required value={desde} disabled={!esAdmin} onChange={(e) => setDesde(e.target.value)} /></label>
       <p className="max-w-xl pb-2 text-sm text-muted-foreground">Las etapas sobre el máximo de los pedidos entregados antes de esta fecha no quedan pendientes ni salen en «Pendientes por justificar» ni en la Reunión. El Score y los promedios no cambian.</p>
       {esAdmin && <Button type="submit" variant="outline" disabled={guardar.isPending || desde === data?.justificar_desde}>Guardar</Button>}

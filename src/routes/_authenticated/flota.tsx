@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Users, Plus, MessageCircle, ArrowUpDown, AlertTriangle, Download, UserCheck, X } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { OperacionPanel } from "@/components/flota/OperacionPanel";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { ChopperForm } from "@/components/flota/ChopperForm";
 import { EstadoBadge, FlotaBadge, TipoBadge } from "@/components/flota/Badges";
@@ -106,6 +107,7 @@ function Flota() {
     <AppLayout titulo="Flota" breadcrumbs={["Inicio", "Flota"]}
       acciones={<div className="flex gap-2"><Button variant="outline" onClick={() => downloadCsv("flota.csv", filas.map(c => ({codigo:c.codigo,nombre:c.nombre,cedula:c.cedula,flota:c.flota,tipo:c.tipo,estado:c.estado,vehiculo:c.vehiculo,horas_semana:c.horas_semana,dias_semana:c.dias_semana,rotativo:rotativoTexto(c) ?? "",...Object.fromEntries(DIAS.map(d => [d.corto,turnoDeSemana(c,d.campo)]))})))}><Download className="mr-1 h-4 w-4" />CSV</Button><Button onClick={() => setNuevo(true)}><Plus className="mr-1 h-4 w-4" />Nuevo chopper</Button></div>}>
       <div className="space-y-4">
+        <OperacionPanel choppers={data ?? []} />
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex-wrap h-auto">
             <TabsTrigger value="todas">Todas ({vigentes.length})</TabsTrigger>

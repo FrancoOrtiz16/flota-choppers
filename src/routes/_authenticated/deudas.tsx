@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { AlertTriangle, CalendarClock, CalendarDays, Download, MessageCircle, Plus, Receipt } from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarClock, CalendarDays, Download, MessageCircle, Plus, Receipt } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import {
@@ -11,8 +11,10 @@ import { estadoCuotaClase, type CuotaEstado } from "@/lib/cuotas";
 import { useAgendaCobro } from "@/lib/cuotas-datos";
 import { AnularPagoDialog, DeudaDialog, PagoDialog } from "@/components/deudas/DeudasDialogs";
 import { CalendarioCuotasDialog, ProximaCuota } from "@/components/deudas/CalendarioCuotas";
+import { CobranzaPanel } from "@/components/deudas/CobranzaPanel";
 import { EtiquetaBadge } from "@/components/flota/Badges";
 import { EstadoVacio } from "@/components/EstadoVacio";
+import { KpiCard } from "@/components/panel/Panel";
 import { useAuth } from "@/lib/auth";
 import { FLOTAS } from "@/lib/flota";
 import { formatUSD, formatFecha } from "@/lib/format";
@@ -21,7 +23,7 @@ import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const PESTANAS = ["cobrar", "deudas", "pagos"] as const;
+const PESTANAS = ["panel", "cobrar", "deudas", "pagos"] as const;
 type Pestana = (typeof PESTANAS)[number];
 const SIN_FECHAS = "Sin fechas de cobro";
 
@@ -71,20 +73,22 @@ function Cobranza() {
       </div>}>
       <div className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card className="p-5"><p className="text-sm text-muted-foreground">Saldo pendiente</p><p className="metric-value">{formatUSD(activas.reduce((a, d) => a + Number(d.saldo), 0))}</p><p className="text-xs text-muted-foreground">{activas.length} deudas con saldo</p></Card>
-          <Card className="p-5"><p className="text-sm text-muted-foreground">Cuotas vencidas</p><p className={`metric-value ${vencido > 0 ? "text-state-error" : ""}`}>{formatUSD(vencido)}</p><p className="text-xs text-muted-foreground">{conVencidas} {conVencidas === 1 ? "chopper atrasado" : "choppers atrasados"}</p></Card>
-          <Card className="p-5"><p className="text-sm text-muted-foreground">Retirados con deuda</p><p className="metric-value text-destructive">{(deudas ?? []).filter((d) => d.estado_deuda === "Retirado con deuda").length}</p></Card>
-          <button type="button" className="rounded-xl border bg-card p-5 text-left transition-colors hover:bg-muted" onClick={() => { setFiltroDeudas(SIN_FECHAS); navigate({ search: { tab: "deudas" } }); }}>
+          <KpiCard titulo="Saldo pendiente" valor={formatUSD(activas.reduce((a, d) => a + Number(d.saldo), 0))} detalle={`${activas.length} deudas con saldo`} />
+          <KpiCard titulo="Cuotas vencidas" valor={formatUSD(vencido)} tono={vencido > 0 ? "critico" : "normal"} detalle={`${conVencidas} ${conVencidas === 1 ? "chopper atrasado" : "choppers atrasados"}`} />
+          <KpiCard titulo="Retirados con deuda" valor={(deudas ?? []).filter((d) => d.estado_deuda === "Retirado con deuda").length} tono={(deudas ?? []).some((d) => d.estado_deuda === "Retirado con deuda") ? "critico" : "normal"} />
+          <button type="button" className="rounded-xl border bg-card p-5 text-left shadow-card transition-colors hover:border-primary/60" onClick={() => { setFiltroDeudas(SIN_FECHAS); navigate({ search: { tab: "deudas" } }); }}>
             <p className="text-sm text-muted-foreground">Deudas sin fechas de cobro</p><p className={`metric-value ${sinFechas ? "text-state-inactivo" : ""}`}>{sinFechas}</p><p className="text-xs text-muted-foreground">Tienen cuotas pero no calendario. Toca para verlas.</p>
           </button>
         </div>
 
-        <Tabs value={tab ?? "cobrar"} onValueChange={(v) => navigate({ search: { tab: v as Pestana } })}>
+        <Tabs value={tab ?? "panel"} onValueChange={(v) => navigate({ search: { tab: v as Pestana } })}>
           <TabsList>
+            <TabsTrigger value="panel"><BarChart3 className="mr-1 h-4 w-4" />Panel</TabsTrigger>
             <TabsTrigger value="cobrar"><CalendarClock className="mr-1 h-4 w-4" />Por cobrar</TabsTrigger>
             <TabsTrigger value="deudas">Deudas</TabsTrigger>
             <TabsTrigger value="pagos">Pagos</TabsTrigger>
           </TabsList>
+          <TabsContent value="panel"><CobranzaPanel deudas={deudas} /></TabsContent>
           <TabsContent value="cobrar"><PorCobrar onAbonar={(debtId) => setAbono({ debtId })} onCalendario={abrirCalendario} deudas={deudas} /></TabsContent>
           <TabsContent value="deudas"><TablaDeudas deudas={deudas} filtro={filtroDeudas} onFiltro={setFiltroDeudas} onAbonar={(debtId) => setAbono({ debtId })} onCalendario={setCalendario} /></TabsContent>
           <TabsContent value="pagos"><TablaPagos deudas={deudas} /></TabsContent>
@@ -132,7 +136,7 @@ function PorCobrar({ deudas, onAbonar, onCalendario }: { deudas: Debt[] | undefi
           <h3 className={`flex items-center gap-2 font-semibold ${titulo === "Vencidas" ? "text-state-error" : ""}`}>
             {titulo === "Vencidas" && <AlertTriangle className="h-4 w-4" />}{titulo} · {lista.length} · {formatUSD(lista.reduce((a, q) => a + Number(q.monto), 0))}
           </h3>
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="bg-muted"><tr>{["Fecha de cobro", "Chopper", "Deuda", "Cuota", "Monto", "Estado", ""].map((x) => <th key={x} className="p-3">{x}</th>)}</tr></thead>
               <tbody>
@@ -178,7 +182,7 @@ function TablaDeudas({ deudas, filtro, onFiltro, onAbonar, onCalendario }: { deu
         <Select value={concepto} onValueChange={setConcepto}><SelectTrigger className="w-44" aria-label="Concepto"><SelectValue /></SelectTrigger><SelectContent>{["Todos", ...CONCEPTOS_DEUDA].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select>
         <Button variant="outline" size="sm" className="ml-auto" onClick={() => downloadCsv("deudas.csv", filtradas)}><Download />CSV</Button>
       </div>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
         <table className="w-full min-w-[900px] text-left text-sm">
           <thead className="bg-muted"><tr>{["Deuda", "Chopper", "Concepto / bolso", "Cuotas y próxima fecha", "Pagado", "Saldo", "Estado", ""].map((x) => <th key={x} className="p-3">{x}</th>)}</tr></thead>
           <tbody>
@@ -219,7 +223,7 @@ function TablaPagos({ deudas }: { deudas: Debt[] | undefined }) {
       </div>
       {error && <p role="alert" className="text-destructive">No se pudieron cargar los pagos.</p>}
       {isLoading ? <p>Cargando…</p> : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-muted"><tr>{["Fecha", "Deuda / chopper", "Monto", "Método", "Referencia", "Estado", ""].map((x) => <th className="p-3" key={x}>{x}</th>)}</tr></thead>
             <tbody>

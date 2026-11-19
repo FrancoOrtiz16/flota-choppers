@@ -58,7 +58,7 @@ export function EstandaresVigencia() {
   const formulario = (e: Estandar | null, nuevo: boolean) => (
     <form
       key={nuevo ? `nuevo-${vigente?.id ?? ""}` : e!.id}
-      className="space-y-3 rounded-xl border bg-card p-4"
+      className="space-y-3 rounded-xl border bg-card shadow-card p-4"
       onSubmit={(ev) => { ev.preventDefault(); guardar.mutate({ id: nuevo ? undefined : e!.id, valores: leer(ev.currentTarget) }); }}
     >
       <div className="flex flex-wrap items-end justify-between gap-3">

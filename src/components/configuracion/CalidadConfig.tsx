@@ -34,7 +34,7 @@ type Guardar = ReturnType<typeof useGuardar>;
 type TemaComentario = Database["public"]["Tables"]["temas_comentario"]["Row"];
 
 function Seccion({ titulo, ayuda, children }: { titulo: string; ayuda: string; children: ReactNode }) {
-  return <section className="space-y-3 rounded-xl border bg-card p-5"><div><h3 className="text-lg font-bold">{titulo}</h3><p className="text-sm text-muted-foreground">{ayuda}</p></div>{children}</section>;
+  return <section className="space-y-3 rounded-xl border bg-card shadow-card p-5"><div><h3 className="text-lg font-bold">{titulo}</h3><p className="text-sm text-muted-foreground">{ayuda}</p></div>{children}</section>;
 }
 
 // Configuración → Calidad: tipos de incidencia, escaleras de consecuencias (Fijos — Anexo G y Regulares — Anexo B),

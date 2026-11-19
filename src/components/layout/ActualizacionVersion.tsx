@@ -88,7 +88,7 @@ export function ActualizacionVersion() {
   if (!nueva) return null;
   return (
     <div role="alert" className="fixed inset-x-0 bottom-0 z-[100] flex justify-center p-4">
-      <div className="flex max-w-xl flex-wrap items-center gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-lg">
+      <div className="flex max-w-xl flex-wrap items-center gap-3 rounded-xl border bg-card shadow-card p-4 text-card-foreground shadow-lg">
         <RefreshCw className="size-5 shrink-0 text-primary" aria-hidden />
         <p className="flex-1 text-sm">
           <b>Hay una nueva versión de Choppi Flota.</b> La página se actualizará en {Math.max(segundos, 0)} s. Guarda lo que estés editando.

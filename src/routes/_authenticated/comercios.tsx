@@ -8,6 +8,7 @@ import { MIN_PEDIDOS_FILL, ZONAS_COMERCIO, pctJustificadasComercio, useComercios
 import { useAjustesOperacion } from "@/lib/cobertura";
 import { AgregarComercios } from "@/components/comercios/AgregarComercios";
 import { ImportarFichas } from "@/components/comercios/ImportarFichas";
+import { CalidadPanel } from "@/components/comercios/CalidadPanel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -80,13 +81,15 @@ function Comercios() {
           <label className="flex items-center gap-2 pb-2 text-sm"><Checkbox checked={todos} onCheckedChange={(v) => setTodos(v === true)} />Incluir comercios sin pedidos en el rango</label>
         </Card>
 
+        <CalidadPanel desde={rango.desde} hasta={rango.hasta} metricas={metricas} minimo={minimo} />
+
         {ranking.length > 0 && (
           <section className="space-y-2">
             <h2 className="flex items-center gap-2 text-xl font-bold"><PackageX className="h-5 w-5 text-state-error" />Fill rate más bajo</h2>
             <p className="text-sm text-muted-foreground">Comercios con al menos {MIN_PEDIDOS_FILL} pedidos con productos en el rango. Bajo {minimo} % (Configuración) se marca en rojo y sale en las alertas del Resumen.</p>
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
               {ranking.map((f, i) => (
-                <Link key={f.comercio} to="/comercios/$id" params={{ id: f.id ?? "" }} disabled={!f.id} className="rounded-xl border bg-card p-3 hover:bg-muted">
+                <Link key={f.comercio} to="/comercios/$id" params={{ id: f.id ?? "" }} disabled={!f.id} className="rounded-xl border bg-card shadow-card p-3 hover:bg-muted">
                   <p className="text-xs text-muted-foreground">#{i + 1} · {f.zona || "Sin zona"}</p>
                   <p className="truncate font-medium" title={f.comercio}>{f.comercio}</p>
                   <p className={`metric-value text-xl ${colorFill(f.fill_rate)}`}>{fmt(f.fill_rate)} %</p>

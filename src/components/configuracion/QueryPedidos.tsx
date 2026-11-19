@@ -52,7 +52,7 @@ export function QueryPedidos() {
         <p className="max-w-3xl text-sm text-muted-foreground">La consulta SQL vigente que genera el JSON de pedidos para la página Tiempos. Cópiala desde aquí para que todos usen la misma versión; cada cambio queda como versión nueva con su nota.</p>
       </div>
       {error && <p role="alert" className="text-destructive">No se pudo cargar la query.</p>}
-      <section className="space-y-3 rounded-xl border bg-card p-5">
+      <section className="space-y-3 rounded-xl border bg-card shadow-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm">
             {vigente

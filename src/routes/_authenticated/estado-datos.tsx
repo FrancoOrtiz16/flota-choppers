@@ -166,7 +166,7 @@ function EstadoDatos() {
 function Indicador({ titulo, detalle, icono: Icono, valor, activo, onClick }: { titulo: string; detalle: string; icono: LucideIcon; valor: number | undefined; activo: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={activo}
-      className={cn("flex items-start justify-between gap-3 rounded-xl border bg-card p-5 text-left transition-colors hover:bg-muted", activo && "border-primary ring-1 ring-primary")}>
+      className={cn("flex items-start justify-between gap-3 rounded-xl border bg-card shadow-card p-5 text-left transition-colors hover:bg-muted", activo && "border-primary ring-1 ring-primary")}>
       <span>
         <span className="block text-sm font-medium">{titulo}</span>
         <span className="mt-1 block text-xs text-muted-foreground">{detalle}</span>
