@@ -6360,6 +6360,9 @@ export type Database = {
           comercio: string
           creado_at: string
           faltantes: Json
+          fill_rate_mes: number
+          fill_rate_mes_anterior: number
+          mes: string
           pedido_id: string
           productos_pedidos: number
           productos_surtidos: number
@@ -6411,7 +6414,11 @@ export type Database = {
       }
       fill_rate_tendencia: {
         Args: { _comercio?: string; _desde: string; _hasta: string }
-        Returns: { fill_rate: number; pedidos: number; semana: string }[]
+        Returns: {
+          fill_rate: number
+          pedidos: number
+          semana: string
+        }[]
       }
       fuera_de_turno: {
         Args: { _chopper: string; _t: string }
@@ -6506,6 +6513,7 @@ export type Database = {
           productos: Json
         }[]
       }
+      puede_ver_fill_rate: { Args: never; Returns: boolean }
       recalcular_lotes: { Args: { _claves?: string[] }; Returns: number }
       recibir_postulacion_basica: { Args: { _datos: Json }; Returns: undefined }
       registrar_conteo_stock: {
