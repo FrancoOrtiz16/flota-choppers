@@ -323,6 +323,20 @@
       "when": 1795017798813,
       "tag": "0045_avisos_faltantes_pedido",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1795017858813,
+      "tag": "0046_faltantes_fill_rate_mensual",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795017918813,
+      "tag": "0047_rol_fill_rate",
+      "breakpoints": true
     }
   ]
 }

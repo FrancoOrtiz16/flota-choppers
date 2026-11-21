@@ -22,7 +22,16 @@ type Faltante = { clave: string; producto: string; sku: string; cantidad_pedida:
 type PorAvisar = {
   pedido_id: string; codigo_pedido: string; comercio: string | null; chopper_nombre: string | null; creado_at: string | null;
   productos_surtidos: number | null; productos_pedidos: number | null; faltantes: Faltante[]; reemplazos: { producto: string; reemplazo: string }[];
+  // Fill rate del comercio en el mes del pedido y en el anterior (misma regla que Comercios).
+  mes: string | null; fill_rate_mes: number | null; fill_rate_mes_anterior: number | null;
 };
+
+// «noviembre» a partir de 2026-11-01; con anterior = true, el mes previo.
+function nombreMes(mes: string, anterior = false) {
+  const [a, m] = mes.split("-").map(Number) as [number, number];
+  return new Date(Date.UTC(a, m - 1 - (anterior ? 1 : 0), 15)).toLocaleDateString("es-VE", { month: "long", timeZone: "UTC" });
+}
+const porcentaje = (v: number | null) => (v == null ? "sin datos" : `${Number(v).toLocaleString("es-VE", { maximumFractionDigits: 1 })} %`);
 
 // DD/MM/YYYY h:mm a, en hora de Caracas.
 function fecha(iso: string | null) {
@@ -44,6 +53,7 @@ function mensaje(p: PorAvisar) {
     ...p.faltantes.map((f) => `• ${f.producto} — pedido: ${cantidad(f.cantidad_pedida)}`),
     `Surtido: ${p.productos_surtidos ?? "—"} de ${p.productos_pedidos ?? "—"} productos`,
   ];
+  if (p.mes) lineas.push(`Fill rate de ${p.comercio || "este comercio"} en ${nombreMes(p.mes)}: ${porcentaje(p.fill_rate_mes)} (${nombreMes(p.mes, true)}: ${porcentaje(p.fill_rate_mes_anterior)})`);
   if (p.reemplazos.length) lineas.push(`Reemplazos: ${p.reemplazos.map((r) => `${r.producto} → ${r.reemplazo}`).join("; ")}`);
   return lineas.join("\n");
 }

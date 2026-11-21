@@ -23,6 +23,7 @@ import {
   ChevronDown,
   Bike,
   SearchCheck,
+  Gauge,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
+import { NOMBRE_ROL, RUTA_FILL_RATE } from "@/lib/roles";
 import { semanaPasada } from "@/lib/feedback";
 import { useConteoPendientes } from "@/lib/tardanzas";
 import { ThemeToggle } from "@/lib/theme";
@@ -50,6 +52,8 @@ type NavGrupo = { id: string; label: string; items: NavItem[] };
 
 // Menú agrupado por área. Cada grupo es un acordeón: se abre solo el del módulo actual (y los que el usuario deje abiertos).
 const INICIO: NavItem = { to: "/", label: "Resumen", icon: LayoutDashboard, descripcion: "Panel ejecutivo: indicadores clave, tendencias y alertas de toda la operación." };
+// Única página del rol fill_rate; el personal la ve en «Día a día».
+const FILL_RATE: NavItem = { to: RUTA_FILL_RATE, label: "Fill rate", icon: Gauge, descripcion: "Fill rate de los comercios: evolución, comercios bajo el mínimo, productos no encontrados y pedidos con faltantes." };
 const GRUPOS: NavGrupo[] = [
   { id: "operacion", label: "Día a día", items: [
     { to: "/flota", label: "Flota", icon: Bike, descripcion: "Choppers, su estado, horario y desempeño de la semana." },
@@ -57,6 +61,7 @@ const GRUPOS: NavGrupo[] = [
     { to: "/asistencia", label: "Asistencia", icon: CalendarCheck, soloAdmin: true, descripcion: "Asistencia de los choppers fijos a sus turnos." },
     { to: "/mapas", label: "Mapas", icon: Map, descripcion: "Cobertura por zona y zonas operativas de los choppers." },
     { to: "/comercios", label: "Comercios", icon: Store, descripcion: "Calidad por comercio: fill rate, tiempos, faltantes y fichas operativas." },
+    FILL_RATE,
   ] },
   { id: "seguimiento", label: "Pedidos y desempeño", items: [
     { to: "/tiempos", label: "Tiempos (cargar pedidos)", icon: Timer, descripcion: "Carga de pedidos desde JSON con sus tiempos por etapa y productos." },
@@ -94,12 +99,13 @@ function leerGrupos(): string[] {
 function guardarGrupos(ids: string[]) { try { localStorage.setItem(CLAVE_GRUPOS, JSON.stringify(ids)); } catch { /* sin almacenamiento: no pasa nada */ } }
 
 function NavLinks({ onNavigate, colapsada }: { onNavigate?: () => void; colapsada?: boolean }) {
-  const { esAdmin, rol } = useAuth();
+  const { esAdmin, esPersonal, rol } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const soloFillRate = rol === "fill_rate";
   // Feedback: tardanzas de la semana pasada que faltan por justificar antes de la reunión.
   const semana = semanaPasada();
-  const { data: pendientes } = useConteoPendientes(semana.desde, semana.hasta, !!rol);
-  const grupos = GRUPOS.map((g) => ({ ...g, items: g.items.filter((i) => !i.soloAdmin || esAdmin) })).filter((g) => g.items.length > 0);
+  const { data: pendientes } = useConteoPendientes(semana.desde, semana.hasta, esPersonal);
+  const grupos = soloFillRate ? [] : GRUPOS.map((g) => ({ ...g, items: g.items.filter((i) => !i.soloAdmin || esAdmin) })).filter((g) => g.items.length > 0);
   const grupoActual = grupos.find((g) => g.items.some((i) => esActivo(i.to, pathname)))?.id;
   const [abiertos, setAbiertos] = useState<string[]>(() => leerGrupos());
   const alternar = (id: string, abrir: boolean) => setAbiertos((prev) => {
@@ -143,7 +149,7 @@ function NavLinks({ onNavigate, colapsada }: { onNavigate?: () => void; colapsad
   if (colapsada) {
     return (
       <nav className="flex flex-col gap-1 p-2" aria-label="Menú principal">
-        {enlace(INICIO)}
+        {enlace(soloFillRate ? FILL_RATE : INICIO)}
         {grupos.map((g) => (
           <div key={g.id} className="flex flex-col gap-1 border-t border-sidebar-border pt-1">{g.items.map((i) => enlace(i))}</div>
         ))}
@@ -153,7 +159,7 @@ function NavLinks({ onNavigate, colapsada }: { onNavigate?: () => void; colapsad
 
   return (
     <nav className="flex flex-col gap-1 p-2" aria-label="Menú principal">
-      {enlace(INICIO)}
+      {enlace(soloFillRate ? FILL_RATE : INICIO)}
       {grupos.map((g) => {
         const abierto = abiertos.includes(g.id) || g.id === grupoActual;
         const tieneFeedback = g.items.some((i) => i.to === "/feedback");
@@ -280,7 +286,7 @@ export function AppLayout({
             <p className="truncate text-sm font-semibold md:hidden">{titulo}</p>
           </div>
 
-          <form onSubmit={buscar} className="order-last w-full md:order-none md:w-64">
+          {rol !== "fill_rate" && <form onSubmit={buscar} className="order-last w-full md:order-none md:w-64">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
@@ -291,7 +297,7 @@ export function AppLayout({
                 className="rounded-full bg-muted pl-8"
               />
             </div>
-          </form>
+          </form>}
 
           <ThemeToggle />
 
@@ -306,7 +312,7 @@ export function AppLayout({
                 <div className="truncate font-medium">{perfil?.nombre || "Usuario"}</div>
                 <div className="truncate text-xs font-normal text-muted-foreground">{perfil?.email}</div>
                 <div className="mt-1 text-xs font-normal text-primary">
-                  {rol === "admin" ? "Administrador" : "Soporte"}
+                  {rol ? NOMBRE_ROL[rol] : "Sin rol"}
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />

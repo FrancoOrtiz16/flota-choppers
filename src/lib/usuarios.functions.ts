@@ -1,12 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { ROLES } from "@/lib/roles";
 
 const crearSchema = z.object({
   nombre: z.string().min(2),
   email: z.string().email(),
   password: z.string().min(8),
-  rol: z.enum(["admin", "soporte"]),
+  rol: z.enum(ROLES),
 });
 
 async function verificarAdmin(supabase: { rpc: (fn: string, args: unknown) => Promise<{ data: unknown }> }, userId: string) {
@@ -48,7 +49,7 @@ export const crearUsuario = createServerFn({ method: "POST" })
 export const cambiarRol = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ userId: z.string().uuid(), rol: z.enum(["admin", "soporte"]) }).parse(input),
+    z.object({ userId: z.string().uuid(), rol: z.enum(ROLES) }).parse(input),
   )
   .handler(async ({ data, context }) => {
     await verificarAdmin(context.supabase as never, context.userId);

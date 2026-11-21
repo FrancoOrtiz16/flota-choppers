@@ -4,7 +4,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { limpiarRecuperacion, marcarRecuperacion } from "@/lib/recuperacion";
 
-export type AppRole = "admin" | "soporte";
+import { rolPrincipal, type AppRole } from "@/lib/roles";
+
+export type { AppRole };
 
 export type Perfil = {
   id: string;
@@ -21,6 +23,8 @@ type AuthValue = {
   rol: AppRole | null;
   cargando: boolean;
   esAdmin: boolean;
+  // admin o soporte: el personal del panel (el rol fill_rate no lo es).
+  esPersonal: boolean;
   refrescar: () => Promise<void>;
 };
 
@@ -31,6 +35,7 @@ const AuthContext = createContext<AuthValue>({
   rol: null,
   cargando: true,
   esAdmin: false,
+  esPersonal: false,
   refrescar: async () => {},
 });
 
@@ -47,8 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.from("user_roles").select("role").eq("user_id", userId),
     ]);
     setPerfil((perfilData as Perfil | null) ?? null);
-    const roles = (rolesData ?? []).map((r) => r.role as AppRole);
-    setRol(roles.includes("admin") ? "admin" : (roles[0] ?? null));
+    setRol(rolPrincipal((rolesData ?? []).map((r) => r.role)));
   };
 
   useEffect(() => {
@@ -100,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         rol,
         cargando,
         esAdmin: rol === "admin",
+        esPersonal: rol === "admin" || rol === "soporte",
         refrescar,
       }}
     >

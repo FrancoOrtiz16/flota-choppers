@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatFechaHora } from "@/lib/format";
 import { crearUsuario, cambiarRol, cambiarEstadoUsuario } from "@/lib/usuarios.functions";
+import { NOMBRE_ROL, ROLES, type AppRole } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,7 +47,7 @@ const esquema = z.object({
   nombre: z.string().min(2, "Escribe el nombre completo"),
   email: z.string().email("Correo inválido"),
   password: z.string().min(8, "Mínimo 8 caracteres"),
-  rol: z.enum(["admin", "soporte"]),
+  rol: z.enum(ROLES),
 });
 type FormUsuario = z.infer<typeof esquema>;
 
@@ -76,7 +77,7 @@ type Fila = {
   email: string;
   activo: boolean;
   ultimo_acceso: string | null;
-  rol: "admin" | "soporte" | null;
+  rol: AppRole | null;
 };
 
 function UsuariosPage() {
@@ -125,7 +126,7 @@ function UsuariosPage() {
   });
 
   const mutRol = useMutation({
-    mutationFn: (v: { userId: string; rol: "admin" | "soporte" }) => rolFn({ data: v }),
+    mutationFn: (v: { userId: string; rol: AppRole }) => rolFn({ data: v }),
     onSuccess: () => {
       toast.success("Rol actualizado");
       void queryClient.invalidateQueries({ queryKey: ["usuarios"] });
@@ -199,14 +200,13 @@ function UsuariosPage() {
                   <TableCell>
                     <Select
                       value={u.rol ?? "soporte"}
-                      onValueChange={(v) => mutRol.mutate({ userId: u.id, rol: v as "admin" | "soporte" })}
+                      onValueChange={(v) => mutRol.mutate({ userId: u.id, rol: v as AppRole })}
                     >
-                      <SelectTrigger className="w-36">
+                      <SelectTrigger className="w-48">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="admin">Administrador</SelectItem>
-                        <SelectItem value="soporte">Soporte</SelectItem>
+                        {ROLES.map((r) => <SelectItem key={r} value={r}>{NOMBRE_ROL[r]}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </TableCell>
@@ -286,16 +286,18 @@ function UsuariosPage() {
               <Label htmlFor="rol">Rol</Label>
               <Select
                 value={form.watch("rol")}
-                onValueChange={(v) => form.setValue("rol", v as "admin" | "soporte")}
+                onValueChange={(v) => form.setValue("rol", v as AppRole)}
               >
                 <SelectTrigger id="rol">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="admin">Administrador</SelectItem>
-                  <SelectItem value="soporte">Soporte</SelectItem>
+                  {ROLES.map((r) => <SelectItem key={r} value={r}>{NOMBRE_ROL[r]}</SelectItem>)}
                 </SelectContent>
               </Select>
+              {form.watch("rol") === "fill_rate" && (
+                <p className="text-xs text-muted-foreground">Solo verá la página Fill rate de los comercios; no tiene acceso a choppers, pedidos ni cobranza.</p>
+              )}
             </div>
           </form>
           <DialogFooter>

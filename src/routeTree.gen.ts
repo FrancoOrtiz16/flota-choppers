@@ -23,6 +23,7 @@ import { Route as AuthenticatedDeudasRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedDocumentosRouteImport } from './routes/_authenticated/documentos'
 import { Route as AuthenticatedEstadoDatosRouteImport } from './routes/_authenticated/estado-datos'
 import { Route as AuthenticatedFeedbackRouteImport } from './routes/_authenticated/feedback'
+import { Route as AuthenticatedFillRateRouteImport } from './routes/_authenticated/fill-rate'
 import { Route as AuthenticatedFlotaRouteImport } from './routes/_authenticated/flota'
 import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
 import { Route as AuthenticatedIncidenciasRouteImport } from './routes/_authenticated/incidencias'
@@ -115,6 +116,11 @@ const AuthenticatedEstadoDatosRoute =
 const AuthenticatedFeedbackRoute = AuthenticatedFeedbackRouteImport.update({
   id: '/feedback',
   path: '/feedback',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFillRateRoute = AuthenticatedFillRateRouteImport.update({
+  id: '/fill-rate',
+  path: '/fill-rate',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedFlotaRoute = AuthenticatedFlotaRouteImport.update({
@@ -248,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/documentos': typeof AuthenticatedDocumentosRoute
   '/estado-datos': typeof AuthenticatedEstadoDatosRoute
   '/feedback': typeof AuthenticatedFeedbackRoute
+  '/fill-rate': typeof AuthenticatedFillRateRoute
   '/flota': typeof AuthenticatedFlotaRoute
   '/historial': typeof AuthenticatedHistorialRoute
   '/incidencias': typeof AuthenticatedIncidenciasRoute
@@ -284,6 +291,7 @@ export interface FileRoutesByTo {
   '/documentos': typeof AuthenticatedDocumentosRoute
   '/estado-datos': typeof AuthenticatedEstadoDatosRoute
   '/feedback': typeof AuthenticatedFeedbackRoute
+  '/fill-rate': typeof AuthenticatedFillRateRoute
   '/flota': typeof AuthenticatedFlotaRoute
   '/historial': typeof AuthenticatedHistorialRoute
   '/incidencias': typeof AuthenticatedIncidenciasRoute
@@ -323,6 +331,7 @@ export interface FileRoutesById {
   '/_authenticated/documentos': typeof AuthenticatedDocumentosRoute
   '/_authenticated/estado-datos': typeof AuthenticatedEstadoDatosRoute
   '/_authenticated/feedback': typeof AuthenticatedFeedbackRoute
+  '/_authenticated/fill-rate': typeof AuthenticatedFillRateRoute
   '/_authenticated/flota': typeof AuthenticatedFlotaRoute
   '/_authenticated/historial': typeof AuthenticatedHistorialRoute
   '/_authenticated/incidencias': typeof AuthenticatedIncidenciasRoute
@@ -363,6 +372,7 @@ export interface FileRouteTypes {
     | '/documentos'
     | '/estado-datos'
     | '/feedback'
+    | '/fill-rate'
     | '/flota'
     | '/historial'
     | '/incidencias'
@@ -399,6 +409,7 @@ export interface FileRouteTypes {
     | '/documentos'
     | '/estado-datos'
     | '/feedback'
+    | '/fill-rate'
     | '/flota'
     | '/historial'
     | '/incidencias'
@@ -437,6 +448,7 @@ export interface FileRouteTypes {
     | '/_authenticated/documentos'
     | '/_authenticated/estado-datos'
     | '/_authenticated/feedback'
+    | '/_authenticated/fill-rate'
     | '/_authenticated/flota'
     | '/_authenticated/historial'
     | '/_authenticated/incidencias'
@@ -575,6 +587,13 @@ declare module '@tanstack/react-router' {
       path: '/feedback'
       fullPath: '/feedback'
       preLoaderRoute: typeof AuthenticatedFeedbackRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/fill-rate': {
+      id: '/_authenticated/fill-rate'
+      path: '/fill-rate'
+      fullPath: '/fill-rate'
+      preLoaderRoute: typeof AuthenticatedFillRateRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/flota': {
@@ -743,6 +762,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDocumentosRoute: typeof AuthenticatedDocumentosRoute
   AuthenticatedEstadoDatosRoute: typeof AuthenticatedEstadoDatosRoute
   AuthenticatedFeedbackRoute: typeof AuthenticatedFeedbackRoute
+  AuthenticatedFillRateRoute: typeof AuthenticatedFillRateRoute
   AuthenticatedFlotaRoute: typeof AuthenticatedFlotaRoute
   AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
   AuthenticatedIncidenciasRoute: typeof AuthenticatedIncidenciasRoute
@@ -770,6 +790,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDocumentosRoute: AuthenticatedDocumentosRoute,
   AuthenticatedEstadoDatosRoute: AuthenticatedEstadoDatosRoute,
   AuthenticatedFeedbackRoute: AuthenticatedFeedbackRoute,
+  AuthenticatedFillRateRoute: AuthenticatedFillRateRoute,
   AuthenticatedFlotaRoute: AuthenticatedFlotaRoute,
   AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,
   AuthenticatedIncidenciasRoute: AuthenticatedIncidenciasRoute,

@@ -6368,6 +6368,51 @@ export type Database = {
       }
       fecha_hora_o_nula: { Args: { _t: string }; Returns: string }
       fecha_o_nula: { Args: { _t: string }; Returns: string }
+      fill_rate_comercios: {
+        Args: { _desde: string; _desde_anterior?: string; _hasta: string }
+        Returns: {
+          comercio: string
+          comercio_id: string
+          fill_rate: number
+          fill_rate_anterior: number
+          no_encontrados: number
+          pedidos: number
+          pedidos_anterior: number
+          pedidos_con_faltantes: number
+          productos_pedidos: number
+          productos_surtidos: number
+          zona: string
+        }[]
+      }
+      fill_rate_faltantes: {
+        Args: { _comercio?: string; _desde: string; _hasta: string }
+        Returns: {
+          comercio: string
+          en_alerta: boolean
+          pedidos: number
+          producto: string
+          producto_clave: string
+          sku: string
+          ultima: string
+        }[]
+      }
+      fill_rate_minimo: { Args: never; Returns: number }
+      fill_rate_pedidos: {
+        Args: { _comercio: string; _desde: string; _hasta: string }
+        Returns: {
+          codigo_pedido: string
+          creado_at: string
+          faltantes: Json
+          fill_rate: number
+          productos_pedidos: number
+          productos_surtidos: number
+          reemplazos: Json
+        }[]
+      }
+      fill_rate_tendencia: {
+        Args: { _comercio?: string; _desde: string; _hasta: string }
+        Returns: { fill_rate: number; pedidos: number; semana: string }[]
+      }
       fuera_de_turno: {
         Args: { _chopper: string; _t: string }
         Returns: boolean
@@ -6581,7 +6626,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "soporte"
+      app_role: "admin" | "soporte" | "fill_rate"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -6709,7 +6754,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "soporte"],
+      app_role: ["admin", "soporte", "fill_rate"],
     },
   },
 } as const
