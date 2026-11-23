@@ -30,7 +30,8 @@ export async function obtenerTiempos(token: string): Promise<TiemposPublicos> {
     nombre: c.nombre.trim().split(/\s+/)[0] ?? "",
     codigo: c.codigo,
     vehiculo: c.vehiculo,
-    pedidos: pedidos.data ?? [],
+    // El chopper ve su calificación, nunca el comentario del cliente: se quita aquí para que no salga del servidor.
+    pedidos: (pedidos.data ?? []).map((p) => ({ ...p, comentario_cliente: null })),
     soltados: (soltados.data ?? []).map((s) => s.orders?.creado_at ?? s.orders?.created_at ?? null),
     standards: standards.data ?? [],
     modelo: modelo.data ?? [],
