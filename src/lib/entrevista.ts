@@ -131,8 +131,8 @@ export function useEntrevista(candidatoId: string | null) {
 export function filaEntrevista(r: Respuestas) {
   const ev = evaluar(r);
   return {
-    respuestas: r as unknown as Json,
-    puntajes: ev.puntajes as Json,
+    respuestas: r as unknown as NonNullable<Json>,
+    puntajes: ev.puntajes as NonNullable<Json>,
     total: ev.total,
     decision_sugerida: ev.sugerida,
     decision_final: r.decision_final ?? ev.sugerida,

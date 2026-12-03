@@ -64,7 +64,7 @@ function Contenido({ c, iniciar, onCerrar, onEtapaCambiada }: { c: Candidato; in
 
   const crear = useCallback(async () => {
     setCreando(true);
-    const { error } = await supabase.from("entrevistas").insert({ candidato_id: c.id, respuestas: respuestasVacias() as unknown as Json });
+    const { error } = await supabase.from("entrevistas").insert({ candidato_id: c.id, respuestas: respuestasVacias() as unknown as NonNullable<Json> });
     // Si otra pestaña la creó primero, se continúa la misma.
     if (error && !error.message.includes("entrevistas_candidato_id_key")) toast.error(traducirErrorReclutamiento(error.message));
     await qc.invalidateQueries({ queryKey: ["reclutamiento", "entrevista", c.id] });
