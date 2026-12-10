@@ -43,6 +43,7 @@ export const average = (values:(number|null|undefined)[]) => { const valid=value
 export function downloadCsv(filename:string, rows:Record<string,unknown>[]) { if(!rows.length) return; const keys=Object.keys(rows[0] ?? {}); const esc=(v:unknown)=>{ let s=String(v??""); if(/^[=+\-@\t\r]/.test(s)) s="'"+s; return `"${s.replaceAll('"','""')}"`; }; const text='\uFEFF'+[keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\r\n'); const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
 export const isoToday=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Caracas"});
 // Fase 4: catálogos de Bolsos y Deudas (mismos valores que los CHECK de debts y payments).
+export const CONCEPTO_KIT = "Kit de equipamiento";
 export const CONCEPTOS_DEUDA = ["Bolso","Camisa","Chaqueta","Adelanto","Daño a mercancía","Merma de stock","Otro"] as const;
 // El bolso (mochila de reparto) es solo de motos; los carros tienen el resto de conceptos y no llevan estado del bolso.
 export const conceptosPara = (vehiculo: string | null | undefined) => vehiculo === "Carro" ? CONCEPTOS_DEUDA.filter((c) => c !== "Bolso") : CONCEPTOS_DEUDA;

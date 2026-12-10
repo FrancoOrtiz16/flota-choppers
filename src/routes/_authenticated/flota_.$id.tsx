@@ -161,7 +161,7 @@ function Ficha() {
               <TabsContent value="plan"><PlanMejora chopperId={id} /></TabsContent>
             </Tabs>
           </TabsContent>
-          <TabsContent value="deudas"><DeudasChopper chopperId={id} vehiculo={c.vehiculo} /></TabsContent>
+          <TabsContent value="deudas"><DeudasChopper chopperId={id} vehiculo={c.vehiculo} estado={c.estado} /></TabsContent>
           <TabsContent value="stock" className="space-y-6">
             {esAdmin && <UniformesChopper chopperId={id} />}
             <StockChopper chopperId={id} nombre={c.nombre ?? "Chopper"} whatsapp={c.whatsapp} />

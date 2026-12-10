@@ -9,6 +9,8 @@ import { ESTADOS_BOLSO, estadoDeudaClase, traducirErrorDeuda, type Debt } from "
 import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import { AnularPagoDialog, DeudaDialog, PagoDialog } from "@/components/deudas/DeudasDialogs";
 import { CalendarioCuotasDialog, ProximaCuota } from "@/components/deudas/CalendarioCuotas";
+import { EntregarKitDialog } from "@/components/uniformes/EntregarKitDialog";
+import { HistorialKits } from "@/components/uniformes/HistorialKits";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge } from "@/components/flota/Badges";
 import { Button } from "@/components/ui/button";
@@ -25,14 +27,17 @@ import {
 export function DeudasChopper({
   chopperId,
   vehiculo,
+  estado,
 }: {
   chopperId: string;
   vehiculo: string | null;
+  estado: string | null;
 }) {
   // Los carros no tienen bolso (mochila): sin columna ni selector de estado del bolso.
   const conBolso = vehiculo !== "Carro";
   const { esAdmin } = useAuth();
   const enviarWhatsApp = useEnviarWhatsApp();
+  const [entregarKit, setEntregarKit] = useState(false);
   const [nuevaDeuda, setNuevaDeuda] = useState(false);
   const [abono, setAbono] = useState<{ debtId?: string | undefined } | null>(null);
   const [anular, setAnular] = useState<string | null>(null);
@@ -114,7 +119,10 @@ export function DeudasChopper({
         <p className="text-sm text-muted-foreground">
           {lista.length} deudas · {(pagos ?? []).filter((p) => !p.anulado).length} abonos válidos
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {esAdmin && (vehiculo === "Moto" || vehiculo === "Ambos") && estado !== "Retirado" && (
+            <Button variant="outline" onClick={() => setEntregarKit(true)}>Entregar kit</Button>
+          )}
           <Button variant="outline" disabled={saldo <= 0} onClick={() => setAbono({})}>
             <Receipt className="mr-1 h-4 w-4" />
             Registrar abono
@@ -312,6 +320,8 @@ export function DeudasChopper({
         </Card>
       )}
 
+      {esAdmin && <HistorialKits chopperId={chopperId} />}
+      {entregarKit && <EntregarKitDialog chopperId={chopperId} onCerrar={() => setEntregarKit(false)} />}
       <DeudaDialog
         abierto={nuevaDeuda}
         onCerrar={() => setNuevaDeuda(false)}

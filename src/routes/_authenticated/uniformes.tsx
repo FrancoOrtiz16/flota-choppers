@@ -4,6 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Backpack, Ban, Download, Mail, MessageCircle, Pencil, Phone, Plus, Shirt, SlidersHorizontal, Trash2, Truck } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { EntregarKitDialog } from "@/components/uniformes/EntregarKitDialog";
+import { HistorialKits } from "@/components/uniformes/HistorialKits";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { EtiquetaBadge } from "@/components/flota/Badges";
 import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
@@ -63,6 +65,7 @@ function Uniformes() {
   const { data: movimientos } = useUniformesMovimientos();
   const { data: proveedores } = useProveedores();
   const { data: choppers } = useChoppersActivos();
+  const [entregarKit, setEntregarKit] = useState(false);
   const [mov, setMov] = useState<FormMovimiento | null>(null);
   const [anular, setAnular] = useState<{ mov: MovimientoUniforme; motivo: string } | null>(null);
   const [formProv, setFormProv] = useState<FormProveedor | null>(null);
@@ -154,9 +157,10 @@ function Uniformes() {
 
   return (
     <AppLayout titulo="Uniformes" breadcrumbs={["Inicio", "Uniformes"]}
-      acciones={<Button variant="outline" onClick={() => downloadCsv("uniformes-sede.csv", (stock ?? []).map((s) => ({ prenda: s.prenda, talla: tallaTexto(s.talla), ingresado: s.ingresado, entregado: s.entregado, ajustes: s.ajustes, disponible: s.disponible })))}><Download className="mr-1 h-4 w-4" />CSV</Button>}>
+      acciones={<div className="flex flex-wrap gap-2"><Button onClick={() => setEntregarKit(true)}>Entregar kit</Button><Button variant="outline" onClick={() => downloadCsv("uniformes-sede.csv", (stock ?? []).map((s) => ({ prenda: s.prenda, talla: tallaTexto(s.talla), ingresado: s.ingresado, entregado: s.entregado, ajustes: s.ajustes, disponible: s.disponible })))}><Download className="mr-1 h-4 w-4" />CSV</Button></div>}>
+      {entregarKit && <EntregarKitDialog onCerrar={() => setEntregarKit(false)} />}
       <Tabs defaultValue="sede" className="space-y-4">
-        <TabsList><TabsTrigger value="sede">Stock en sede</TabsTrigger><TabsTrigger value="movimientos">Movimientos</TabsTrigger><TabsTrigger value="proveedores">Proveedores</TabsTrigger></TabsList>
+        <TabsList className="h-auto flex-wrap justify-start"><TabsTrigger value="sede">Stock en sede</TabsTrigger><TabsTrigger value="movimientos">Movimientos</TabsTrigger><TabsTrigger value="kits">Kits entregados</TabsTrigger><TabsTrigger value="proveedores">Proveedores</TabsTrigger></TabsList>
 
         <TabsContent value="sede" className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -225,7 +229,7 @@ function Uniformes() {
                       <TableCell className="text-sm text-muted-foreground">
                         {[m.proveedor?.nombre, m.costo_unitario != null ? `${formatUSD(Number(m.costo_unitario))} c/u` : null, m.nota || null].filter(Boolean).join(" · ")}
                       </TableCell>
-                      <TableCell>{!m.anulado && <Button size="icon" variant="ghost" aria-label="Anular" title="Anular" onClick={() => setAnular({ mov: m, motivo: "" })}><Ban className="h-4 w-4 text-destructive" /></Button>}</TableCell>
+                      <TableCell>{!m.anulado && !m.kit_id && <Button size="icon" variant="ghost" aria-label="Anular" title="Anular" onClick={() => setAnular({ mov: m, motivo: "" })}><Ban className="h-4 w-4 text-destructive" /></Button>}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -233,6 +237,8 @@ function Uniformes() {
             )}
           </Card>
         </TabsContent>
+
+        <TabsContent value="kits"><HistorialKits /></TabsContent>
 
         <TabsContent value="proveedores" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">

@@ -4064,6 +4064,54 @@ export type Database = {
         }
         Relationships: []
       }
+      entregas_kit: {
+        Row: {
+          chopper_id: string
+          deuda_id: string | null
+          fecha: string
+          id: string
+          nota: string
+          registrado_por: string | null
+          talla_camisa: string
+          talla_chaqueta: string | null
+        }
+        Insert: {
+          chopper_id: string
+          deuda_id?: string | null
+          fecha?: string
+          id: string
+          nota?: string
+          registrado_por?: string | null
+          talla_camisa: string
+          talla_chaqueta?: string | null
+        }
+        Update: {
+          chopper_id?: string
+          deuda_id?: string | null
+          fecha?: string
+          id?: string
+          nota?: string
+          registrado_por?: string | null
+          talla_camisa?: string
+          talla_chaqueta?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entregas_kit_chopper_id_fkey"
+            columns: ["chopper_id"]
+            isOneToOne: false
+            referencedRelation: "choppers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entregas_kit_deuda_id_fkey"
+            columns: ["deuda_id"]
+            isOneToOne: true
+            referencedRelation: "debts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       uniforme_movimientos: {
         Row: {
           anulado: boolean
@@ -4074,6 +4122,7 @@ export type Database = {
           entregado_a_personal: string | null
           fecha: string
           id: string
+          kit_id: string | null
           motivo_anulacion: string | null
           nota: string
           prenda: string
@@ -4093,6 +4142,7 @@ export type Database = {
           entregado_a_personal?: string | null
           fecha?: string
           id?: string
+          kit_id?: string | null
           motivo_anulacion?: string | null
           nota?: string
           prenda: string
@@ -4111,6 +4161,7 @@ export type Database = {
           entregado_a_personal?: string | null
           fecha?: string
           id?: string
+          kit_id?: string | null
           motivo_anulacion?: string | null
           nota?: string
           prenda?: string
@@ -4121,6 +4172,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "uniforme_movimientos_kit_id_fkey"
+            columns: ["kit_id"]
+            isOneToOne: false
+            referencedRelation: "entregas_kit"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "uniforme_movimientos_chopper_id_fkey"
             columns: ["chopper_id"]
@@ -6288,6 +6346,18 @@ export type Database = {
       }
     }
     Functions: {
+      entregar_kit_chopper: {
+        Args: {
+          _id: string
+          _chopper_id: string
+          _talla_camisa: string
+          _talla_chaqueta?: string
+          _monto?: number
+          _numero_cuotas?: number
+          _nota?: string
+        }
+        Returns: string
+      }
       abrir_casos_calificacion: {
         Args: { _desde?: string; _pedidos: string[] }
         Returns: number

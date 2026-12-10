@@ -4,13 +4,14 @@ import { AlertTriangle, BarChart3, CalendarClock, CalendarDays, Download, Messag
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useEnviarWhatsApp } from "@/components/whatsapp/EnviarWhatsApp";
 import {
-  useChoppers, useDebts, usePayments, downloadCsv, CONCEPTOS_DEUDA, ESTADOS_DEUDA, estadoDeudaClase, FILTRO_DEUDAS_ACTIVAS, deudaActiva, isoToday,
+  useChoppers, useDebts, usePayments, downloadCsv, CONCEPTOS_DEUDA, CONCEPTO_KIT, ESTADOS_DEUDA, estadoDeudaClase, FILTRO_DEUDAS_ACTIVAS, deudaActiva, isoToday,
   type Debt,
 } from "@/lib/operaciones";
 import { estadoCuotaClase, type CuotaEstado } from "@/lib/cuotas";
 import { useAgendaCobro } from "@/lib/cuotas-datos";
 import { AnularPagoDialog, DeudaDialog, PagoDialog } from "@/components/deudas/DeudasDialogs";
 import { CalendarioCuotasDialog, ProximaCuota } from "@/components/deudas/CalendarioCuotas";
+import { EntregarKitDialog } from "@/components/uniformes/EntregarKitDialog";
 import { CobranzaPanel } from "@/components/deudas/CobranzaPanel";
 import { EtiquetaBadge } from "@/components/flota/Badges";
 import { EstadoVacio } from "@/components/EstadoVacio";
@@ -50,6 +51,8 @@ const masDias = (iso: string, dias: number) => {
 };
 
 function Cobranza() {
+  const { esAdmin } = useAuth();
+  const [entregarKit, setEntregarKit] = useState(false);
   const { tab } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: deudas } = useDebts();
@@ -67,7 +70,8 @@ function Cobranza() {
 
   return (
     <AppLayout titulo="Cobranza" breadcrumbs={["Inicio", "Cobranza"]}
-      acciones={<div className="flex gap-2">
+      acciones={<div className="flex flex-wrap gap-2">
+        {esAdmin && <Button variant="outline" size="sm" onClick={() => setEntregarKit(true)}>Entregar kit</Button>}
         <Button variant="outline" size="sm" onClick={() => setAbono({})}><Receipt />Registrar pago</Button>
         <Button size="sm" onClick={() => setNuevaDeuda(true)}><Plus />Nueva deuda</Button>
       </div>}>
@@ -94,6 +98,7 @@ function Cobranza() {
           <TabsContent value="pagos"><TablaPagos deudas={deudas} /></TabsContent>
         </Tabs>
       </div>
+      {entregarKit && <EntregarKitDialog onCerrar={() => setEntregarKit(false)} />}
       <DeudaDialog abierto={nuevaDeuda} onCerrar={() => setNuevaDeuda(false)} choppers={choppers} />
       <PagoDialog abierto={!!abono} onCerrar={() => setAbono(null)} deudas={deudas} debtId={abono?.debtId} />
       <CalendarioCuotasDialog deuda={calendario && ((deudas ?? []).find((d) => d.id === calendario.id) ?? calendario)} onCerrar={() => setCalendario(null)} />
@@ -179,7 +184,7 @@ function TablaDeudas({ deudas, filtro, onFiltro, onAbonar, onCalendario }: { deu
       <div className="flex flex-wrap items-center gap-3">
         <Select value={filtro} onValueChange={onFiltro}><SelectTrigger className="w-52" aria-label="Estado"><SelectValue /></SelectTrigger><SelectContent>{[FILTRO_DEUDAS_ACTIVAS, SIN_FECHAS, "Todas", ...ESTADOS_DEUDA].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select>
         <Select value={flota} onValueChange={setFlota}><SelectTrigger className="w-44" aria-label="Flota"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todas">Todas las flotas</SelectItem>{FLOTAS.map((x) => <SelectItem key={x.codigo} value={x.codigo}>{x.nombre}</SelectItem>)}</SelectContent></Select>
-        <Select value={concepto} onValueChange={setConcepto}><SelectTrigger className="w-44" aria-label="Concepto"><SelectValue /></SelectTrigger><SelectContent>{["Todos", ...CONCEPTOS_DEUDA].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select>
+        <Select value={concepto} onValueChange={setConcepto}><SelectTrigger className="w-44" aria-label="Concepto"><SelectValue /></SelectTrigger><SelectContent>{["Todos", CONCEPTO_KIT, ...CONCEPTOS_DEUDA].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select>
         <Button variant="outline" size="sm" className="ml-auto" onClick={() => downloadCsv("deudas.csv", filtradas)}><Download />CSV</Button>
       </div>
       <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
