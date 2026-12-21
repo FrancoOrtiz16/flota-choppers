@@ -344,6 +344,13 @@
       "when": 1796927700000,
       "tag": "0048_entregas_kit",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797859800000,
+      "tag": "0049_abonos",
+      "breakpoints": true
     }
   ]
 }

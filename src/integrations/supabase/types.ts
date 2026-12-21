@@ -4862,8 +4862,21 @@ export type Database = {
           },
         ]
       }
+      movimientos_abonos: {
+        Row: Database["public"]["Tables"]["payments"]["Row"] & {
+          numero_cuotas: number | null
+          monto_total: number
+          acumulado: number
+          saldo_posterior: number
+          completas: number
+          anteriores: number
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       debt_cuotas_estado: {
         Row: {
+          pendiente: number
           chopper_codigo: string | null
           chopper_id: string | null
           chopper_nombre: string | null
@@ -4918,6 +4931,9 @@ export type Database = {
       }
       debts_resumen: {
         Row: {
+          total_cubierto: number
+          abono_actual: number | null
+          falta_cuota: number | null
           chopper_codigo: string | null
           chopper_estado: string | null
           chopper_id: string | null
@@ -6368,6 +6384,10 @@ export type Database = {
       }
     }
     Functions: {
+      reiniciar_abonos: {
+        Args: { deuda: string; motivo: string; cantidad: number; cubierto: number }
+        Returns: undefined
+      }
       abrir_casos_calificacion: {
         Args: { _desde?: string; _pedidos: string[] }
         Returns: number

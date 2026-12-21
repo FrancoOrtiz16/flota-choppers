@@ -1,3 +1,4 @@
+import { AvanceCuota, EfectoAbono, ReiniciarAbonos } from "@/components/deudas/Abonos";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -61,10 +62,10 @@ export function DeudasChopper({
     enabled: ids.length > 0,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("payments")
+        .from("movimientos_abonos")
         .select("*")
         .in("debt_id", ids)
-        .order("fecha", { ascending: false });
+        .order("fecha", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -81,7 +82,7 @@ export function DeudasChopper({
 
   const lista = deudas ?? [];
   const saldo = lista.reduce((a, d) => a + Number(d.saldo ?? 0), 0);
-  const pagado = lista.reduce((a, d) => a + Number(d.monto_pagado ?? 0), 0);
+  const pagado = lista.reduce((a, d) => a + Number(d.total_cubierto ?? 0), 0);
   const cuotasPend = lista.reduce((a, d) => a + Number(d.cuotas_pendientes ?? 0), 0);
   const vencido = lista.reduce((a, d) => a + Number(d.monto_vencido ?? 0), 0);
   const proxima = lista.filter((d) => Number(d.saldo) > 0 && d.proxima_cuota).sort((a, b) => (a.proxima_cuota ?? "").localeCompare(b.proxima_cuota ?? ""))[0];
@@ -99,7 +100,7 @@ export function DeudasChopper({
           </p>
         </Card>
         <Card className="p-5">
-          <p className="text-sm text-muted-foreground">Total abonado</p>
+          <p className="text-sm text-muted-foreground">Total cubierto</p>
           <p className="metric-value">{formatUSD(pagado)}</p>
         </Card>
         <Card className="p-5">
@@ -204,10 +205,10 @@ export function DeudasChopper({
                   )}
                   <td className="p-3">
                     {d.cuotas_pagadas} / {d.numero_cuotas ?? "—"}
-                    <ProximaCuota d={d} />
+                    <AvanceCuota d={d} /><ProximaCuota d={d} />
                   </td>
                   <td className="p-3">
-                    {formatUSD(Number(d.monto_pagado))}
+                    {formatUSD(d.total_cubierto)}{!!d.cuotas_previas && <span className="block text-xs text-muted-foreground">Incluye {d.cuotas_previas} cuotas previas</span>}
                     <span className="block text-xs text-muted-foreground">
                       de {formatUSD(Number(d.monto_total))}
                     </span>
@@ -218,6 +219,7 @@ export function DeudasChopper({
                   </td>
                   <td className="p-3">
                     <div className="flex justify-end gap-1">
+                      {esAdmin && <ReiniciarAbonos d={d} />}
                       {!!d.numero_cuotas && (
                         <Button variant="ghost" size="sm" onClick={() => setCalendario(d)}>
                           <CalendarDays className="mr-1 h-4 w-4" />
@@ -274,7 +276,7 @@ export function DeudasChopper({
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="bg-muted">
                 <tr>
-                  {["Fecha", "Deuda", "Monto", "Método", "Referencia", "Estado", ""].map((x) => (
+                  {["Fecha", "Deuda", "Monto", "Método", "Referencia", "Efecto del abono", ""].map((x) => (
                     <th key={x} className="p-3">
                       {x}
                     </th>
@@ -292,19 +294,7 @@ export function DeudasChopper({
                     <td className="p-3">{p.metodo}</td>
                     <td className="p-3">{p.referencia || "—"}</td>
                     <td className="p-3">
-                      {p.anulado ? (
-                        <span className="text-destructive" title={p.motivo_anulacion ?? ""}>
-                          Anulado
-                          {p.motivo_anulacion && (
-                            <span className="block text-xs text-muted-foreground">
-                              {p.motivo_anulacion}
-                            </span>
-                          )}
-                        </span>
-                      ) : (
-                        "Válido"
-                      )}
-                    </td>
+                      <EfectoAbono p={p} /></td>
                     <td className="p-3 text-right">
                       {esAdmin && !p.anulado && (
                         <Button variant="ghost" size="sm" onClick={() => setAnular(p.id)}>

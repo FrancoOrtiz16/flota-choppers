@@ -1,3 +1,4 @@
+import { AvanceCuota } from "./Abonos";
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -329,6 +330,7 @@ export function PagoDialog({
     if (abierto) setForm(pagoNuevo(debtId));
   }, [abierto, debtId]);
   const conSaldo = (deudas ?? []).filter((d) => Number(d.saldo) > 0);
+  const seleccion = conSaldo.find((d) => d.id === form.debt_id);
 
   const guardar = useMutation({
     mutationFn: async () => {
@@ -359,7 +361,7 @@ export function PagoDialog({
         >
           <div>
             <Label>Deuda</Label>
-            <Select value={form.debt_id} onValueChange={(v) => setForm({ ...form, debt_id: v })}>
+            <Select value={form.debt_id} onValueChange={(v) => setForm({ ...form, debt_id: v, monto: "" })}>
               <SelectTrigger>
                 <SelectValue placeholder="Seleccionar deuda" />
               </SelectTrigger>
@@ -372,6 +374,18 @@ export function PagoDialog({
               </SelectContent>
             </Select>
           </div>
+          {seleccion && (
+            <div className="space-y-2 rounded-lg border bg-muted/40 p-3 text-sm">
+              <p>Saldo de la deuda · <strong>{formatUSD(seleccion.saldo)}</strong></p>
+              <AvanceCuota d={seleccion} />
+              {seleccion.falta_cuota != null && <>
+                <p className="text-xs">Un abono menor se acumula sin completar la cuota. El excedente pasa a la siguiente.</p>
+                <Button type="button" size="sm" variant="outline" onClick={() => setForm({ ...form, monto: String(seleccion.falta_cuota) })}>
+                  Completar cuota · {formatUSD(seleccion.falta_cuota)}
+                </Button>
+              </>}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Fecha</Label>
@@ -389,6 +403,7 @@ export function PagoDialog({
                 min="0.01"
                 step="0.01"
                 required
+                max={seleccion?.saldo ?? undefined}
                 value={form.monto}
                 onChange={(e) => setForm({ ...form, monto: e.target.value })}
               />

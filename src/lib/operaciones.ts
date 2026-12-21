@@ -6,7 +6,7 @@ export type Debt = Database["public"]["Views"]["debts_resumen"]["Row"];
 export type Order = Database["public"]["Views"]["orders_tiempos"]["Row"];
 export const useChoppers = () => useQuery({ queryKey: ["choppers", "all"], queryFn: async () => { const {data,error}=await supabase.from("choppers_resumen").select("*").order("nombre"); if(error) throw error; return data; } });
 export const useDebts = () => useQuery({ queryKey: ["debts"], queryFn: async () => { const {data,error}=await supabase.from("debts_resumen").select("*").order("created_at",{ascending:false}); if(error) throw error; return data; } });
-export const usePayments = () => useQuery({ queryKey: ["payments"], queryFn: async () => { const {data,error}=await supabase.from("payments").select("*").order("fecha",{ascending:false}); if(error) throw error; return data; } });
+export const usePayments = () => useQuery({ queryKey: ["payments"], queryFn: async () => { const {data,error}=await supabase.from("movimientos_abonos").select("*").order("fecha",{ascending:false}).order("created_at", { ascending: false }).order("id", { ascending: false }); if(error) throw error; return data; } });
 export const useOrders = () => useQuery({ queryKey: ["orders"], queryFn: async () => { const {data,error}=await supabase.from("orders_tiempos").select("*").eq("es_prueba",false).order("creado_at",{ascending:false}).limit(1000); if(error) throw error; return data; } });
 export const useModeloEntrega = () => useQuery({ queryKey: ["modelo_entrega"], queryFn: async () => { const {data,error}=await supabase.from("modelo_entrega").select("*"); if(error) throw error; return data; } });
 // Estado de la entrega al cliente frente a lo esperado por distancia (vista orders_tiempos). Reemplaza el máximo fijo cuando existe.

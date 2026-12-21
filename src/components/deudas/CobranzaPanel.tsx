@@ -21,7 +21,7 @@ export function CobranzaPanel({ deudas }: { deudas: Debt[] | undefined }) {
   const { data: vencidas } = useQuery({
     queryKey: ["debts", "vencidas"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("debt_cuotas_estado").select("monto, dias_atraso").eq("estado", "Vencida").limit(5000);
+      const { data, error } = await supabase.from("debt_cuotas_estado").select("pendiente, dias_atraso").eq("estado", "Vencida").limit(5000);
       if (error) throw error;
       return data;
     },
@@ -50,7 +50,7 @@ export function CobranzaPanel({ deudas }: { deudas: Debt[] | undefined }) {
   }, new Map<string, { nombre: string; codigo: string; saldo: number; vencido: number }>())].sort((a, b) => b[1].saldo - a[1].saldo).slice(0, 8);
   const antiguedad = TRAMOS.map(([nombre, desde, hasta]) => ({
     clave: nombre, etiqueta: nombre,
-    valor: (vencidas ?? []).filter((q) => (q.dias_atraso ?? 0) >= desde && (q.dias_atraso ?? 0) <= hasta).reduce((a, q) => a + Number(q.monto), 0),
+    valor: (vencidas ?? []).filter((q) => (q.dias_atraso ?? 0) >= desde && (q.dias_atraso ?? 0) <= hasta).reduce((a, q) => a + Number(q.pendiente), 0),
   }));
 
   return (
@@ -61,7 +61,7 @@ export function CobranzaPanel({ deudas }: { deudas: Debt[] | undefined }) {
         <KpiCard titulo="Cobrado este mes" valor={formatUSD(cobradoMes(mes))}
           variacion={{ actual: cobradoMes(mes), anterior: cobradoMes(mesAnterior), mejorSi: "sube", texto: "vs. mes anterior (en curso)" }} />
         <KpiCard titulo="Cuotas vencidas" valor={(vencidas ?? []).length} tono={(vencidas ?? []).length ? "critico" : "normal"}
-          detalle={formatUSD((vencidas ?? []).reduce((a, q) => a + Number(q.monto), 0))} />
+          detalle={formatUSD((vencidas ?? []).reduce((a, q) => a + Number(q.pendiente), 0))} />
         <KpiCard titulo="Deuda promedio" valor={formatUSD(activas.length ? activas.reduce((a, d) => a + Number(d.saldo), 0) / new Set(activas.map((d) => d.chopper_id)).size : 0)}
           detalle={`por chopper con deuda (${new Set(activas.map((d) => d.chopper_id)).size})`} />
       </div>

@@ -110,7 +110,9 @@ export function CalendarioCuotasDialog({ deuda, onCerrar }: { deuda: Debt | null
                                 onBlur={(e) => e.target.value && e.target.value !== q.fecha && moverCuota.mutate({ id: q.id!, fecha: e.target.value })} />
                             ) : formatFecha(q.fecha)}
                           </td>
-                          <td className="p-2.5 tabular-nums">{formatUSD(Number(q.monto))}</td>
+                          <td className="p-2.5 tabular-nums">{formatUSD(Number(q.monto))}
+                            {q.pendiente > 0 && q.pendiente < Number(q.monto) && <strong className="block text-xs">Faltan {formatUSD(q.pendiente)}</strong>}
+                          </td>
                           <td className="p-2.5"><EtiquetaBadge valor={q.estado} clases={estadoCuotaClase} />{q.dias_atraso != null && <span className="ml-2 text-xs text-state-error">{q.dias_atraso} {q.dias_atraso === 1 ? "día" : "días"} de atraso</span>}</td>
                         </tr>
                       );
@@ -126,7 +128,7 @@ export function CalendarioCuotasDialog({ deuda, onCerrar }: { deuda: Debt | null
                 </table>
               </div>
             )}
-            <p className="text-xs text-muted-foreground">Cada abono válido cuenta como una cuota pagada, en orden (1, 2, 3…). Las cuotas pagadas antes de registrar la deuda ya aparecen como pagadas. Cambia una fecha y sal del campo para guardarla.</p>
+            <p className="text-xs text-muted-foreground">Los abonos se suman por número de cuota. Solo al cubrirla completa se marca pagada. El excedente pasa a la siguiente. Las cuotas pagadas antes de registrar la deuda ya aparecen como pagadas. Cambia una fecha y sal del campo para guardarla.</p>
           </div>
         )}
       </DialogContent>
