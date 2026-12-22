@@ -1,3 +1,6 @@
+import { useAuth } from "@/lib/auth";
+import { FillChoppers } from "@/components/flota/FillChoppers";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -56,6 +59,9 @@ function Variacion({ actual, anterior }: { actual: number | null; anterior: numb
 }
 
 function FillRate() {
+  const { esPersonal } = useAuth();
+  const [vista, setVista] = useState("comercios");
+  const porChopper = esPersonal && vista === "choppers";
   const hoy = diaCaracas(new Date().toISOString());
   const [mes, setMes] = useState(hoy.slice(0, 7));
   const [zona, setZona] = useState(TODAS);
@@ -156,9 +162,17 @@ function FillRate() {
   const error = comercios.error || tendencia.error || faltantes.error;
 
   return (
-    <AppLayout titulo="Fill rate de comercios" breadcrumbs={["Fill rate"]}
-      acciones={<Button variant="outline" disabled={!filas.length} onClick={exportar}><Download className="mr-1 size-4" />CSV</Button>}>
+    <AppLayout titulo={esPersonal ? "Fill rate" : "Fill rate de comercios"} breadcrumbs={["Fill rate"]}
+      acciones={!porChopper && <Button variant="outline" disabled={!filas.length} onClick={exportar}><Download className="mr-1 size-4" />CSV</Button>}>
       <div className="space-y-8">
+        {esPersonal && (
+          <Tabs value={vista} onValueChange={setVista}>
+            <TabsList aria-label="Agrupar fill rate">
+              <TabsTrigger value="comercios">Por comercio</TabsTrigger>
+              <TabsTrigger value="choppers">Por chopper</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
         <Card className="flex flex-wrap items-end gap-3 p-4">
           <div><Label htmlFor="fr-mes">Mes</Label><Input id="fr-mes" type="month" value={mes} max={hoy.slice(0, 7)} onChange={(e) => e.target.value && setMes(e.target.value)} className="w-44" /></div>
           <div>
@@ -168,15 +182,18 @@ function FillRate() {
               <SelectContent><SelectItem value={TODAS}>Todas las zonas</SelectItem>{ZONAS_COMERCIO.map((z) => <SelectItem key={z} value={z}>{z}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div className="relative min-w-48 flex-1">
+          {!porChopper && <div className="relative min-w-48 flex-1">
             <Search className="absolute left-3 top-3 size-4 text-muted-foreground" aria-hidden />
             <Input className="pl-9" placeholder="Buscar comercio…" aria-label="Buscar comercio" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          </div>
+          </div>}
           <p className="basis-full text-xs text-muted-foreground">
-            Promedio del fill rate de los pedidos de cada comercio (sin cancelados ni pruebas), comparado con {mesAnterior}{enCurso ? ". El mes está en curso." : "."} Mínimo: {minimo} %.
+            Promedio del fill rate de los pedidos de cada {porChopper ? "chopper" : "comercio"} (sin cancelados ni pruebas), comparado con {mesAnterior}{enCurso ? ". El mes está en curso." : "."} Mínimo: {minimo} %.
           </p>
         </Card>
 
+        {porChopper ? (
+          <FillChoppers mes={mes} zona={zona === TODAS ? null : zona} minimo={minimo} />
+        ) : <>
         {error && <p role="alert" className="text-sm text-destructive">No se pudieron cargar los datos de fill rate. {(error as Error).message}</p>}
 
         <SeccionPanel titulo="Indicadores del mes" descripcion={comercios.isLoading ? "Cargando…" : `${nombreMes(mes)}${zona !== TODAS ? ` · ${zona}` : ""}${busca.trim() ? ` · «${busca.trim()}»` : ""}`}>
@@ -309,6 +326,7 @@ function FillRate() {
             </SeccionPanel>
           )}
         </div>
+        </>}
       </div>
     </AppLayout>
   );

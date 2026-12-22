@@ -6602,6 +6602,20 @@ export type Database = {
       }
       fecha_hora_o_nula: { Args: { _t: string }; Returns: string }
       fecha_o_nula: { Args: { _t: string }; Returns: string }
+      metricas_fill_choppers: {
+        Args: { _mes: string; _zona?: string }
+        Returns: {
+          chopper_id: string
+          codigo: string
+          nombre: string
+          pedidos: number
+          fill_rate: number
+          productos_pedidos: number | null
+          productos_surtidos: number | null
+          pedidos_anterior: number
+          fill_rate_anterior: number | null
+        }[]
+      }
       fill_rate_comercios: {
         Args: { _desde: string; _desde_anterior?: string; _hasta: string }
         Returns: {

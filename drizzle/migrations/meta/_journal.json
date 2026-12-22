@@ -351,6 +351,13 @@
       "when": 1797859800000,
       "tag": "0049_abonos",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797860000000,
+      "tag": "0050_fill_rate_choppers",
+      "breakpoints": true
     }
   ]
 }
