@@ -28,9 +28,9 @@ import { Calificacion } from "@/components/pedidos/Calificacion";
 export const Route = createFileRoute("/_authenticated/tiempos")({
   head: () => ({
     meta: [
-      { title: "Tiempos — Choppi Flota" },
+      { title: "Tiempos — Choppi Operations" },
       { name: "description", content: "Carga de pedidos y tiempos por etapa desde JSON, asignados a cada chopper." },
-      { property: "og:title", content: "Tiempos — Choppi Flota" },
+      { property: "og:title", content: "Tiempos — Choppi Operations" },
       { property: "og:description", content: "Carga de pedidos y tiempos por etapa desde JSON, asignados a cada chopper." },
     ],
   }),

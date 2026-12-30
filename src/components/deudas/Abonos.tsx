@@ -41,7 +41,8 @@ export function EfectoAbono({ p }: { p: Movimiento }) {
             ? `Completó la cuota ${p.completas}`
             : `Completó las cuotas ${p.anteriores + 1} a ${p.completas}`}
       <span className="block text-xs text-muted-foreground">
-        Acumulado {formatUSD(p.acumulado)} · Saldo {formatUSD(p.saldo_posterior)}
+        Saldo {formatUSD(p.saldo_anterior)} → {formatUSD(p.saldo_posterior)} · Acumulado{" "}
+        {formatUSD(p.acumulado)}
       </span>
     </div>
   );

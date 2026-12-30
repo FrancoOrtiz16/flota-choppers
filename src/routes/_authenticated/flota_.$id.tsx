@@ -1,3 +1,6 @@
+import { descargarDocumento } from "@/lib/documentos";
+import { PagoDialog } from "@/components/deudas/DeudasDialogs";
+import { semanaPasada } from "@/lib/feedback";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -31,16 +34,28 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/flota_/$id")({
+  validateSearch: (q: Record<string,unknown>): {deuda?:string} => typeof q["deuda"]==="string"?{deuda:q["deuda"]}:{},
   head: () => ({
     meta: [
-      { title: "Ficha del chopper — Choppi Flota" },
+      { title: "Ficha del chopper — Choppi Operations" },
       { name: "description", content: "Datos, horario e historial de un chopper." },
-      { property: "og:title", content: "Ficha del chopper — Choppi Flota" },
+      { property: "og:title", content: "Ficha del chopper — Choppi Operations" },
       { property: "og:description", content: "Datos, horario e historial de un chopper." },
     ],
   }),
   component: Ficha,
 });
+
+function DocumentosChopper({id}:{id:string}) {
+  const {data,isLoading,isError}=useQuery({queryKey:["chopper_documentos",id],queryFn:async()=>{
+    const {data,error}=await supabase.from("chopper_documentos").select("id,nombre,pdf_path,created_at").eq("chopper_id",id).order("created_at",{ascending:false});
+    if(error) throw error;
+    return data;
+  }});
+  if(isLoading)return <p>Cargando documentos…</p>;
+  if(isError)return <p role="alert">No se pudieron cargar los documentos.</p>;
+  return <Card className="divide-y">{!data?.length?<EstadoVacio titulo="Sin documentos generados"/>:data.map(d=><div key={d.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><span>{d.nombre} · {formatFechaHora(d.created_at)}</span><Button variant="outline" onClick={()=>descargarDocumento(d.pdf_path,"Documento-"+d.id+".pdf").catch((e:Error)=>toast.error(e.message))}>Descargar PDF</Button></div>)}</Card>;
+}
 
 function Ficha() {
   const { id } = Route.useParams();
@@ -48,6 +63,14 @@ function Ficha() {
   const { esAdmin } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const {deuda}=Route.useSearch();
+  const [abono,setAbono]=useState(false);
+  const sem=semanaPasada();
+  const {data:metricas}=useQuery({queryKey:["perfil-semana",id,sem.desde],queryFn:async()=>{
+    const {data,error}=await supabase.from("reunion_choppers_semanal").select("entregados,fill_rate,calificacion").eq("chopper_id",id).eq("semana",sem.desde).maybeSingle();
+    if(error)throw error;
+    return data;
+  }});
   const [editar, setEditar] = useState(false);
   const [borrar, setBorrar] = useState(false);
 
@@ -99,9 +122,9 @@ function Ficha() {
 
   return (
     <AppLayout titulo={c.nombre ?? "Chopper"} breadcrumbs={["Inicio", "Flota", c.codigo ?? ""]}
-      acciones={<div className="flex gap-2">
+      acciones={<div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => enviarWhatsApp({ telefono: c.whatsapp, destinatario: c.nombre ?? "Chopper", plantilla: "contacto_chopper", variables: { nombre: c.nombre, codigo: c.codigo } })}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>
-        <Button onClick={() => setEditar(true)}><Pencil className="mr-1 h-4 w-4" />Editar</Button>
+        <Button disabled={!saldo} onClick={()=>setAbono(true)}>Registrar abono</Button><Button variant="outline" onClick={() => setEditar(true)}><Pencil className="mr-1 h-4 w-4" />Editar</Button>
         {esAdmin && <Button variant="outline" onClick={() => setBorrar(true)} aria-label="Borrar"><Trash2 className="h-4 w-4 text-destructive" /></Button>}
       </div>}>
       <div className="space-y-4">
@@ -125,16 +148,18 @@ function Ficha() {
           )}
         </Card>
 
-        {/* Pestañas agrupadas por tema: datos, horario, rendimiento, cobranza, uniformes y stock, incidencias e historial. */}
-        <Tabs defaultValue="datos">
+        {abono&&<PagoDialog abierto deudas={deudas} onCerrar={()=>setAbono(false)}/>}
+        <Card className="grid grid-cols-3 gap-3 p-4">
+          <p className="col-span-3 text-xs font-semibold text-muted-foreground">Última semana completa · {formatFecha(sem.desde)} – {formatFecha(sem.hasta)}</p>
+          {[["Entregados",metricas?.entregados],["Fill rate",metricas?.fill_rate==null?null:metricas.fill_rate+" %"],["Calificación",metricas?.calificacion]].map(([k,v])=><div key={k}><p className="text-xs text-muted-foreground">{k}</p><strong className="text-xl">{v??"—"}</strong></div>)}
+        </Card>
+        <Tabs key={id+(deuda??"")} defaultValue={deuda?"deudas":"datos"}>
           <TabsList className="h-auto flex-wrap">
-            <TabsTrigger value="datos">Datos</TabsTrigger>
-            <TabsTrigger value="horario">{esAdmin && c.tipo === "Fijo" ? "Horario y asistencia" : "Horario"}</TabsTrigger>
-            <TabsTrigger value="rendimiento">Rendimiento</TabsTrigger>
-            <TabsTrigger value="deudas">Cobranza{vencido > 0 && <span className="ml-1.5 size-2 rounded-full bg-state-error" aria-label="con cuotas vencidas" />}</TabsTrigger>
-            <TabsTrigger value="stock">{esAdmin ? "Uniformes y stock" : "Stock"}</TabsTrigger>
-            <TabsTrigger value="incidencias">Incidencias</TabsTrigger>
-            <TabsTrigger value="historial">Historial de cambios</TabsTrigger>
+            <TabsTrigger value="datos">Resumen</TabsTrigger>
+            <TabsTrigger value="rendimiento">Operación</TabsTrigger>
+            <TabsTrigger value="deudas">Finanzas{vencido>0?" •":""}</TabsTrigger>
+            <TabsTrigger value="personal">Personal</TabsTrigger>
+            <TabsTrigger value="historial">Historial</TabsTrigger>
           </TabsList>
           <TabsContent value="datos">
             <Card className="p-5"><dl className="grid gap-4 sm:grid-cols-3">
@@ -144,10 +169,6 @@ function Ficha() {
               {dato("Registrado", formatFecha(c.created_at))}
               <div className="sm:col-span-3">{dato("Comentarios", c.comentarios)}</div>
             </dl></Card>
-          </TabsContent>
-          <TabsContent value="horario" className="space-y-6">
-            <HorarioChopper c={c} />
-            {esAdmin && c.tipo === "Fijo" && <section className="space-y-3"><h3 className="text-lg font-semibold">Asistencia</h3><AsistenciaChopper chopperId={id} nombre={c.nombre ?? "Chopper"} /></section>}
           </TabsContent>
           <TabsContent value="rendimiento">
             <Tabs defaultValue="tiempos">
@@ -161,12 +182,20 @@ function Ficha() {
               <TabsContent value="plan"><PlanMejora chopperId={id} /></TabsContent>
             </Tabs>
           </TabsContent>
-          <TabsContent value="deudas"><DeudasChopper chopperId={id} vehiculo={c.vehiculo} estado={c.estado} /></TabsContent>
+          <TabsContent value="deudas"><DeudasChopper destacada={deuda} chopperId={id} vehiculo={c.vehiculo} estado={c.estado} /></TabsContent>
+          <TabsContent value="personal"><Tabs defaultValue="horario">
+            <TabsList className="h-auto flex-wrap"><TabsTrigger value="horario">Horario y asistencia</TabsTrigger><TabsTrigger value="stock">Equipamiento</TabsTrigger><TabsTrigger value="incidencias">Incidencias</TabsTrigger>{esAdmin&&<TabsTrigger value="documentos">Documentos</TabsTrigger>}</TabsList>
+          {esAdmin&&<TabsContent value="documentos"><DocumentosChopper id={id}/></TabsContent>}
+          <TabsContent value="horario" className="space-y-6">
+            <HorarioChopper c={c} />
+            {esAdmin && c.tipo === "Fijo" && <section className="space-y-3"><h3 className="text-lg font-semibold">Asistencia</h3><AsistenciaChopper chopperId={id} nombre={c.nombre ?? "Chopper"} /></section>}
+          </TabsContent>
           <TabsContent value="stock" className="space-y-6">
             {esAdmin && <UniformesChopper chopperId={id} />}
             <StockChopper chopperId={id} nombre={c.nombre ?? "Chopper"} whatsapp={c.whatsapp} />
           </TabsContent>
           <TabsContent value="incidencias"><IncidenciasChopper chopperId={id} /></TabsContent>
+          </Tabs></TabsContent>
           <TabsContent value="historial">
             <Card className="divide-y">
               {!historial?.length ? <EstadoVacio titulo="Sin cambios registrados" /> : historial.map((h) => {

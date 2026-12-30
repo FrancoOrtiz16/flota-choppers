@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { isoToday } from "@/lib/operaciones";
-import { tardanzasDe } from "@/lib/tardanzas";
 
 export type PedidoFeedback = Database["public"]["Views"]["pedidos_feedback"]["Row"];
 export type Estandar = Database["public"]["Tables"]["estandares_tiempo"]["Row"];
@@ -134,8 +133,6 @@ export const COLUMNAS_EXPORT = [
   "calificacion_cliente", "comentario_cliente", "comentarios_predefinidos",
   "meta_llegada_min", "max_llegada_min", "meta_caja_min", "max_caja_min", "meta_min_por_producto", "max_min_por_producto",
   "metas_semana_anterior", "revisar", "avisos", "es_prueba",
-  "llegada_estado_justificacion", "llegada_motivo", "seleccion_estado_justificacion", "seleccion_motivo",
-  "caja_estado_justificacion", "caja_motivo", "entrega_estado_justificacion", "entrega_motivo",
   "cliente_id", "lote_id", "posicion_en_lote", "pedidos_en_lote", "espera_cola_min", "traslado_min", "mismo_comercio", "entrega_evaluada",
 ] as const;
 const MARCAS = ["creado_at", "asignado_at", "llegada_comercio_at", "inicio_picking_at", "ultimo_producto_at", "checkout_at", "en_camino_at", "entregado_at", "programado_para"] as const;
@@ -160,11 +157,6 @@ export function filaExport(p: PedidoFeedback, periodo: "actual" | "anterior", es
   fila.metas_semana_anterior = metas;
   fila.revisar = p.revisar ?? "";
   fila.avisos = p.avisos ?? "";
-  // Etapas sobre el máximo: estado de su justificación y motivo (vacío si la etapa no pasó el máximo).
-  for (const t of tardanzasDe(p)) {
-    fila[`${t.etapa}_estado_justificacion`] = t.estado;
-    fila[`${t.etapa}_motivo`] = t.motivo ?? "";
-  }
   return fila;
 }
 

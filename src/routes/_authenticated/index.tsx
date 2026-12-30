@@ -1,3 +1,4 @@
+import { Inicio } from "@/components/resumen/Inicio";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -5,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { createContext, useContext, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { diaCaracas, formatFecha, fechaLarga, formatFechaHora, nombreMes, saludo, formatUSD } from "@/lib/format";
+import { diaCaracas, formatFecha, formatFechaHora, nombreMes, formatUSD } from "@/lib/format";
 import { useChoppers, useDebts, STAGES } from "@/lib/operaciones";
 import { useAlertasStock } from "@/lib/stock";
 import { FLOTAS, useTurnos } from "@/lib/flota";
@@ -21,7 +22,7 @@ import { PedidosEnLoteResumen } from "@/components/resumen/PedidosEnLote";
 import { PanelEjecutivo, type ResumenAreas } from "@/components/resumen/PanelEjecutivo";
 import type { Alerta } from "@/components/panel/Panel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-export const Route=createFileRoute("/_authenticated/")({head:()=>({meta:[{title:"Resumen — Choppi Flota"},{name:"description",content:"Indicadores de flota, cobertura, deudas y tiempos de entrega."},{property:"og:title",content:"Resumen — Choppi Flota"},{property:"og:description",content:"Indicadores de flota, cobertura, deudas y tiempos de entrega."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"}]}),component:Resumen});
+export const Route=createFileRoute("/_authenticated/")({head:()=>({meta:[{title:"Resumen — Choppi Operations"},{name:"description",content:"Indicadores de flota, cobertura, deudas y tiempos de entrega."},{property:"og:title",content:"Resumen — Choppi Operations"},{property:"og:description",content:"Indicadores de flota, cobertura, deudas y tiempos de entrega."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"}]}),component:Resumen});
 function Resumen(){
  const {esAdmin}=useAuth();
  // Por defecto la última semana completa: así la variación compara dos semanas cerradas.
@@ -40,23 +41,23 @@ function Resumen(){
  // Alertas con su gravedad: crítico = dinero vencido, stock negativo o pérdidas; atención = lo demás. Las que están en 0 no salen.
  const retiradosConDeuda=(deudas??[]).filter(d=>d.estado_deuda==="Retirado con deuda").length;
  const alertas:Alerta[]=([
-  {etiqueta:"Cuotas vencidas por cobrar",valor:formatUSD(areas.vencido),n:areas.vencido,nivel:"critico",to:"/deudas",area:"Cobranza"},
-  {etiqueta:"Retirados con deuda",valor:retiradosConDeuda,n:retiradosConDeuda,nivel:"critico",to:"/deudas",area:"Cobranza"},
-  {etiqueta:"Activos sin horario",valor:areas.sinHorario,n:areas.sinHorario,nivel:"atencion",to:"/flota",area:"Operación"},
-  {etiqueta:"Días por confirmar",valor:areas.porConfirmar,n:areas.porConfirmar,nivel:"atencion",to:"/flota",area:"Operación"},
+  {etiqueta:"Cuotas vencidas por cobrar",valor:formatUSD(areas.vencido),n:areas.vencido,nivel:"critico",to:"/deudas",tab:"cobrar",area:"Cobranza"},
+  {etiqueta:"Retirados con deuda",valor:retiradosConDeuda,n:retiradosConDeuda,nivel:"critico",to:"/deudas",tab:"deudas",alerta:"retirados",area:"Cobranza"},
+  {etiqueta:"Activos sin horario",valor:areas.sinHorario,n:areas.sinHorario,alerta:"horario",nivel:"atencion",to:"/flota",area:"Operación"},
+  {etiqueta:"Días por confirmar",valor:areas.porConfirmar,n:areas.porConfirmar,alerta:"confirmar",nivel:"atencion",to:"/flota",area:"Operación"},
   ...(esAdmin?[{etiqueta:"Breaks en horas pico",valor:choques,n:choques,nivel:"atencion" as const,to:"/turnos",area:"Operación"}]:[]),
   {etiqueta:`Comercios con fill rate bajo ${fillMinimo} % (semana pasada)`,valor:fillBajo,n:fillBajo,nivel:"atencion",to:"/comercios",area:"Calidad"},
-  {etiqueta:"Casos de calificación baja abiertos",valor:areas.casosAbiertos,n:areas.casosAbiertos,nivel:"atencion",to:"/incidencias",area:"Calidad"},
+  {etiqueta:"Casos de calificación baja abiertos",valor:areas.casosAbiertos,n:areas.casosAbiertos,nivel:"atencion",to:"/incidencias",tab:"casos",area:"Calidad"},
   ...alertasStock.map(a=>({etiqueta:a.label,valor:a.value,n:Number(a.value||0),nivel:(/negativo|diferencia/i.test(a.label)?"critico":"atencion") as "critico"|"atencion",to:a.to,area:"Inventario"})),
  ] as (Alerta&{n:number})[]).filter(a=>a.n>0);
  const actual=tipo==="mes"?mesActual():semanaActual();
- return <TipoCtx.Provider value={tipo}><AppLayout titulo="Resumen" breadcrumbs={["Inicio"]} acciones={<div className="flex flex-wrap gap-2"><EnviarActivosSlack zona="caracas"/><EnviarActivosSlack zona="guarenas"/></div>}><div className="space-y-6">
+ return <TipoCtx.Provider value={tipo}><AppLayout titulo="Inicio" descripcion=""><div className="space-y-6">
   {(fError||dError)&&<p role="alert" className="text-destructive">Algunos indicadores no se pudieron cargar.</p>}
-  <SelectorMes mes={mes} onMes={setMes} tipo={tipo} onTipo={cambiarTipo}/>
-  <Tabs defaultValue="panel" className="space-y-6">
-   <TabsList><TabsTrigger value="panel">Panel</TabsTrigger><TabsTrigger value="detalle">Detalle de pedidos y flota</TabsTrigger></TabsList>
-   <TabsContent value="panel"><PanelEjecutivo tipo={tipo} periodo={mes} enCurso={mes===actual} areas={areas} alertas={alertas}/></TabsContent>
-   <TabsContent value="detalle" className="space-y-8">
+  <Tabs defaultValue="inicio" className="space-y-5">
+   <TabsList className="h-auto flex-wrap"><TabsTrigger value="inicio">Hoy</TabsTrigger><TabsTrigger value="panel">Tendencias</TabsTrigger><TabsTrigger value="detalle">Pedidos y flota</TabsTrigger></TabsList>
+   <TabsContent value="inicio"><Inicio areas={areas} alertas={alertas} listo={!!flota && !!deudas}/><details className="mt-5 rounded-xl border bg-card p-4"><summary className="cursor-pointer font-semibold">Enviar la lista de activos a Slack</summary><div className="flex flex-wrap gap-2"><EnviarActivosSlack zona="caracas"/><EnviarActivosSlack zona="guarenas"/></div></details></TabsContent>
+   <TabsContent value="panel"><SelectorMes mes={mes} onMes={setMes} tipo={tipo} onTipo={cambiarTipo}/><PanelEjecutivo tipo={tipo} periodo={mes} enCurso={mes===actual} areas={areas} alertas={alertas}/></TabsContent>
+   <TabsContent value="detalle" className="space-y-8"><SelectorMes mes={mes} onMes={setMes} tipo={tipo} onTipo={cambiarTipo}/>
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"><div className="rounded-xl border bg-card p-5 shadow-card"><p className="text-sm text-muted-foreground">Choppers activos</p><p className="metric-value">{activos.length}</p><p className="mt-1 text-xs text-muted-foreground">Hoy</p></div><ResumenEntregas mes={mes}/><TarjetaCancelados mes={mes}/></div>
     <section><h3 className="mb-3 text-xl font-bold">Flota por ciudad</h3><div className="overflow-x-auto rounded-xl border bg-card shadow-card"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-muted"><tr>{["Flota","Activos","Inactivos","Retirados","Fijos activos","Regulares activos","Horas semanales","Total"].map(t=><th key={t} className="p-3">{t}</th>)}</tr></thead><tbody>{FLOTAS.map(f=>{const rows=(flota??[]).filter(c=>c.flota===f.codigo);const active=rows.filter(c=>c.estado==="Activo");return <tr key={f.codigo} className="border-t"><th className="p-3">{f.nombre}</th><td className="p-3">{active.length}</td><td className="p-3">{rows.filter(c=>c.estado==="Inactivo").length}</td><td className="p-3">{rows.filter(c=>c.estado==="Retirado").length}</td><td className="p-3">{active.filter(c=>c.tipo==="Fijo").length}</td><td className="p-3">{active.filter(c=>c.tipo==="Regular").length}</td><td className="p-3">{active.reduce((a,c)=>a+Number(c.horas_semana),0)}</td><td className="p-3 font-bold">{rows.length}</td></tr>})}</tbody></table></div></section>
     <TiemposPorEtapa mes={mes}/><LotesPeriodo mes={mes}/><PedidosCancelados mes={mes}/><HistoricoMensual mes={mes} onMes={setMes}/>
@@ -201,15 +202,9 @@ function TiemposPorEtapa({ mes }: { mes: string }) {
           <div key={s.key} className="rounded-xl border bg-card shadow-card p-4">
             <p className="text-xs text-muted-foreground">{s.name}</p>
             <p className="text-xl font-bold">{minutos(fila?.[s.key])} <small className="text-xs font-normal">min</small></p>
-            {s.key !== "espera_asignacion" && <p className="text-xs text-muted-foreground" title="Sin los pedidos con esta etapa justificada">Sin justificadas: {minutos(fila?.[`${s.key}_sin_justificadas`])} min</p>}
           </div>
         ))}
       </div>
-      {!!fila?.pedidos_justificados && (
-        <p className="mt-2 text-sm text-muted-foreground">
-          {fila.pedidos_justificados} {fila.pedidos_justificados === 1 ? "pedido tiene" : "pedidos tienen"} alguna etapa justificada. «Real» es el promedio de todos los pedidos; «Sin justificadas» deja fuera, en cada etapa, los pedidos con esa etapa justificada.
-        </p>
-      )}
       {!!fila?.reasignados && (
         <p className="mt-2 text-sm text-muted-foreground">
           {fila.reasignados} {fila.reasignados === 1 ? "pedido reasignado" : "pedidos reasignados"}{fila.tiempo_reasignacion != null && ` · ${minutos(fila.tiempo_reasignacion)} min en promedio entre la primera asignación y la del chopper que entregó`}. Cada etapa cuenta solo para el chopper que la hizo.

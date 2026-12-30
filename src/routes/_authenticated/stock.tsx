@@ -33,9 +33,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export const Route = createFileRoute("/_authenticated/stock")({
   head: () => ({
     meta: [
-      { title: "Stock — Choppi Flota" },
+      { title: "Stock — Choppi Operations" },
       { name: "description", content: "Inventario de la sede y de cada chopper, movimientos y consumo automático por pedido." },
-      { property: "og:title", content: "Stock — Choppi Flota" },
+      { property: "og:title", content: "Stock — Choppi Operations" },
       { property: "og:description", content: "Inventario de la sede y de cada chopper, movimientos y consumo automático por pedido." },
     ],
   }),

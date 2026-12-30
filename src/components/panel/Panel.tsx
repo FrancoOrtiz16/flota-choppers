@@ -151,7 +151,7 @@ export function BarList({ filas, formato = (n) => n.toLocaleString("es-VE"), vac
   );
 }
 
-export type Alerta = { etiqueta: string; valor: ReactNode; nivel: "critico" | "atencion"; to: Ruta; area: string };
+export type Alerta = { tab?: string; alerta?: string; etiqueta: string; valor: ReactNode; nivel: "critico" | "atencion"; to: Ruta; area: string };
 // Alertas que piden acción, primero las críticas. Las que están en cero no se muestran.
 export function ListaAlertas({ alertas }: { alertas: Alerta[] }) {
   if (!alertas.length) return (
@@ -162,7 +162,7 @@ export function ListaAlertas({ alertas }: { alertas: Alerta[] }) {
     <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-card">
       {ordenadas.map((a) => (
         <li key={a.etiqueta}>
-          <Link to={enlace(a.to)} className="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted/60">
+          <Link to={enlace(a.to)} search={{...(a.tab?{tab:a.tab}:{}),...(a.alerta?{alerta:a.alerta}:{})}} className="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted/60">
             {a.nivel === "critico" ? <OctagonAlert className="size-4 shrink-0 text-state-error" aria-label="Crítica" /> : <AlertTriangle className="size-4 shrink-0 text-state-inactivo" aria-label="Atención" />}
             <span className="min-w-0 flex-1"><span className="font-medium">{a.etiqueta}</span><span className="ml-2 text-xs text-muted-foreground">{a.area}</span></span>
             <strong className="tabular-nums">{a.valor}</strong>

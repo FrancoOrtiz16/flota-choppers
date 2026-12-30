@@ -51,12 +51,12 @@ import {
 export const Route = createFileRoute("/_authenticated/documentos")({
   head: () => ({
     meta: [
-      { title: "Documentos — Choppi Flota" },
+      { title: "Documentos — Choppi Operations" },
       {
         name: "description",
         content: "Modelos de contratos y anexos en PDF rellenable para generar el PDF de cada chopper.",
       },
-      { property: "og:title", content: "Documentos — Choppi Flota" },
+      { property: "og:title", content: "Documentos — Choppi Operations" },
       {
         property: "og:description",
         content: "Modelos de contratos y anexos en PDF rellenable para generar el PDF de cada chopper.",

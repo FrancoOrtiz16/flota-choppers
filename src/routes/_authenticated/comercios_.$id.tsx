@@ -12,7 +12,7 @@ import { colorMeta, estandarVigente, fmt, sumarDias, useEstandares } from "@/lib
 import { formatFechaHora } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { isoToday } from "@/lib/operaciones";
-import { ZONAS_COMERCIO, pctJustificadasComercio, useMetricasComercios, type Comercio } from "@/lib/comercios";
+import { ZONAS_COMERCIO, useMetricasComercios, type Comercio } from "@/lib/comercios";
 import { useAjustesOperacion } from "@/lib/cobertura";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,9 +25,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export const Route = createFileRoute("/_authenticated/comercios_/$id")({
   head: () => ({
     meta: [
-      { title: "Ficha del comercio — Choppi Flota" },
+      { title: "Ficha del comercio — Choppi Operations" },
       { name: "description", content: "Datos operativos, notas y pedidos recientes de un comercio." },
-      { property: "og:title", content: "Ficha del comercio — Choppi Flota" },
+      { property: "og:title", content: "Ficha del comercio — Choppi Operations" },
       { property: "og:description", content: "Datos operativos, notas y pedidos recientes de un comercio." },
     ],
   }),
@@ -83,7 +83,6 @@ function FichaComercio() {
 
   if (isLoading) return <AppLayout titulo="Comercio" breadcrumbs={["Inicio", "Comercios"]}><p className="text-sm text-muted-foreground">Cargando…</p></AppLayout>;
   if (!comercio) return <AppLayout titulo="Comercio" breadcrumbs={["Inicio", "Comercios"]}><EstadoVacio icono={Store} titulo="Comercio no encontrado" /></AppLayout>;
-  const pct = m ? pctJustificadasComercio(m) : null;
   const dato = (titulo: string, valor: string, color = "") => <Card className="p-3"><p className="text-xs text-muted-foreground">{titulo}</p><p className={`metric-value text-xl ${color}`}>{valor}</p></Card>;
 
   return (
@@ -114,7 +113,6 @@ function FichaComercio() {
             {dato("Caja", m?.caja == null ? "—" : `${fmt(m.caja)} min`, colorMeta(m?.caja, estandar?.meta_caja_min, estandar?.max_caja_min))}
             {dato("Fill rate", m?.fill_rate == null ? "—" : `${fmt(m.fill_rate)} %`, m?.fill_rate == null ? "" : m.fill_rate < (ajustes?.fill_rate_minimo ?? 90) ? "text-state-error" : "text-state-activo")}
             {dato("Eliminados / reemplazos", m ? `${m.productos_eliminados ?? 0} / ${m.reemplazos_ofrecidos ?? 0}` : "—")}
-            {dato("Tardanzas por cola o stock", pct == null ? "—" : `${fmt(pct, 0)} %`)}
           </div>
         </section>
 

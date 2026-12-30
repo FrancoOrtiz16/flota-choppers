@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_authenticated/investigacion-clientes")({
   validateSearch: (s: Record<string, unknown>) => ({ tab: PESTANAS.includes(s["tab"] as Pestana) ? (s["tab"] as Pestana) : undefined }),
   head: () => ({
     meta: [
-      { title: "Investigación de clientes — Choppi Flota" },
+      { title: "Investigación de clientes — Choppi Operations" },
       { name: "description", content: "Por qué los usuarios no han comprado: encuesta por WhatsApp, dashboard y registro de clientes." },
     ],
   }),

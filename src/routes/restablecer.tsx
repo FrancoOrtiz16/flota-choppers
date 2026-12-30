@@ -21,8 +21,8 @@ export const Route = createFileRoute("/restablecer")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Nueva contraseña — Choppi Flota" },
-      { name: "description", content: "Crea una contraseña nueva para tu cuenta de Choppi Flota." },
+      { title: "Nueva contraseña — Choppi Operations" },
+      { name: "description", content: "Crea una contraseña nueva para tu cuenta de Choppi Operations." },
     ],
   }),
   component: Restablecer,

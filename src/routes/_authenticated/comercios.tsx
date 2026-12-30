@@ -4,7 +4,7 @@ import { Download, PackageX, Search, Store } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { EstadoVacio } from "@/components/EstadoVacio";
 import { colorMeta, descargarCsv, estandarVigente, fmt, semanaPasada, useEstandares } from "@/lib/feedback";
-import { MIN_PEDIDOS_FILL, ZONAS_COMERCIO, pctJustificadasComercio, useComercios, useMetricasComercios, type MetricaComercio } from "@/lib/comercios";
+import { MIN_PEDIDOS_FILL, ZONAS_COMERCIO, useComercios, useMetricasComercios, type MetricaComercio } from "@/lib/comercios";
 import { useAjustesOperacion } from "@/lib/cobertura";
 import { AgregarComercios } from "@/components/comercios/AgregarComercios";
 import { ImportarFichas } from "@/components/comercios/ImportarFichas";
@@ -20,9 +20,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export const Route = createFileRoute("/_authenticated/comercios")({
   head: () => ({
     meta: [
-      { title: "Comercios — Choppi Flota" },
+      { title: "Comercios — Choppi Operations" },
       { name: "description", content: "Tiempos, fill rate y faltantes por comercio, con su ficha operativa." },
-      { property: "og:title", content: "Comercios — Choppi Flota" },
+      { property: "og:title", content: "Comercios — Choppi Operations" },
       { property: "og:description", content: "Tiempos, fill rate y faltantes por comercio, con su ficha operativa." },
     ],
   }),
@@ -64,7 +64,7 @@ function Comercios() {
   const colorFill = (v: number | null) => (v == null ? "" : v < minimo ? "font-bold text-state-error" : "text-state-activo");
 
   const exportar = () => descargarCsv(`comercios_${rango.desde}_${rango.hasta}.csv`,
-    ["comercio", "zona", "pedidos", "entregados", "cancelados", "llegada", "seleccion", "min_por_producto", "caja", "fill_rate", "productos_eliminados", "reemplazos_ofrecidos", "reemplazos_aceptados", "reemplazos_rechazados", "tardanzas", "justificadas_cola", "justificadas_stock", "calificados"],
+    ["comercio", "zona", "pedidos", "entregados", "cancelados", "llegada", "seleccion", "min_por_producto", "caja", "fill_rate", "productos_eliminados", "reemplazos_ofrecidos", "reemplazos_aceptados", "reemplazos_rechazados", "tardanzas",   "calificados"],
     filas as unknown as Record<string, unknown>[]);
 
   return (
@@ -110,12 +110,10 @@ function Comercios() {
                 <TableHead>Comercio</TableHead><TableHead className="text-right">Pedidos</TableHead><TableHead className="text-right">Llegada</TableHead>
                 <TableHead className="text-right">Selección por producto</TableHead><TableHead className="text-right">Caja</TableHead><TableHead className="text-right">Fill rate</TableHead>
                 <TableHead className="text-right">Eliminados</TableHead><TableHead className="text-right">Reemplazos</TableHead>
-                <TableHead className="text-right" title="Tardanzas justificadas con «Cola en caja» o «Falta de stock», sobre todas sus tardanzas">Tardanzas por cola o stock</TableHead>
                 <TableHead className="text-right" title="Pedidos entregados que el cliente calificó">Calificados</TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {filas.map((f) => {
-                  const pct = pctJustificadasComercio(f);
                   return (
                     <TableRow key={f.comercio}>
                       <TableCell>{f.id ? <Link to="/comercios/$id" params={{ id: f.id }} className="font-medium text-primary hover:underline">{f.comercio}</Link> : <span className="font-medium">{f.comercio}</span>}<span className="block text-xs text-muted-foreground">{[marcaDe.get(f.id ?? ""), f.zona || "Sin zona"].filter(Boolean).join(" · ")}</span></TableCell>
@@ -126,7 +124,6 @@ function Comercios() {
                       <TableCell className={`text-right tabular-nums ${colorFill(f.fill_rate)}`}>{f.fill_rate == null ? "—" : `${fmt(f.fill_rate)} %`}</TableCell>
                       <TableCell className="text-right tabular-nums">{f.productos_eliminados || "—"}</TableCell>
                       <TableCell className="text-right tabular-nums">{f.reemplazos_ofrecidos ? `${f.reemplazos_aceptados ?? 0}/${f.reemplazos_ofrecidos}` : "—"}{f.reemplazos_rechazados ? <span className="block text-xs text-muted-foreground">{f.reemplazos_rechazados} rechazados</span> : null}</TableCell>
-                      <TableCell className="text-right tabular-nums">{pct == null ? "—" : `${fmt(pct, 0)} %`}{f.tardanzas > 0 && <span className="block text-xs text-muted-foreground">{f.justificadas_cola} cola · {f.justificadas_stock} stock · {f.tardanzas} tardanzas</span>}</TableCell>
                       <TableCell className="text-right tabular-nums">{f.entregados ? `${fmt((f.calificados / f.entregados) * 100, 0)} %` : "—"}{f.entregados > 0 && <span className="block text-xs text-muted-foreground">{f.calificados} de {f.entregados}</span>}</TableCell>
                     </TableRow>
                   );

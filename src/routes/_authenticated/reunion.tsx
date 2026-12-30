@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/reunion")({
   validateSearch: (s: Record<string, unknown>) => ({ semana: typeof s["semana"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s["semana"]) ? s["semana"] : undefined }),
   loaderDeps: ({ search }) => ({ semana: search.semana }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(opciones(deps.semana ?? semanaReunionActual())),
-  head: () => ({ meta: [{ title: "Reunión semanal — Choppi Flota" }, { name: "description", content: "Informe semanal de operaciones, pedidos y comparación entre choppers." }, { property: "og:title", content: "Reunión semanal — Choppi Flota" }, { property: "og:description", content: "Informe semanal de operaciones, pedidos y comparación entre choppers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Reunión semanal — Choppi Operations" }, { name: "description", content: "Informe semanal de operaciones, pedidos y comparación entre choppers." }, { property: "og:title", content: "Reunión semanal — Choppi Operations" }, { property: "og:description", content: "Informe semanal de operaciones, pedidos y comparación entre choppers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Reunion,
 });
 

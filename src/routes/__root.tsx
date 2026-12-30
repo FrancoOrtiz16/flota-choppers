@@ -84,10 +84,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Choppi Flota" },
+      { title: "Choppi Operations" },
       { name: "description", content: "Gestión interna de la flota de choppers de Choppi." },
       { name: "robots", content: "noindex, nofollow" },
-      { property: "og:title", content: "Choppi Flota" },
+      { property: "og:title", content: "Choppi Operations" },
       { property: "og:description", content: "Gestión interna de la flota de choppers de Choppi." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input";
 import { AvanceCuota, EfectoAbono, ReiniciarAbonos } from "@/components/deudas/Abonos";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -30,13 +31,13 @@ type Pestana = (typeof PESTANAS)[number];
 const SIN_FECHAS = "Sin fechas de cobro";
 
 export const Route = createFileRoute("/_authenticated/deudas")({
-  validateSearch: (search: Record<string, unknown>): { tab?: Pestana } =>
-    PESTANAS.includes(search["tab"] as Pestana) ? { tab: search["tab"] as Pestana } : {},
+  validateSearch: (search: Record<string, unknown>): { tab?: Pestana; alerta?: string } =>
+    PESTANAS.includes(search["tab"] as Pestana) ? { tab: search["tab"] as Pestana, ...(search["alerta"]==="retirados"?{alerta:"retirados"}:{}) } : {},
   head: () => ({
     meta: [
-      { title: "Cobranza — Choppi Flota" },
+      { title: "Cobranza — Choppi Operations" },
       { name: "description", content: "Cuotas por cobrar con su fecha, deudas de bolsos, uniformes y adelantos, y pagos de los choppers." },
-      { property: "og:title", content: "Cobranza — Choppi Flota" },
+      { property: "og:title", content: "Cobranza — Choppi Operations" },
       { property: "og:description", content: "Cuotas por cobrar con su fecha, deudas y pagos de los choppers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -54,14 +55,14 @@ const masDias = (iso: string, dias: number) => {
 function Cobranza() {
   const { esAdmin } = useAuth();
   const [entregarKit, setEntregarKit] = useState(false);
-  const { tab } = Route.useSearch();
+  const { tab,alerta } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: deudas } = useDebts();
   const { data: choppers } = useChoppers();
   const [nuevaDeuda, setNuevaDeuda] = useState(false);
   const [abono, setAbono] = useState<{ debtId?: string | undefined } | null>(null);
   const [calendario, setCalendario] = useState<Debt | null>(null);
-  const [filtroDeudas, setFiltroDeudas] = useState(FILTRO_DEUDAS_ACTIVAS);
+  const [filtroDeudas, setFiltroDeudas] = useState(alerta==="retirados"?"Retirado con deuda":FILTRO_DEUDAS_ACTIVAS);
   const abrirCalendario = (debtId: string | null) => setCalendario((deudas ?? []).find((d) => d.id === debtId) ?? null);
 
   const activas = (deudas ?? []).filter((d) => Number(d.saldo) > 0);
@@ -178,12 +179,15 @@ function TablaDeudas({ deudas, filtro, onFiltro, onAbonar, onCalendario }: { deu
   const enviarWhatsApp = useEnviarWhatsApp();
   const [flota, setFlota] = useState("Todas");
   const [concepto, setConcepto] = useState("Todos");
+  const [busca,setBusca]=useState("");
   const filtradas = (deudas ?? []).filter((d) =>
+    [d.chopper_nombre,d.chopper_codigo,d.codigo].join(" ").toLowerCase().includes(busca.trim().toLowerCase()) &&
     (filtro === FILTRO_DEUDAS_ACTIVAS ? deudaActiva(d) : filtro === SIN_FECHAS ? deudaActiva(d) && !!d.numero_cuotas && !d.cuotas_calendario : filtro === "Todas" || d.estado_deuda === filtro)
     && (flota === "Todas" || d.flota === flota) && (concepto === "Todos" || d.concepto === concepto));
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
+        <Input aria-label="Buscar deuda" placeholder="Chopper o código de deuda" className="sm:max-w-64" value={busca} onChange={e=>setBusca(e.target.value)}/>
         <Select value={filtro} onValueChange={onFiltro}><SelectTrigger className="w-52" aria-label="Estado"><SelectValue /></SelectTrigger><SelectContent>{[FILTRO_DEUDAS_ACTIVAS, SIN_FECHAS, "Todas", ...ESTADOS_DEUDA].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select>
         <Select value={flota} onValueChange={setFlota}><SelectTrigger className="w-44" aria-label="Flota"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todas">Todas las flotas</SelectItem>{FLOTAS.map((x) => <SelectItem key={x.codigo} value={x.codigo}>{x.nombre}</SelectItem>)}</SelectContent></Select>
         <Select value={concepto} onValueChange={setConcepto}><SelectTrigger className="w-44" aria-label="Concepto"><SelectValue /></SelectTrigger><SelectContent>{["Todos", CONCEPTO_KIT, ...CONCEPTOS_DEUDA].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select>

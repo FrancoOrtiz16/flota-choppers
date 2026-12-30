@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const Route = createFileRoute("/_authenticated/mapas")({ head: () => ({meta:[{title:"Mapas semanales — Choppi Flota"},{name:"description",content:"Cobertura horaria, turnos semanales y zona operativa de la flota."},{property:"og:title",content:"Mapas semanales — Choppi Flota"},{property:"og:description",content:"Cobertura horaria y turnos semanales de la flota."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"}]}), component:Mapas });
+export const Route = createFileRoute("/_authenticated/mapas")({ head: () => ({meta:[{title:"Mapas semanales — Choppi Operations"},{name:"description",content:"Cobertura horaria, turnos semanales y zona operativa de la flota."},{property:"og:title",content:"Mapas semanales — Choppi Operations"},{property:"og:description",content:"Cobertura horaria y turnos semanales de la flota."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"}]}), component:Mapas });
 function Mapas(){
  const {data:choppers,isLoading,error}=useChoppers(); const {data:turnos}=useTurnos(); const [tipo,setTipo]=useState("Todos");
  const activos=(choppers??[]).filter(c=>c.estado==="Activo"&&(tipo==="Todos"||c.tipo===tipo));

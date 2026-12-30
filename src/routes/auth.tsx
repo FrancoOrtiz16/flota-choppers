@@ -16,9 +16,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Iniciar sesión — Choppi Flota" },
+      { title: "Iniciar sesión — Choppi Operations" },
       { name: "description", content: "Acceso al panel interno de gestión de flota de Choppi." },
-      { property: "og:title", content: "Iniciar sesión — Choppi Flota" },
+      { property: "og:title", content: "Iniciar sesión — Choppi Operations" },
       { property: "og:description", content: "Acceso al panel interno de gestión de flota de Choppi." },
     ],
   }),
@@ -89,7 +89,7 @@ function AuthPage() {
       <Card className="w-full max-w-sm shadow-[var(--shadow-elevated)]">
         <CardHeader className="text-center">
           <img src="/logo.png" alt="Choppi" className="mx-auto mb-2 size-14 rounded-xl" />
-          <CardTitle className="text-2xl">Choppi Flota</CardTitle>
+          <CardTitle className="text-2xl">Choppi Operations</CardTitle>
           <CardDescription>Panel interno de gestión de flota</CardDescription>
         </CardHeader>
         <CardContent>

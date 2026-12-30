@@ -16,12 +16,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 export const Route = createFileRoute("/_authenticated/asistencia")({
   head: () => ({
     meta: [
-      { title: "Asistencia — Choppi Flota" },
+      { title: "Asistencia — Choppi Operations" },
       {
         name: "description",
         content: "Días trabajados, faltas y compensaciones de los choppers fijos.",
       },
-      { property: "og:title", content: "Asistencia — Choppi Flota" },
+      { property: "og:title", content: "Asistencia — Choppi Operations" },
       {
         property: "og:description",
         content: "Días trabajados, faltas y compensaciones de los choppers fijos.",

@@ -358,6 +358,13 @@
       "when": 1797860000000,
       "tag": "0050_fill_rate_choppers",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797861000000,
+      "tag": "0051_operaciones",
+      "breakpoints": true
     }
   ]
 }

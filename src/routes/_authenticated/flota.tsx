@@ -23,12 +23,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/flota")({
-  validateSearch: (search: Record<string, unknown>) => ({ q: typeof search["q"] === "string" ? (search["q"] as string) : undefined }),
+  validateSearch: (search: Record<string, unknown>) => ({ ...(search["alerta"]==="horario"||search["alerta"]==="confirmar"?{alerta: String(search["alerta"])}:{}), q: typeof search["q"] === "string" ? (search["q"] as string) : undefined }),
   head: () => ({
     meta: [
-      { title: "Flota — Choppi Flota" },
+      { title: "Flota — Choppi Operations" },
       { name: "description", content: "Registro de choppers, estados, horarios semanales y ficha individual." },
-      { property: "og:title", content: "Flota — Choppi Flota" },
+      { property: "og:title", content: "Flota — Choppi Operations" },
       { property: "og:description", content: "Registro de choppers, estados, horarios semanales y ficha individual." },
     ],
   }),
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/flota")({
 type Orden = "codigo" | "nombre" | "horas_semana" | "dias_semana" | "estado";
 
 function Flota() {
-  const { q } = Route.useSearch();
+  const { q,alerta } = Route.useSearch();
   const enviarWhatsApp = useEnviarWhatsApp();
   const navigate = useNavigate();
   const [tab, setTab] = useState("todas");
@@ -65,14 +65,14 @@ function Flota() {
   const filas = useMemo(() => {
     const t = (busca || "").toLowerCase().trim();
     const r = (tab === "retirados" ? retirados : vigentes).filter((c) =>
-      (tab === "todas" || tab === "retirados" || c.flota === tab) && (tab === "retirados" || estado === "todos" || c.estado === estado) && (tipo === "todos" || c.tipo === tipo) &&
+      (!alerta || (c.estado==="Activo" && (alerta==="horario"?c.alerta_sin_horario:c.alerta_por_confirmar))) && (tab === "todas" || tab === "retirados" || c.flota === tab) && (tab === "retirados" || estado === "todos" || c.estado === estado) && (tipo === "todos" || c.tipo === tipo) &&
       (!t || [c.nombre, c.cedula, c.codigo, c.id_sistema].some((x) => x?.toLowerCase().includes(t))));
     return r.sort((a, b) => {
       const va = a[orden.c] ?? "", vb = b[orden.c] ?? "";
       const cmp = typeof va === "number" ? (va as number) - (vb as number) : String(va).localeCompare(String(vb), "es");
       return orden.asc ? cmp : -cmp;
     });
-  }, [vigentes, retirados, tab, busca, estado, tipo, orden]);
+  }, [vigentes, retirados, tab, busca, estado, tipo, orden, alerta]);
 
   // Aprobados en Reclutamiento que todavía no están en la flota (se cruzan por cédula).
   const { data: aprobados, isLoading: cargandoAprobados } = useCandidatosAprobados();
@@ -107,7 +107,7 @@ function Flota() {
     <AppLayout titulo="Flota" breadcrumbs={["Inicio", "Flota"]}
       acciones={<div className="flex gap-2"><Button variant="outline" onClick={() => downloadCsv("flota.csv", filas.map(c => ({codigo:c.codigo,nombre:c.nombre,cedula:c.cedula,flota:c.flota,tipo:c.tipo,estado:c.estado,vehiculo:c.vehiculo,horas_semana:c.horas_semana,dias_semana:c.dias_semana,rotativo:rotativoTexto(c) ?? "",...Object.fromEntries(DIAS.map(d => [d.corto,turnoDeSemana(c,d.campo)]))})))}><Download className="mr-1 h-4 w-4" />CSV</Button><Button onClick={() => setNuevo(true)}><Plus className="mr-1 h-4 w-4" />Nuevo chopper</Button></div>}>
       <div className="space-y-4">
-        <OperacionPanel choppers={data ?? []} />
+        {alerta?<Button variant="secondary" onClick={()=>navigate({to:"/flota",search:{q:undefined}})}>{alerta==="horario"?"Sin horario":"Días por confirmar"} · Quitar filtro ×</Button>:<OperacionPanel choppers={data ?? []} />}
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex-wrap h-auto">
             <TabsTrigger value="todas">Todas ({vigentes.length})</TabsTrigger>

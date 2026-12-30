@@ -19,7 +19,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TardanzasPedido } from "@/components/pedidos/TardanzasPedido";
 import { useComercioPorNombre } from "@/lib/comercios";
 import { useMotivosPedido, useTemasAutomaticos, useTemasComentario } from "@/lib/calidad";
 
@@ -83,8 +82,7 @@ type CambioChopper = "reasignacion" | "correccion";
 const minutos = (a: string, b: string) => (a && b && b >= a ? Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000) : null);
 const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
 
-// etapaFoco: al abrir desde un chip de tardanza, la sección «Tardanzas» se desplaza a esa etapa.
-export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId, etapaFoco }: { abierto: boolean; onCerrar: () => void; pedidoId?: string | null; chopperId?: string; etapaFoco?: string | null | undefined }) {
+export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId }: { abierto: boolean; onCerrar: () => void; pedidoId?: string | null; chopperId?: string; etapaFoco?: string | null | undefined }) {
   const qc = useQueryClient();
   const { data: choppers } = useChoppers();
   const { data: productos } = useProductos();
@@ -329,7 +327,6 @@ export function PedidoForm({ abierto, onCerrar, pedidoId, chopperId, etapaFoco }
             </div>
           </div>
 
-          {pedidoId && existente && <TardanzasPedido pedidoId={pedidoId} etapaFoco={etapaFoco} />}
 
           <div className="space-y-3">
             <div>

@@ -17,9 +17,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export const Route = createFileRoute("/_authenticated/historial")({
   head: () => ({
     meta: [
-      { title: "Historial — Choppi Flota" },
+      { title: "Historial — Choppi Operations" },
       { name: "description", content: "Historial de cambios realizados en el panel." },
-      { property: "og:title", content: "Historial — Choppi Flota" },
+      { property: "og:title", content: "Historial — Choppi Operations" },
       { property: "og:description", content: "Historial de cambios realizados en el panel." },
     ],
   }),

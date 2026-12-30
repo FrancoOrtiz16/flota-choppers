@@ -12,9 +12,9 @@ export const Route = createFileRoute("/_authenticated/bot-casos")({
   validateSearch: (s: Record<string, unknown>) => ({ tab: PESTANAS.includes(s["tab"] as Pestana) ? (s["tab"] as Pestana) : undefined }),
   head: () => ({
     meta: [
-      { title: "Casos del bot — Choppi Flota" },
+      { title: "Casos del bot — Choppi Operations" },
       { name: "description", content: "Base de conocimiento del bot de Slack de Soporte y consultas del equipo." },
-      { property: "og:title", content: "Casos del bot — Choppi Flota" },
+      { property: "og:title", content: "Casos del bot — Choppi Operations" },
       { property: "og:description", content: "Base de conocimiento del bot de Slack de Soporte y consultas del equipo." },
     ],
   }),

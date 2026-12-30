@@ -73,6 +73,11 @@ export function CalendarioCuotasDialog({ deuda, onCerrar }: { deuda: Debt | null
           </DialogDescription>
         </DialogHeader>
 
+        {deuda && Number(deuda.monto_total)>0 && <div className="space-y-2 rounded-xl bg-muted/50 p-4">
+          <div className="flex flex-wrap justify-between gap-2 text-sm"><strong>Cubierto {formatUSD(deuda.total_cubierto)} de {formatUSD(deuda.monto_total)}</strong><span>{deuda.cuotas_pagadas} de {deuda.numero_cuotas} cuotas completas</span></div>
+          <progress aria-label="Monto cubierto" className="h-2 w-full accent-primary" value={deuda.total_cubierto} max={Number(deuda.monto_total)} />
+          {deuda.falta_cuota!=null&&<p className="text-sm">Cuota {(deuda.cuotas_pagadas??0)+1} · abonado {formatUSD(deuda.abono_actual)} · <strong>faltan {formatUSD(deuda.falta_cuota)}</strong></p>}
+        </div>}
         {sinCuotas ? (
           <p className="rounded-lg border bg-muted/40 p-3 text-sm">Esta deuda no tiene plan de cuotas, así que no lleva calendario. Se cobra el saldo completo.</p>
         ) : (

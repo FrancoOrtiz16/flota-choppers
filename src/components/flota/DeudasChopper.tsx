@@ -26,10 +26,12 @@ import {
 
 // Deudas y pagos de un chopper en moto. Saldos, cuotas y estado vienen calculados de debts_resumen.
 export function DeudasChopper({
+  destacada,
   chopperId,
   vehiculo,
   estado,
 }: {
+  destacada?: string | undefined;
   chopperId: string;
   vehiculo: string | null;
   estado: string | null;
@@ -80,7 +82,7 @@ export function DeudasChopper({
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const lista = deudas ?? [];
+  const lista = [...(deudas ?? [])].sort((a,b)=>Number(b.codigo===destacada)-Number(a.codigo===destacada));
   const saldo = lista.reduce((a, d) => a + Number(d.saldo ?? 0), 0);
   const pagado = lista.reduce((a, d) => a + Number(d.total_cubierto ?? 0), 0);
   const cuotasPend = lista.reduce((a, d) => a + Number(d.cuotas_pendientes ?? 0), 0);
@@ -164,7 +166,7 @@ export function DeudasChopper({
             </thead>
             <tbody>
               {lista.map((d) => (
-                <tr key={d.id} className="border-t">
+                <tr key={d.id} className={d.codigo===destacada?"border-t bg-primary/10":"border-t"}>
                   <td className="p-3 font-mono">
                     {d.codigo}
                     <span className="block text-xs text-muted-foreground">

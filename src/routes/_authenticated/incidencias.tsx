@@ -14,9 +14,9 @@ export const Route = createFileRoute("/_authenticated/incidencias")({
   validateSearch: (s: Record<string, unknown>) => ({ tab: PESTANAS.includes(s["tab"] as Pestana) ? (s["tab"] as Pestana) : undefined }),
   head: () => ({
     meta: [
-      { title: "Incidencias y calidad — Choppi Flota" },
+      { title: "Incidencias y calidad — Choppi Operations" },
       { name: "description", content: "Incidencias del Anexo G, casos de calificación baja, reasignaciones y reconocimiento a choppers fijos." },
-      { property: "og:title", content: "Incidencias y calidad — Choppi Flota" },
+      { property: "og:title", content: "Incidencias y calidad — Choppi Operations" },
       { property: "og:description", content: "Incidencias del Anexo G, casos de calificación baja, reasignaciones y reconocimiento a choppers fijos." },
     ],
   }),

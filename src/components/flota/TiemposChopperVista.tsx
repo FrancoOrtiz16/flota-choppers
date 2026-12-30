@@ -5,7 +5,6 @@ import type { DatosTiempos, PedidoTiempos } from "@/lib/tiempos-chopper";
 import { COLOR_PUNTUALIDAD, ESTANDAR_POR_PRODUCTO, STAGES, average, colorEntrega, colorEntregaDistancia, colorSeleccion, colorTiempo, isoToday } from "@/lib/operaciones";
 import { diaCaracas, formatFechaHora, formatHoraExacta, mesCaracas, nombreMes } from "@/lib/format";
 import { EstadoVacio } from "@/components/EstadoVacio";
-import { etapaDeColumna } from "@/lib/tardanzas";
 import { enLote, etiquetaLote } from "@/lib/lotes";
 import { Calificacion, colorCalificacion } from "@/components/pedidos/Calificacion";
 import { Card } from "@/components/ui/card";
@@ -16,14 +15,12 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 const TODOS = "todos";
 
 // Tarjetas del mes, resumen por mes y detalle por pedido. Sin onAbrirPedido (enlace del chopper) es solo lectura.
-// justificadas (solo en el perfil): etapas justificadas por pedido, para la cifra «Sin justificadas» de cada etapa.
-export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, vacio, justificadas }: {
+export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, vacio }: {
   datos: DatosTiempos;
   vehiculo: string | null;
   acciones?: ReactNode;
   onAbrirPedido?: (id: string) => void;
   vacio?: ReactNode;
-  justificadas?: Record<string, string[]> | undefined;
 }) {
   const { pedidos, soltados, standards, modelo, estandares } = datos;
   const tipoVehiculo = vehiculo === "Carro" ? "Carro" : "Moto";
@@ -92,8 +89,6 @@ export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, 
         {STAGES.map((s) => {
           const porDistancia = s.key === "entrega_cliente" && entregaReal != null && entregaEsperada != null;
           const v = porDistancia ? entregaReal : average(validos.map((o) => o[s.key]));
-          const etapa = etapaDeColumna(s.key);
-          const sinJust = justificadas && etapa ? average((porDistancia ? evaluadas : validos).filter((o) => !justificadas[o.id ?? ""]?.includes(etapa)).map((o) => o[s.key])) : undefined;
           const color = porDistancia ? colorEntregaDistancia(entregaReal, entregaEsperada, margen)
             : s.key === "seleccion_productos" ? colorSeleccion(porProducto, v, estandar(ESTANDAR_POR_PRODUCTO.key), estandar(s.key))
             : colorTiempo(v, estandar(s.key));
@@ -101,7 +96,6 @@ export function TiemposChopperVista({ datos, vehiculo, acciones, onAbrirPedido, 
             <Card key={s.key} className="p-3">
               <p className="text-xs text-muted-foreground">{s.name}</p>
               <p className={`metric-value text-xl ${color}`}>{v == null ? "—" : `${v.toFixed(1)} min`}</p>
-              {sinJust !== undefined && <p className="text-xs text-muted-foreground" title="Sin los pedidos con esta etapa justificada">Sin justificadas: {sinJust == null ? "—" : `${sinJust.toFixed(1)} min`}</p>}
               {s.key === "seleccion_productos" && porProducto != null && <p className="text-xs text-muted-foreground">{productosProm?.toFixed(0)} prod. prom. · {porProducto.toFixed(2)} min/prod.</p>}
               {porDistancia && <p className="text-xs text-muted-foreground">esp. {entregaEsperada.toFixed(1)} · {kmProm?.toFixed(1)} km prom.</p>}
               {porDistancia && <p className={`text-xs ${conRetraso ? "text-state-error" : "text-muted-foreground"}`}>{conRetraso} de {evaluadas.length} con retraso</p>}

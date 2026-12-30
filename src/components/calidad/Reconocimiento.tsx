@@ -28,7 +28,7 @@ function Marca({ ok, texto }: { ok: boolean; texto: string }) {
 type Candidato = { chopper_id: string; nombre: string; codigo: string; fuera_turno_a_tiempo: number };
 
 // Reconocimiento a choppers fijos: la base propone a quienes en el mes hicieron al menos N pedidos fuera de su turno
-// a tiempo, sin tardanzas sin justificar en esos pedidos ni incidencias disciplinarias. La directiva decide y se registra.
+// a tiempo, sin tardanzas en esos pedidos ni incidencias disciplinarias. La directiva decide y se registra.
 export function Reconocimiento() {
   const qc = useQueryClient();
   const opciones = meses();
@@ -70,7 +70,7 @@ export function Reconocimiento() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="max-w-3xl text-sm text-muted-foreground">
           Solo choppers <b>fijos</b>. Son candidatos los que en el mes hicieron al menos {minimo ?? "N"} pedidos <b>fuera de su turno</b> a tiempo
-          (ninguna etapa de esos pedidos sobre el máximo sin justificar) y sin incidencias disciplinarias. El turno es el de su horario semanal vigente.
+          (ninguna etapa de esos pedidos sobre el máximo) y sin incidencias disciplinarias. El turno es el de su horario semanal vigente.
           La directiva decide el reconocimiento; aquí se registra lo otorgado. El mínimo se cambia en Configuración → Estándares de tiempo.
         </p>
         <div className="flex flex-wrap items-center gap-3">
@@ -88,7 +88,7 @@ export function Reconocimiento() {
                   <TableCell className="font-medium text-foreground">{c.nombre}<span className="block text-xs font-normal text-muted-foreground">{c.codigo}</span></TableCell>
                   <TableCell className="text-right tabular-nums">{c.pedidos}</TableCell>
                   <TableCell><Marca ok={c.fuera_turno_a_tiempo >= c.minimo} texto={`${c.fuera_turno_a_tiempo} de ${c.minimo}`} />{c.fuera_turno > c.fuera_turno_a_tiempo && <span className="block text-xs text-muted-foreground">{c.fuera_turno} fuera de turno en total</span>}</TableCell>
-                  <TableCell><Marca ok={c.tardanzas_sin_justificar === 0} texto={c.tardanzas_sin_justificar ? `${c.tardanzas_sin_justificar} etapas sin justificar` : "Cumple"} /></TableCell>
+                  <TableCell><Marca ok={c.tardanzas_sin_justificar === 0} texto={c.tardanzas_sin_justificar ? `${c.tardanzas_sin_justificar} etapas` : "Cumple"} /></TableCell>
                   <TableCell><Marca ok={c.incidencias === 0} texto={c.incidencias ? `${c.incidencias} en el mes` : "Sin incidencias"} /></TableCell>
                   <TableCell className="text-right">
                     {reconocido(c.chopper_id) ? <span className="text-xs text-state-activo">Reconocido</span>

@@ -44,9 +44,9 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 export const Route = createFileRoute("/_authenticated/reclutamiento")({
   head: () => ({
     meta: [
-      { title: "Reclutamiento — Choppi Flota" },
+      { title: "Reclutamiento — Choppi Operations" },
       { name: "description", content: "Propuestas manuales, postulaciones básicas, entrevistas y capacitación de nuevos choppers." },
-      { property: "og:title", content: "Reclutamiento — Choppi Flota" },
+      { property: "og:title", content: "Reclutamiento — Choppi Operations" },
       { property: "og:description", content: "Propuestas, entrevistas y capacitación de nuevos choppers, alimentadas desde la hoja de Excel." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -34,9 +34,9 @@ export const Route = createFileRoute("/_authenticated/estado-datos")({
   validateSearch: (s: Record<string, unknown>) => ({ ver: typeof s["ver"] === "string" && VER.includes(s["ver"]) ? (s["ver"] as Ver) : undefined }),
   head: () => ({
     meta: [
-      { title: "Estado de los datos — Choppi Flota" },
+      { title: "Estado de los datos — Choppi Operations" },
       { name: "description", content: "Última importación de pedidos y datos que faltan o hay que revisar." },
-      { property: "og:title", content: "Estado de los datos — Choppi Flota" },
+      { property: "og:title", content: "Estado de los datos — Choppi Operations" },
       { property: "og:description", content: "Última importación de pedidos y datos que faltan o hay que revisar." },
     ],
   }),

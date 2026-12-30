@@ -325,9 +325,10 @@ export function PagoDialog({
   deudas: Debt[] | undefined;
   debtId?: string | undefined;
 }) {
+  const [buscar,setBuscar]=useState("");
   const [form, setForm] = useState(() => pagoNuevo(debtId));
   useEffect(() => {
-    if (abierto) setForm(pagoNuevo(debtId));
+    if (abierto) { setForm(pagoNuevo(debtId));setBuscar(""); }
   }, [abierto, debtId]);
   const conSaldo = (deudas ?? []).filter((d) => Number(d.saldo) > 0);
   const seleccion = conSaldo.find((d) => d.id === form.debt_id);
@@ -348,7 +349,7 @@ export function PagoDialog({
 
   return (
     <Dialog open={abierto} onOpenChange={(v) => !v && onCerrar()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Nuevo abono</DialogTitle>
         </DialogHeader>
@@ -360,13 +361,14 @@ export function PagoDialog({
           }}
         >
           <div>
+            {conSaldo.length>5&&<Input className="mb-2" aria-label="Buscar chopper o deuda" placeholder="Buscar chopper o código de deuda" value={buscar} onChange={e=>{setBuscar(e.target.value); setForm({...form,debt_id:"",monto:""})}}/>}
             <Label>Deuda</Label>
             <Select value={form.debt_id} onValueChange={(v) => setForm({ ...form, debt_id: v, monto: "" })}>
               <SelectTrigger>
                 <SelectValue placeholder="Seleccionar deuda" />
               </SelectTrigger>
               <SelectContent>
-                {conSaldo.map((d) => (
+                {conSaldo.filter(d=>[d.codigo,d.chopper_nombre,d.chopper_codigo].join(" ").toLowerCase().includes(buscar.trim().toLowerCase())).map((d) => (
                   <SelectItem key={d.id} value={d.id ?? ""}>
                     {d.codigo} · {d.chopper_nombre} · {d.concepto} · {formatUSD(Number(d.saldo))}
                   </SelectItem>
@@ -441,7 +443,7 @@ export function PagoDialog({
               onChange={(e) => setForm({ ...form, nota: e.target.value })}
             />
           </div>
-          <Button type="submit" disabled={guardar.isPending || !form.debt_id}>
+          <Button type="submit" disabled={guardar.isPending || !seleccion}>
             Registrar abono
           </Button>
         </form>

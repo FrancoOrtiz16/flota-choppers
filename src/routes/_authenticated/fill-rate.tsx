@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/fill-rate")({
   head: () => ({
     meta: [
-      { title: "Fill rate — Choppi Flota" },
+      { title: "Fill rate — Choppi Operations" },
       { name: "description", content: "Fill rate de los comercios: evolución, comercios bajo el mínimo y productos no encontrados." },
     ],
   }),

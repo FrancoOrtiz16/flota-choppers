@@ -91,7 +91,7 @@ export function ActualizacionVersion() {
       <div className="flex max-w-xl flex-wrap items-center gap-3 rounded-xl border bg-card shadow-card p-4 text-card-foreground shadow-lg">
         <RefreshCw className="size-5 shrink-0 text-primary" aria-hidden />
         <p className="flex-1 text-sm">
-          <b>Hay una nueva versión de Choppi Flota.</b> La página se actualizará en {Math.max(segundos, 0)} s. Guarda lo que estés editando.
+          <b>Hay una nueva versión de Choppi Operations.</b> La página se actualizará en {Math.max(segundos, 0)} s. Guarda lo que estés editando.
         </p>
         <Button size="sm" onClick={recargar}>Actualizar ahora</Button>
       </div>

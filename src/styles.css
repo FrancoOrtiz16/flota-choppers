@@ -216,3 +216,30 @@
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 /* Botón «Edit with Lovable» que inyecta el hosting de Lovable al publicar: se oculta en el sitio. */
 [id^="lovable-badge"], a[href*="utm_source=lovable-badge"] { display: none !important; }
+
+/* Superficies de trabajo del panel interno */
+.ops {
+  --sidebar: #192333;
+  --sidebar-foreground: #f3f6fa;
+  --sidebar-accent: #2a384c;
+  --sidebar-accent-foreground: #fff;
+  --sidebar-border: #344156;
+  --shadow-card: 0 2px 6px rgb(22 36 59 / 4%);
+}
+.ops:not(.dark, .dark *) {
+  --background: #f5f7fa;
+  --foreground: #172234;
+  --border: #e1e6ee;
+  --muted: #eff3f7;
+  --muted-foreground: #566479;
+}
+.ops main :where(table) { font-variant-numeric: tabular-nums; }
+.ops main :where(thead th) { font-size: .79rem; letter-spacing: .01em; }
+.ops main :where(tbody tr:hover) { background-color: color-mix(in srgb, var(--muted) 65%, transparent); }
+.ops main :where(button, a, input, select) { max-width: 100%; }
+.ops main :where([role="tabpanel"]) { min-width: 0; }
+.ops main .metric-value { letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .ops main .metric-value { font-size: 1.45rem; }
+  .ops main [role="tab"] { padding-inline: .65rem; font-size: .8rem; }
+}

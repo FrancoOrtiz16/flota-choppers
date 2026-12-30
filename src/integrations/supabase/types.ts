@@ -4867,6 +4867,7 @@ export type Database = {
           numero_cuotas: number | null
           monto_total: number
           acumulado: number
+          saldo_anterior: number
           saldo_posterior: number
           completas: number
           anteriores: number
@@ -6384,6 +6385,14 @@ export type Database = {
       }
     }
     Functions: {
+      buscar_operacion: {
+        Args: { _texto: string }
+        Returns: { tipo: string; id: string; titulo: string; detalle: string | null }[]
+      }
+      resumen_ultima_carga: {
+        Args: Record<PropertyKey, never>
+        Returns: { dia: string; pedidos: number; fill_rate: number | null }[]
+      }
       reiniciar_abonos: {
         Args: { deuda: string; motivo: string; cantidad: number; cubierto: number }
         Returns: undefined

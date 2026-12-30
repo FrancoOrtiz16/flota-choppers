@@ -34,9 +34,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export const Route = createFileRoute("/_authenticated/usuarios")({
   head: () => ({
     meta: [
-      { title: "Usuarios — Choppi Flota" },
+      { title: "Usuarios — Choppi Operations" },
       { name: "description", content: "Gestión de usuarios y roles del panel interno." },
-      { property: "og:title", content: "Usuarios — Choppi Flota" },
+      { property: "og:title", content: "Usuarios — Choppi Operations" },
       { property: "og:description", content: "Gestión de usuarios y roles del panel interno." },
     ],
   }),

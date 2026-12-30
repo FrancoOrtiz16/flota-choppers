@@ -30,9 +30,9 @@ import {
 export const Route = createFileRoute("/_authenticated/turnos")({
   head: () => ({
     meta: [
-      { title: "Turnos — Choppi Flota" },
+      { title: "Turnos — Choppi Operations" },
       { name: "description", content: "Catálogo de turnos y demanda de pedidos frente a la cobertura de la flota." },
-      { property: "og:title", content: "Turnos — Choppi Flota" },
+      { property: "og:title", content: "Turnos — Choppi Operations" },
       { property: "og:description", content: "Catálogo de turnos con horas, breaks y horas efectivas." },
     ],
   }),

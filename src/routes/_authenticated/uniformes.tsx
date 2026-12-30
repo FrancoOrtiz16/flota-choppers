@@ -35,9 +35,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export const Route = createFileRoute("/_authenticated/uniformes")({
   head: () => ({
     meta: [
-      { title: "Uniformes — Choppi Flota" },
+      { title: "Uniformes — Choppi Operations" },
       { name: "description", content: "Camisas y chaquetas disponibles en sede por talla, y proveedores." },
-      { property: "og:title", content: "Uniformes — Choppi Flota" },
+      { property: "og:title", content: "Uniformes — Choppi Operations" },
       { property: "og:description", content: "Camisas y chaquetas disponibles en sede por talla, y proveedores." },
     ],
   }),
