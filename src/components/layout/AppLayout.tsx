@@ -79,7 +79,7 @@ const GRUPOS: NavGrupo[] = [
     items: [
       {
         to: "/flota",
-        label: "Directorio",
+        label: "Choppers",
         icon: Bike,
         descripcion: "Choppers, su estado, horario y desempeño de la semana.",
       },
@@ -155,7 +155,7 @@ const GRUPOS: NavGrupo[] = [
     items: [
       {
         to: "/feedback",
-        label: "Pedidos y rendimiento",
+        label: "Rendimiento",
         icon: MessageSquareText,
         descripcion: "Detalle de pedidos, tiempos por etapa y feedback a los choppers.",
       },
@@ -186,9 +186,9 @@ const GRUPOS: NavGrupo[] = [
     items: [
       {
         to: "/stock",
-        label: "Stock",
+        label: "Bolsas y stock",
         icon: Package,
-        descripcion: "Inventario de la sede, soporte y choppers, con conciliación.",
+        descripcion: "Consulta saldos, registra entregas y ajusta la reposición de cada chopper.",
       },
       {
         to: "/uniformes",
@@ -211,7 +211,7 @@ const GRUPOS: NavGrupo[] = [
       },
       {
         to: "/estado-datos",
-        label: "Estado de los datos",
+        label: "Revisar datos",
         icon: DatabaseZap,
         descripcion: "Cargas de pedidos y pedidos con datos por revisar.",
       },
@@ -258,94 +258,100 @@ function NavLinks({ onNavigate, colapsada }: { onNavigate?: () => void; colapsad
     : GRUPOS.map((g) => ({ ...g, items: g.items.filter((i) => !i.soloAdmin || esAdmin) })).filter(
         (g) => g.items.length > 0,
       );
-  const grupoActual = grupos.find((g) => g.items.some((i) => esActivo(i.to, pathname)))?.id;
-  const [grupo, setGrupo] = useState(grupoActual);
-
-  const enlace = (item: NavItem, anidado?: boolean) => {
-    const activo = esActivo(item.to, pathname);
-    const Icono = item.icon;
+  const rutas = grupos.flatMap((g) => g.items);
+  const principales = [
+    { label: "Trabajo diario", links: ["/flota", "/deudas", "/stock", "/incidencias"] },
+    { label: "Pedidos", links: ["/tiempos", "/estado-datos", "/feedback", "/fill-rate"] },
+  ];
+  const otros = grupos
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((i) => !principales.some((b) => b.links.includes(i.to))),
+    }))
+    .filter((g) => g.items.length);
+  const enlace = (i: NavItem) => {
+    const Icono = i.icon;
+    const activo = esActivo(i.to, pathname);
     return (
       <Link
-        key={item.to}
-        to={item.to}
+        key={i.to}
+        to={i.to}
         onClick={onNavigate}
-        title={item.label}
+        title={i.label}
+        aria-label={i.label}
         aria-current={activo ? "page" : undefined}
         className={cn(
-          "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-          "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-          activo && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
-          anidado && !colapsada && "pl-3 text-[13px]",
-          colapsada && "justify-center px-2",
+          "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-sidebar-accent",
+          colapsada && "justify-center px-1",
+          activo ? "bg-primary/15 font-bold text-foreground" : "text-sidebar-foreground",
         )}
       >
-        <Icono className="size-4 shrink-0" aria-hidden />
-        {!colapsada && <span className="truncate">{item.label}</span>}
+        <Icono className={cn("size-[18px] shrink-0", activo && "text-primary")} />
+        {!colapsada && <span>{i.label}</span>}
       </Link>
     );
   };
-
-  // Menú angosto: solo íconos, con una línea entre grupos (el nombre del grupo queda en el «title» de cada ícono).
-  if (colapsada) {
-    return (
-      <nav className="flex flex-col gap-1 p-2" aria-label="Menú principal">
-        {enlace(soloFillRate ? FILL_RATE : INICIO)}
-        {grupos.map((g) => (
-          <div key={g.id} className="flex flex-col gap-1 border-t border-sidebar-border pt-1">
-            {g.items.map((i) => enlace(i))}
+  return (
+    <nav className="space-y-4 px-3 py-2" aria-label="Menú principal">
+      {enlace(soloFillRate ? FILL_RATE : INICIO)}
+      {!soloFillRate &&
+        principales.map((b) => (
+          <div key={b.label} className="space-y-0.5">
+            {!colapsada && (
+              <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[.13em] text-muted-foreground">
+                {b.label}
+              </p>
+            )}
+            {b.links.map((url) => {
+              const i = rutas.find((x) => x.to === url);
+              return i ? enlace(i) : null;
+            })}
           </div>
         ))}
-      </nav>
-    );
-  }
-
-  return (
-    <nav className="flex flex-col gap-1 p-2" aria-label="Menú principal">
-      {enlace(soloFillRate ? FILL_RATE : INICIO)}
-      {grupos.map((g) => {
-        if (g.items.length === 1) return enlace({ ...g.items[0]!, label: g.label });
-        const abierto = grupo === g.id;
-        const Icono = g.items[0]!.icon;
-        return (
-          <Collapsible
-            key={g.id}
-            open={abierto}
-            onOpenChange={(o) => setGrupo(o ? g.id : undefined)}
-            className={
-              g.id === "Administración" ? "mt-6 border-t border-sidebar-border pt-3" : "mt-1"
-            }
-          >
-            <CollapsibleTrigger
-              className={cn(
-                "flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-sidebar-foreground transition-colors",
-                "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground disabled:cursor-default disabled:hover:bg-transparent",
-                g.id === grupoActual && "text-primary disabled:hover:text-primary",
-              )}
-            >
-              <Icono className="size-4" />
-              <span className="flex-1 truncate text-left">{g.label}</span>
-              <ChevronDown
-                className={cn("size-3.5 shrink-0 transition-transform", !abierto && "-rotate-90")}
-                aria-hidden
-              />
-            </CollapsibleTrigger>
-            <CollapsibleContent className="ml-5 flex flex-col gap-1 border-l border-sidebar-border pl-1">
-              {g.items.map((i) => enlace(i, true))}
-            </CollapsibleContent>
-          </Collapsible>
-        );
-      })}
+      {otros.length > 0 && (
+        <div className="border-t pt-3">
+          {otros.map((g) => {
+            const nombre =
+              (
+                {
+                  Choppers: "Personal",
+                  Operación: "Zonas y clientes",
+                  Inventario: "Uniformes",
+                  Reportes: "Reportes",
+                } as Record<string, string>
+              )[g.label] ?? g.label;
+            const Icono = g.items[0]!.icon;
+            if (colapsada || g.items.length === 1)
+              return <div key={g.id}>{g.items.map(enlace)}</div>;
+            return (
+              <Collapsible key={g.id} defaultOpen={g.items.some((i) => esActivo(i.to, pathname))}>
+                <CollapsibleTrigger className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-sidebar-accent">
+                  <Icono className="size-[18px]" />
+                  {nombre}
+                  <ChevronDown className="ml-auto size-4 text-muted-foreground group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="ml-4 border-l pl-1">
+                  {g.items.map(enlace)}
+                </CollapsibleContent>
+              </Collapsible>
+            );
+          })}
+        </div>
+      )}
     </nav>
   );
 }
 
 function Logo({ compacta }: { compacta?: boolean }) {
   return (
-    <div className="flex items-center gap-2 px-3 py-5 text-sidebar-foreground">
+    <div className="flex items-center gap-2 px-5 py-5 text-sidebar-foreground">
       <img src="/logo.png" alt="Choppi" className="size-8 shrink-0 rounded-lg" />
       {!compacta && (
-        <span className="text-base font-semibold">
-          Choppi <span className="text-primary">Operations</span>
+        <span className="text-lg font-extrabold tracking-tight">
+          Choppi{" "}
+          <span className="text-xs font-medium tracking-normal text-muted-foreground">
+            Operations
+          </span>
         </span>
       )}
     </div>
@@ -390,7 +396,7 @@ export function AppLayout({
       <aside
         className={cn(
           "sticky top-0 hidden h-screen shrink-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-r border-sidebar-border bg-sidebar transition-all md:flex md:flex-col",
-          colapsada ? "w-16" : "w-60",
+          colapsada ? "w-16" : "w-64",
         )}
       >
         <Logo compacta={colapsada} />
@@ -433,8 +439,11 @@ export function AppLayout({
 
           <div className="min-w-0 flex-1">
             {breadcrumbs && breadcrumbs.length > 0 && (
-              <nav aria-label="Ruta" className="truncate text-xs text-muted-foreground">
-                {breadcrumbs.filter(Boolean).join(" / ")}
+              <nav
+                aria-label="Ruta"
+                className="hidden truncate text-sm font-medium text-muted-foreground md:block"
+              >
+                {breadcrumbs.filter(Boolean).join("   /   ")}
               </nav>
             )}
             <p className="truncate text-sm font-semibold md:hidden">{titulo}</p>
@@ -471,7 +480,7 @@ export function AppLayout({
 
         <main className="mx-auto w-full max-w-[1680px] min-w-0 flex-1 p-4 md:p-6 xl:p-8">
           {/* Encabezado común de todas las páginas: título, descripción y acciones. */}
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <h1 className="text-2xl font-extrabold tracking-tight lg:text-3xl">{titulo}</h1>
               {subtitulo && (

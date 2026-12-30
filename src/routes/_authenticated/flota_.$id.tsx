@@ -11,6 +11,7 @@ import { EstadoVacio } from "@/components/EstadoVacio";
 import { ChopperForm } from "@/components/flota/ChopperForm";
 import { PedidosChopper } from "@/components/flota/PedidosChopper";
 import { IncidenciasChopper } from "@/components/flota/IncidenciasChopper";
+import { Bolsas } from "@/components/stock/Bolsas";
 import { StockChopper } from "@/components/flota/StockChopper";
 import { DeudasChopper } from "@/components/flota/DeudasChopper";
 import { AsistenciaChopper } from "@/components/flota/AsistenciaChopper";
@@ -158,6 +159,7 @@ function Ficha() {
             <TabsTrigger value="datos">Resumen</TabsTrigger>
             <TabsTrigger value="rendimiento">Operación</TabsTrigger>
             <TabsTrigger value="deudas">Finanzas{vencido>0?" •":""}</TabsTrigger>
+            <TabsTrigger value="bolsas">Bolsas</TabsTrigger>
             <TabsTrigger value="personal">Personal</TabsTrigger>
             <TabsTrigger value="historial">Historial</TabsTrigger>
           </TabsList>
@@ -183,6 +185,7 @@ function Ficha() {
             </Tabs>
           </TabsContent>
           <TabsContent value="deudas"><DeudasChopper destacada={deuda} chopperId={id} vehiculo={c.vehiculo} estado={c.estado} /></TabsContent>
+          <TabsContent value="bolsas"><Bolsas chopperId={id} /></TabsContent>
           <TabsContent value="personal"><Tabs defaultValue="horario">
             <TabsList className="h-auto flex-wrap"><TabsTrigger value="horario">Horario y asistencia</TabsTrigger><TabsTrigger value="stock">Equipamiento</TabsTrigger><TabsTrigger value="incidencias">Incidencias</TabsTrigger>{esAdmin&&<TabsTrigger value="documentos">Documentos</TabsTrigger>}</TabsList>
           {esAdmin&&<TabsContent value="documentos"><DocumentosChopper id={id}/></TabsContent>}

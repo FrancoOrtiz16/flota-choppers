@@ -1,3 +1,4 @@
+import { Bolsas } from "@/components/stock/Bolsas";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -111,12 +112,12 @@ function Stock() {
   const cuenta = (lista: StockChopper[], e: string) => lista.filter((s) => s.estado_stock === e).length;
 
   return (
-    <AppLayout titulo="Stock" breadcrumbs={["Inicio", "Stock"]}
-      acciones={<Button variant="outline" onClick={() => downloadCsv("stock-choppers.csv", filas.map((s) => ({ chopper: s.chopper_nombre, codigo: s.chopper_codigo, flota: s.flota, ciudad: s.ciudad, producto: s.producto_nombre, saldo_inicial: s.saldo_inicial, entregado: s.cargado, devuelto: s.devuelto, merma: s.merma, ajustes: s.ajustes, usado_en_pedidos: s.consumido, disponible: s.disponible, tope: s.tope, estado: s.estado_stock, dias_sin_conteo: s.dias_sin_conteo ?? "" })))}><Download className="mr-1 h-4 w-4" />CSV</Button>}>
-      <Tabs defaultValue="sede" className="space-y-4">
-        <TabsList className="h-auto flex-wrap"><TabsTrigger value="sede">Sede</TabsTrigger><TabsTrigger value="soporte">Soporte</TabsTrigger><TabsTrigger value="choppers">Stock por chopper</TabsTrigger><TabsTrigger value="movimientos">Movimientos</TabsTrigger><TabsTrigger value="conciliacion">Conciliación</TabsTrigger><TabsTrigger value="productos">Productos</TabsTrigger></TabsList>
+    <AppLayout titulo="Bolsas y stock" breadcrumbs={["Trabajo diario", "Bolsas y stock"]}
+      acciones={<Button variant="outline" onClick={() => downloadCsv("stock-choppers.csv", filas.map((s) => ({ chopper: s.chopper_nombre, codigo: s.chopper_codigo, flota: s.flota, ciudad: s.ciudad, producto: s.producto_nombre, saldo_inicial: s.saldo_inicial, entregado: s.cargado, devuelto: s.devuelto, merma: s.merma, ajustes: s.ajustes, usado_en_pedidos: s.consumido, disponible: s.disponible, tope: s.tope, estado: s.estado_stock, dias_sin_conteo: s.dias_sin_conteo ?? "" })))}><Download className="mr-1 h-4 w-4" />CSV de todos los productos</Button>}>
+      <Tabs defaultValue="bolsas" className="space-y-4">
+        <TabsList className="h-auto flex-wrap"><TabsTrigger value="bolsas">Bolsas por chopper</TabsTrigger><TabsTrigger value="sede">Sede</TabsTrigger><TabsTrigger value="soporte">Soporte</TabsTrigger><TabsTrigger value="choppers">Todos los productos por chopper</TabsTrigger><TabsTrigger value="movimientos">Movimientos</TabsTrigger><TabsTrigger value="conciliacion">Conciliación</TabsTrigger><TabsTrigger value="productos">Productos</TabsTrigger></TabsList>
 
-        <TabsContent value="sede"><SedeStock /></TabsContent>
+        <TabsContent value="bolsas"><Bolsas /></TabsContent><TabsContent value="sede"><SedeStock /></TabsContent>
         <TabsContent value="soporte"><SoporteStock /></TabsContent>
         <TabsContent value="movimientos"><MovimientosStock /></TabsContent>
         <TabsContent value="conciliacion"><ConciliacionStock /></TabsContent>

@@ -131,7 +131,7 @@ export function StockChopper({
                 <span className="text-sm font-normal text-muted-foreground">{s.unidad}</span>
               </p>
               <p className="text-sm text-muted-foreground">
-                Tope {s.tope} ({s.chopper_tipo})
+                Tope {s.tope} ({s.personalizado ? "individual" : s.chopper_tipo})
                 {s.porcentaje != null && ` · ${s.porcentaje}% del tope`} · alerta en {s.minimo} (
                 {s.minimo_pct}%)
               </p>

@@ -3839,6 +3839,13 @@ export type Database = {
           },
         ]
       }
+      stock_topes_individuales: {
+        Row: { id: string; chopper_id: string; producto_id: string; tope: number; minimo_pct: number }
+        Insert: { chopper_id: string; producto_id: string; tope: number; minimo_pct: number }
+        Update: { tope?: number; minimo_pct?: number }
+        Relationships: []
+        ComputedFields: never
+      }
       stock_ubicaciones: {
         Row: {
           activo: boolean
@@ -6116,6 +6123,7 @@ export type Database = {
       }
       stock_choppers: {
         Row: {
+          personalizado: boolean | null
           ajustes: number | null
           cargado: number | null
           chopper_codigo: string | null

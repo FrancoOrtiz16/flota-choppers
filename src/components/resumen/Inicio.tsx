@@ -57,7 +57,7 @@ export function Inicio({
   const nombre = perfil?.nombre?.trim().split(" ")[0];
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-sidebar px-5 py-6 text-sidebar-foreground md:px-8">
+      <section className="ops-welcome rounded-2xl px-5 py-6 md:px-8">
         <p className="text-sm first-letter:uppercase opacity-80">{fechaLarga()}</p>
         <h2 className="my-2 text-2xl font-bold tracking-tight md:text-3xl">
           {saludo()}
@@ -73,15 +73,15 @@ export function Inicio({
               Cargar pedidos
             </Link>
           </Button>
-          <Button variant="secondary" disabled={!areas.saldo} onClick={() => abrir("abono")}>
+          <Button variant="outline" disabled={!areas.saldo} onClick={() => abrir("abono")}>
             <Receipt />
             Registrar abono
           </Button>
-          <Button variant="secondary" onClick={() => abrir("alta")}>
+          <Button variant="outline" onClick={() => abrir("alta")}>
             <UserPlus />
             Nuevo chopper
           </Button>
-          <Button variant="secondary" onClick={() => abrir("caso")}>
+          <Button variant="outline" onClick={() => abrir("caso")}>
             <ShieldAlert />
             Incidencia
           </Button>
